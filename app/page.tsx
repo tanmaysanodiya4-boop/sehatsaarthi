@@ -14,6 +14,7 @@ import {
   Stethoscope,
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
+import { UpcomingRemindersBanner } from "@/components/UpcomingRemindersBanner";
 
 export default function HomePage() {
   const { t } = useLang();
@@ -61,6 +62,9 @@ export default function HomePage() {
         <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600" />
         <span>{t.disclaimer}</span>
       </div>
+
+      {/* Upcoming Health Plan Reminders (shown when plans have today/tomorrow/overdue steps) */}
+      <UpcomingRemindersBanner />
 
       {/* Hero Section */}
       <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-10">

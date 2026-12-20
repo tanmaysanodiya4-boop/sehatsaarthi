@@ -1,6 +1,6 @@
-import hospitalsRaw from "@/data/hospitals.json";
-import treatmentsRaw from "@/data/treatments.json";
-import factorsRaw from "@/data/factors.json";
+import hospitalsRaw from "../data/hospitals.json";
+import treatmentsRaw from "../data/treatments.json";
+import factorsRaw from "../data/factors.json";
 import type {
   City,
   CostEstimate,

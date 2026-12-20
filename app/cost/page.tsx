@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   BookmarkPlus,
@@ -30,15 +31,26 @@ const HOSPITAL_TYPES: HospitalType[] = ["government", "trust", "private"];
 const ROOM_TYPES: RoomType[] = ["general", "semi-private", "private"];
 const AGE_BANDS: AgeBand[] = ["0-17", "18-35", "36-55", "56+"];
 
-export default function CostEstimatorPage() {
+function CostEstimatorContent() {
   const { lang, t } = useLang();
   const cp = t.costPage;
+  const searchParams = useSearchParams();
   const treatments = useMemo(() => getAllTreatments(), []);
+
+  const urlTreatmentId = searchParams.get("treatment");
 
   // Form State
   const [treatmentId, setTreatmentId] = useState<string>(
-    treatments[3]?.id ?? "trt-04"
+    urlTreatmentId && treatments.some((tr) => tr.id === urlTreatmentId)
+      ? urlTreatmentId
+      : treatments[3]?.id ?? "trt-04"
   ); // Default: Laparoscopic Appendectomy
+
+  useEffect(() => {
+    if (urlTreatmentId && treatments.some((tr) => tr.id === urlTreatmentId)) {
+      setTreatmentId(urlTreatmentId);
+    }
+  }, [urlTreatmentId, treatments]);
   const [city, setCity] = useState<City>("Bhopal");
   const [hospitalType, setHospitalType] = useState<HospitalType>("private");
   const [roomType, setRoomType] = useState<RoomType>("semi-private");
@@ -470,7 +482,23 @@ export default function CostEstimatorPage() {
                 <div className="mt-5 flex flex-col gap-3 sm:flex-row">
                   <button
                     type="button"
-                    onClick={() => setSavedStub(true)}
+                    onClick={() => {
+                      try {
+                        window.localStorage.setItem(
+                          "sehat_pending_plan",
+                          JSON.stringify({
+                            treatmentId: result.treatment.id,
+                            city,
+                            roomType,
+                            estimatedCost: result.range.high,
+                            savedAt: new Date().toISOString(),
+                          })
+                        );
+                      } catch {
+                        // Ignore storage errors
+                      }
+                      setSavedStub(true);
+                    }}
                     className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 transition-colors hover:border-[#0F766E]/40 hover:bg-teal-50/40"
                   >
                     <BookmarkPlus className="h-4 w-4 text-[#0F766E]" />
@@ -489,9 +517,15 @@ export default function CostEstimatorPage() {
                 </div>
 
                 {savedStub && (
-                  <p className="mt-3 rounded-xl bg-teal-50 px-3.5 py-2.5 text-xs font-medium text-[#0F766E] ring-1 ring-teal-200">
-                    {cp.savedStubNotice}
-                  </p>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-teal-50 px-3.5 py-2.5 text-xs font-medium text-[#0F766E] ring-1 ring-teal-200">
+                    <span>{cp.savedStubNotice}</span>
+                    <Link
+                      href="/plan"
+                      className="font-bold underline hover:text-[#115E59]"
+                    >
+                      {t.upcomingBanner.openPlan} →
+                    </Link>
+                  </div>
                 )}
 
                 <p className="mt-4 flex items-center gap-1.5 text-xs text-slate-500">
@@ -635,5 +669,20 @@ export default function CostEstimatorPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function CostEstimatorPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-4">
+          <div className="h-24 animate-pulse rounded-2xl bg-slate-200" />
+          <div className="h-64 animate-pulse rounded-2xl bg-slate-200" />
+        </div>
+      }
+    >
+      <CostEstimatorContent />
+    </Suspense>
   );
 }

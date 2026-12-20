@@ -94,14 +94,24 @@ function HospitalsDiscoveryContent() {
   const allSpecialties = useMemo(() => getAllSpecialties(), []);
   const factors = useMemo(() => getCostFactors(), []);
 
-  // URL params (?treatment=<id>, ?mode=emergency)
+  // URL params (?treatment=<id>, ?specialty=<name>, ?mode=emergency)
   const urlTreatmentId = searchParams.get("treatment");
+  const urlSpecialty = searchParams.get("specialty");
   const urlEmergency = searchParams.get("mode") === "emergency";
 
   const [emergencyMode, setEmergencyMode] = useState<boolean>(urlEmergency);
   useEffect(() => {
     setEmergencyMode(urlEmergency);
   }, [urlEmergency]);
+
+  useEffect(() => {
+    if (urlSpecialty && allSpecialties.includes(urlSpecialty)) {
+      setFilters((prev) => ({
+        ...prev,
+        specialties: [urlSpecialty],
+      }));
+    }
+  }, [urlSpecialty, allSpecialties]);
 
   const activeTreatment = useMemo(
     () => (urlTreatmentId ? getTreatmentById(urlTreatmentId) : undefined),

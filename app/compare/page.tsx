@@ -1,13 +1,1012 @@
 "use client";
 
-import { GitCompare } from "lucide-react";
-import { PlaceholderPage } from "@/components/PlaceholderPage";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import {
+  AlertTriangle,
+  Ambulance,
+  ArrowRight,
+  Award,
+  BookmarkCheck,
+  BookmarkPlus,
+  Building2,
+  Check,
+  GitCompare,
+  LocateFixed,
+  MapPin,
+  Navigation,
+  PhoneCall,
+  Sliders,
+  Sparkles,
+  Star,
+  X,
+} from "lucide-react";
+import {
+  getAllTreatments,
+  getCostFactors,
+  getHospitalById,
+  getTreatmentById,
+} from "@/lib/data";
+import { estimate } from "@/lib/costEstimator";
+import {
+  CITY_CENTERS,
+  getNearestCity,
+  haversineDistanceKm,
+  type Coordinates,
+} from "@/lib/geo";
+import { useCompare } from "@/lib/compareStore";
+import { useLang } from "@/lib/i18n";
+import {
+  DEFAULT_PREFERENCES,
+  pickExplanation,
+  rankHospitals,
+  type CompareCandidate,
+  type PreferenceSliders,
+  type RankedHospital,
+} from "@/lib/recommend";
+import type { City, Hospital, HospitalType, RoomType } from "@/lib/types";
+import { TreatmentPicker } from "@/components/TreatmentPicker";
+import {
+  CompareCostBarChart,
+  CompareCriteriaRadarChart,
+} from "@/components/CompareCharts";
+import { formatInr } from "@/components/CostCharts";
+
+const CITIES: City[] = ["Bhopal", "Indore", "Jabalpur"];
+const ROOM_TYPES: RoomType[] = ["general", "semi-private", "private"];
+const PENDING_PLAN_KEY = "sehat_pending_plan";
+
+const TYPE_BADGE_CLASSES: Record<HospitalType, string> = {
+  private: "bg-teal-50 text-[#0F766E] ring-teal-200",
+  government: "bg-blue-50 text-blue-700 ring-blue-200",
+  trust: "bg-orange-50 text-orange-700 ring-orange-200",
+};
+
+function CompareContent() {
+  const { lang, t } = useLang();
+  const cmp = t.comparePage;
+  const cp = t.costPage;
+  const hp = t.hospitalsPage;
+  const searchParams = useSearchParams();
+
+  const { selectedIds, removeCompare } = useCompare();
+  const treatments = useMemo(() => getAllTreatments(), []);
+  const factors = useMemo(() => getCostFactors(), []);
+
+  // Support URL overrides ?ids=h1,h2,h3&treatment=<id>
+  const urlIds = useMemo(() => {
+    const raw = searchParams.get("ids");
+    if (!raw) return null;
+    return raw
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 3);
+  }, [searchParams]);
+
+  const urlTreatmentId = searchParams.get("treatment");
+
+  const [treatmentId, setTreatmentId] = useState<string>(
+    urlTreatmentId && getTreatmentById(urlTreatmentId)
+      ? urlTreatmentId
+      : treatments[3]?.id ?? "trt-04"
+  );
+  useEffect(() => {
+    if (urlTreatmentId && getTreatmentById(urlTreatmentId)) {
+      setTreatmentId(urlTreatmentId);
+    }
+  }, [urlTreatmentId]);
+
+  const [roomType, setRoomType] = useState<RoomType>("general");
+  const [selectedCity, setSelectedCity] = useState<City>("Bhopal");
+  const [userGps, setUserGps] = useState<Coordinates | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [geoWarning, setGeoWarning] = useState<string | null>(null);
+  const [preferences, setPreferences] =
+    useState<PreferenceSliders>(DEFAULT_PREFERENCES);
+  const [savedNotice, setSavedNotice] = useState(false);
+  const [booting, setBooting] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setBooting(false), 150);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const activeIds = urlIds && urlIds.length > 0 ? urlIds : selectedIds;
+
+  const comparedHospitals = useMemo<Hospital[]>(() => {
+    return activeIds
+      .map((id) => getHospitalById(id))
+      .filter((h): h is Hospital => Boolean(h));
+  }, [activeIds]);
+
+  // Default city center to first hospital's city if user hasn't picked GPS
+  useEffect(() => {
+    if (!userGps && comparedHospitals.length > 0) {
+      setSelectedCity(comparedHospitals[0].city);
+    }
+  }, [comparedHospitals, userGps]);
+
+  const selectedTreatment = useMemo(
+    () => getTreatmentById(treatmentId) ?? treatments[0],
+    [treatmentId, treatments]
+  );
+
+  const referenceCoords: Coordinates = userGps ?? CITY_CENTERS[selectedCity];
+
+  const handleUseMyLocation = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGeoWarning(`${hp.gpsDeniedFallback} ${selectedCity}`);
+      return;
+    }
+    setLocating(true);
+    setGeoWarning(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const coords = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+        };
+        setUserGps(coords);
+        setSelectedCity(getNearestCity(coords));
+        setLocating(false);
+      },
+      () => {
+        setGeoWarning(`${hp.gpsDeniedFallback} ${selectedCity}`);
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 7000 }
+    );
+  };
+
+  // Build candidates with /lib/costEstimator.ts + haversine distance
+  const candidates = useMemo<CompareCandidate[]>(() => {
+    if (!selectedTreatment) return [];
+    return comparedHospitals.map((hospital) => {
+      const distanceKm = haversineDistanceKm(
+        referenceCoords.lat,
+        referenceCoords.lng,
+        hospital.lat,
+        hospital.lng
+      );
+
+      const baseRes = estimate({
+        treatmentId: selectedTreatment.id,
+        city: hospital.city,
+        cityTier: hospital.tier,
+        hospitalType: hospital.type,
+        roomType,
+      });
+
+      const categoryFactor = factors.hospitalTypeFactors[hospital.type] || 1;
+      const ratio = hospital.costFactor / categoryFactor;
+
+      const estimatedCost = Math.round((baseRes?.mlEstimate ?? 0) * ratio);
+      const costLow = Math.round((baseRes?.range.low ?? 0) * ratio);
+      const costHigh = Math.round((baseRes?.range.high ?? 0) * ratio);
+
+      const baseItemized = baseRes?.itemized ?? {
+        consultation: 0,
+        diagnostics: 0,
+        procedure: 0,
+        medicines: 0,
+        followUp: 0,
+      };
+
+      const consultation = Math.round(baseItemized.consultation * ratio);
+      const diagnostics = Math.round(baseItemized.diagnostics * ratio);
+      const procedure = Math.round(baseItemized.procedure * ratio);
+      const medicines = Math.round(baseItemized.medicines * ratio);
+      const followUp = Math.max(
+        0,
+        estimatedCost - (consultation + diagnostics + procedure + medicines)
+      );
+
+      return {
+        hospital,
+        distanceKm,
+        estimatedCost,
+        costLow,
+        costHigh,
+        itemized: {
+          consultation,
+          diagnostics,
+          procedure,
+          medicines,
+          followUp,
+        },
+      };
+    });
+  }, [comparedHospitals, selectedTreatment, roomType, referenceCoords, factors]);
+
+  const ranked = useMemo<RankedHospital[]>(() => {
+    if (!selectedTreatment || candidates.length === 0) return [];
+    return rankHospitals(candidates, selectedTreatment, preferences);
+  }, [candidates, selectedTreatment, preferences]);
+
+  const topPick = ranked[0];
+
+  const handleSaveToPlan = () => {
+    if (!topPick || !selectedTreatment) return;
+    try {
+      window.localStorage.setItem(
+        PENDING_PLAN_KEY,
+        JSON.stringify({
+          treatmentId: selectedTreatment.id,
+          hospitalId: topPick.candidate.hospital.id,
+          estimatedCost: topPick.candidate.estimatedCost,
+          roomType,
+          savedAt: new Date().toISOString(),
+        })
+      );
+    } catch {
+      // Ignore storage failures
+    }
+    setSavedNotice(true);
+  };
+
+  useEffect(() => {
+    setSavedNotice(false);
+  }, [treatmentId, roomType, topPick?.candidate.hospital.id]);
+
+  const renderBadges = (item: RankedHospital) => (
+    <div className="flex flex-wrap gap-1.5">
+      {item.badges.bestValue && (
+        <span className="inline-flex items-center gap-1 rounded-full bg-[#0F766E] px-2.5 py-0.5 text-[11px] font-bold text-white">
+          <Award className="h-3 w-3" />
+          {cmp.badges.bestValue}
+        </span>
+      )}
+      {item.badges.lowestCost && (
+        <span className="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+          {cmp.badges.lowestCost}
+        </span>
+      )}
+      {item.badges.nearest && (
+        <span className="inline-flex items-center rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-bold text-sky-800">
+          {cmp.badges.nearest}
+        </span>
+      )}
+    </div>
+  );
+
+  if (booting) {
+    return (
+      <div className="space-y-4">
+        <div className="h-28 animate-pulse rounded-2xl bg-slate-200" />
+        <div className="h-64 animate-pulse rounded-2xl bg-slate-200" />
+      </div>
+    );
+  }
+
+  // Empty State (< 2 hospitals selected)
+  if (comparedHospitals.length < 2) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-6 py-6">
+        <div
+          role="note"
+          className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-sm font-medium text-amber-900"
+        >
+          <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600" />
+          <span>{cmp.noteBanner}</span>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm sm:p-10">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-50 text-[#0F766E]">
+            <GitCompare className="h-7 w-7" />
+          </div>
+          <h1 className="text-2xl font-bold text-slate-900">
+            {cmp.emptyTitle}
+          </h1>
+          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-600">
+            {cmp.emptyDesc}
+          </p>
+          <Link
+            href="/hospitals"
+            className="mt-6 inline-flex min-h-[48px] items-center gap-2 rounded-2xl bg-[#0F766E] px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#115E59]"
+          >
+            <Building2 className="h-4 w-4" />
+            <span>{cmp.goToHospitalsBtn}</span>
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 overflow-x-hidden">
+      {/* Visible Indicative Data Disclaimer */}
+      <div
+        role="note"
+        className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-sm font-medium text-amber-900"
+      >
+        <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600" />
+        <span>{cmp.noteBanner}</span>
+      </div>
+
+      {/* Header */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            {cmp.title}
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">{cmp.subtitle}</p>
+        </div>
+        <Link
+          href="/hospitals"
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-800 hover:bg-teal-50 hover:text-[#0F766E]"
+        >
+          <Building2 className="h-4 w-4 text-[#0F766E]" />
+          <span>{cmp.addMoreHospitals}</span>
+        </Link>
+      </div>
+
+      {/* Configuration + Preference Sliders */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Treatment, Room, Location */}
+        <section className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm lg:col-span-5">
+          <h2 className="text-base font-bold text-slate-900">
+            {cmp.configTitle}
+          </h2>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+              {cp.treatmentLabel}
+            </label>
+            <TreatmentPicker
+              treatments={treatments}
+              value={treatmentId}
+              onChange={setTreatmentId}
+              searchPlaceholder={cp.treatmentSearchPlaceholder}
+              emptyLabel={cp.noTreatmentMatch}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+              {cp.roomTypeLabel}
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {ROOM_TYPES.map((rt) => (
+                <button
+                  key={rt}
+                  type="button"
+                  onClick={() => setRoomType(rt)}
+                  className={`min-h-[42px] rounded-xl border px-2 py-1.5 text-xs font-semibold transition-colors ${
+                    roomType === rt
+                      ? "border-[#0F766E] bg-[#0F766E] text-white"
+                      : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-teal-50/50"
+                  }`}
+                >
+                  {cp.roomTypes[rt]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+              {hp.youLabel}
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleUseMyLocation}
+                disabled={locating}
+                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold ${
+                  userGps
+                    ? "bg-[#0F766E] text-white"
+                    : "border border-[#0F766E] bg-teal-50 text-[#0F766E]"
+                }`}
+              >
+                <LocateFixed className="h-3.5 w-3.5" />
+                <span>{locating ? hp.locating : hp.useMyLocation}</span>
+              </button>
+              {CITIES.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => {
+                    setUserGps(null);
+                    setGeoWarning(null);
+                    setSelectedCity(c);
+                  }}
+                  className={`min-h-[40px] rounded-xl border px-3 py-1.5 text-xs font-semibold ${
+                    !userGps && selectedCity === c
+                      ? "border-slate-900 bg-slate-900 text-white"
+                      : "border-slate-200 bg-slate-50 text-slate-700"
+                  }`}
+                >
+                  {cp.cities[c]}
+                </button>
+              ))}
+            </div>
+            {geoWarning && (
+              <p className="text-xs text-amber-700">{geoWarning}</p>
+            )}
+          </div>
+        </section>
+
+        {/* Live Priority Sliders */}
+        <section className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm lg:col-span-7">
+          <div className="flex items-center gap-2">
+            <Sliders className="h-4 w-4 text-[#0F766E]" />
+            <h2 className="text-base font-bold text-slate-900">
+              {cmp.slidersTitle}
+            </h2>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            {(
+              [
+                ["lowCost", cmp.sliders.lowCost],
+                ["nearby", cmp.sliders.nearby],
+                ["quality", cmp.sliders.quality],
+                ["facilities", cmp.sliders.facilities],
+              ] as Array<[keyof PreferenceSliders, string]>
+            ).map(([key, label]) => (
+              <div
+                key={key}
+                className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5"
+              >
+                <div className="flex items-center justify-between text-xs font-semibold">
+                  <span className="text-slate-800">{label}</span>
+                  <span className="rounded-lg bg-teal-50 px-2 py-0.5 font-bold text-[#0F766E]">
+                    {preferences[key]} / 5
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={5}
+                  step={1}
+                  value={preferences[key]}
+                  onChange={(e) =>
+                    setPreferences((prev) => ({
+                      ...prev,
+                      [key]: Number(e.target.value),
+                    }))
+                  }
+                  className="mt-2 w-full accent-[#0F766E]"
+                />
+              </div>
+            ))}
+          </div>
+
+          {/* Live Rank Preview Strip */}
+          <div className="grid gap-2 pt-1 sm:grid-cols-3">
+            {ranked.map((r) => (
+              <div
+                key={r.candidate.hospital.id}
+                className={`rounded-xl border p-3 transition-all duration-300 ${
+                  r.rank === 1
+                    ? "border-[#0F766E] bg-teal-50/60 shadow-xs"
+                    : "border-slate-200 bg-white"
+                }`}
+              >
+                <div className="flex items-center justify-between text-xs font-bold">
+                  <span className="text-[#0F766E]">#{r.rank}</span>
+                  <span className="text-slate-900">{r.totalScore} / 100</span>
+                </div>
+                <p className="mt-1 truncate text-xs font-semibold text-slate-800">
+                  {r.candidate.hospital.name}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {/* Highlighted "Our Recommendation" Card */}
+      {topPick && (
+        <section className="rounded-2xl border-2 border-[#0F766E] bg-gradient-to-br from-teal-50/80 via-white to-white p-6 shadow-sm">
+          <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0F766E] px-3 py-1 text-xs font-bold text-white">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {cmp.recommendationTitle}
+                </span>
+                {renderBadges(topPick)}
+              </div>
+
+              <h2 className="text-xl font-extrabold text-slate-900 sm:text-2xl">
+                {topPick.candidate.hospital.name}
+              </h2>
+
+              <p className="text-sm leading-relaxed text-slate-700">
+                <span className="font-bold text-[#0F766E]">
+                  {cmp.whyRecommended}:{" "}
+                </span>
+                {pickExplanation(topPick, lang)}
+              </p>
+            </div>
+
+            <div className="flex shrink-0 flex-col items-start gap-2 rounded-2xl bg-white p-4 ring-1 ring-teal-200 md:items-end">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                {cmp.scoreLabel}
+              </span>
+              <span className="text-3xl font-black text-[#0F766E]">
+                {topPick.totalScore}
+                <span className="text-base font-bold text-slate-400">/100</span>
+              </span>
+              <span className="text-xs font-semibold text-slate-700">
+                {formatInr(topPick.candidate.estimatedCost)}
+              </span>
+
+              <button
+                type="button"
+                onClick={handleSaveToPlan}
+                className="mt-1 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#115E59]"
+              >
+                {savedNotice ? (
+                  <BookmarkCheck className="h-4 w-4" />
+                ) : (
+                  <BookmarkPlus className="h-4 w-4" />
+                )}
+                <span>{cmp.saveToPlanBtn}</span>
+              </button>
+              {savedNotice && (
+                <span className="text-[11px] font-medium text-[#0F766E]">
+                  {cmp.savedToPlanNotice}
+                </span>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Charts: Estimated Cost Bar + Normalized Criteria Radar */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+          <h2 className="mb-3 text-base font-bold text-slate-900">
+            {cmp.charts.costBarTitle}
+          </h2>
+          <CompareCostBarChart ranked={ranked} costLabel={cmp.rows.mlPoint} />
+        </section>
+
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+          <h2 className="mb-3 text-base font-bold text-slate-900">
+            {cmp.charts.radarTitle}
+          </h2>
+          <CompareCriteriaRadarChart
+            ranked={ranked}
+            axisLabels={cmp.charts.axes}
+          />
+        </section>
+      </div>
+
+      {/* Side-by-Side Comparison: Horizontal Swipe Cards on Mobile + Full Table on Desktop */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold text-slate-900 sm:text-xl">
+            {cmp.tableTitle}
+          </h2>
+          <span className="text-xs font-medium text-slate-500 lg:hidden">
+            {cmp.swipeHint}
+          </span>
+        </div>
+
+        {/* Mobile Horizontal Swipe Cards */}
+        <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 lg:hidden">
+          {ranked.map((item) => {
+            const h = item.candidate.hospital;
+            return (
+              <div
+                key={h.id}
+                className={`w-[86vw] max-w-[360px] shrink-0 snap-center space-y-4 rounded-2xl border bg-white p-5 shadow-sm transition-all duration-300 ${
+                  item.rank === 1
+                    ? "border-[#0F766E] ring-1 ring-[#0F766E]/30"
+                    : "border-slate-200"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="text-xs font-bold text-[#0F766E]">
+                      #{item.rank} · {item.totalScore}/100
+                    </span>
+                    <h3 className="mt-0.5 text-base font-bold text-slate-900">
+                      {h.name}
+                    </h3>
+                    <span
+                      className={`mt-1 inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${
+                        TYPE_BADGE_CLASSES[h.type]
+                      }`}
+                    >
+                      {hp.types[h.type]}
+                    </span>
+                  </div>
+                  {!urlIds && (
+                    <button
+                      type="button"
+                      onClick={() => removeCompare(h.id)}
+                      aria-label={cmp.removeHospital}
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+
+                {renderBadges(item)}
+
+                <div className="rounded-xl bg-slate-50 p-3 text-xs">
+                  <span className="font-bold text-slate-700">
+                    {item.rank === 1 ? cmp.whyRecommended : cmp.tradeOffLabel}:{" "}
+                  </span>
+                  <span className="text-slate-600">
+                    {pickExplanation(item, lang)}
+                  </span>
+                </div>
+
+                <div className="space-y-2 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">{cmp.rows.costRange}</span>
+                    <span className="font-bold text-slate-900">
+                      {formatInr(item.candidate.costLow)} –{" "}
+                      {formatInr(item.candidate.costHigh)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">{cmp.rows.distance}</span>
+                    <span className="font-semibold text-[#0F766E]">
+                      {item.candidate.distanceKm} km
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">{cmp.rows.rating}</span>
+                    <span className="font-semibold text-amber-600">
+                      {h.rating.toFixed(1)} ★
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">{cmp.rows.emergency}</span>
+                    <span
+                      className={`font-semibold ${
+                        h.hasEmergency ? "text-emerald-700" : "text-slate-500"
+                      }`}
+                    >
+                      {h.hasEmergency ? cmp.yesLabel : cmp.noLabel}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Required Facilities Checklist */}
+                <div className="space-y-1.5 border-t border-slate-100 pt-3">
+                  <p className="text-xs font-bold text-slate-700">
+                    {cmp.rows.requiredFacilities}
+                  </p>
+                  <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                    {item.facilityChecks.map((fc) => (
+                      <div
+                        key={fc.label}
+                        className="flex items-center gap-1 text-slate-700"
+                      >
+                        {fc.available ? (
+                          <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                        ) : (
+                          <X className="h-3.5 w-3.5 shrink-0 text-rose-500" />
+                        )}
+                        <span className="truncate">{fc.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex gap-2 pt-1">
+                  <a
+                    href={`tel:${h.phone}`}
+                    className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0F766E] px-3 py-2 text-xs font-bold text-white"
+                  >
+                    <PhoneCall className="h-3.5 w-3.5" />
+                    <span>{hp.callBtn}</span>
+                  </a>
+                  <a
+                    href={`https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lng}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-800"
+                  >
+                    <Navigation className="h-3.5 w-3.5 text-[#0F766E]" />
+                    <span>{hp.directionsBtn}</span>
+                  </a>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Desktop Side-by-Side Table */}
+        <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:block">
+          <table className="w-full table-fixed text-left text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50/80">
+                <th className="w-48 p-4 text-xs font-bold uppercase tracking-wider text-slate-500">
+                  {cmp.tableTitle}
+                </th>
+                {ranked.map((item) => {
+                  const h = item.candidate.hospital;
+                  return (
+                    <th key={h.id} className="p-4 align-top">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="space-y-1.5">
+                          <div className="flex items-center gap-2 text-xs font-bold text-[#0F766E]">
+                            <span>#{item.rank}</span>
+                            <span>·</span>
+                            <span>{item.totalScore} / 100</span>
+                          </div>
+                          <div className="text-base font-bold text-slate-900">
+                            {h.name}
+                          </div>
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${
+                              TYPE_BADGE_CLASSES[h.type]
+                            }`}
+                          >
+                            {hp.types[h.type]}
+                          </span>
+                          {renderBadges(item)}
+                        </div>
+                        {!urlIds && (
+                          <button
+                            type="button"
+                            onClick={() => removeCompare(h.id)}
+                            aria-label={cmp.removeHospital}
+                            className="rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {/* Rationale / Trade-off Row */}
+              <tr>
+                <td className="p-4 text-xs font-bold text-slate-600">
+                  {cmp.whyRecommended} / {cmp.tradeOffLabel}
+                </td>
+                {ranked.map((item) => (
+                  <td
+                    key={item.candidate.hospital.id}
+                    className="p-4 text-xs leading-relaxed text-slate-700"
+                  >
+                    {pickExplanation(item, lang)}
+                  </td>
+                ))}
+              </tr>
+
+              {/* Cost Range */}
+              <tr>
+                <td className="p-4 text-xs font-bold text-slate-600">
+                  {cmp.rows.costRange}
+                </td>
+                {ranked.map((item) => (
+                  <td key={item.candidate.hospital.id} className="p-4">
+                    <div className="text-base font-extrabold text-slate-900">
+                      {formatInr(item.candidate.costLow)} –{" "}
+                      {formatInr(item.candidate.costHigh)}
+                    </div>
+                    <div className="text-xs text-[#0F766E] font-semibold">
+                      {cmp.rows.mlPoint}:{" "}
+                      {formatInr(item.candidate.estimatedCost)}
+                    </div>
+                  </td>
+                ))}
+              </tr>
+
+              {/* Itemized Breakdown */}
+              <tr>
+                <td className="p-4 align-top text-xs font-bold text-slate-600">
+                  {cmp.rows.itemized}
+                </td>
+                {ranked.map((item) => {
+                  const it = item.candidate.itemized;
+                  return (
+                    <td
+                      key={item.candidate.hospital.id}
+                      className="p-4 text-xs text-slate-700"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex justify-between">
+                          <span>{cp.breakdownLabels.consultation}</span>
+                          <span className="font-semibold">
+                            {formatInr(it.consultation)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>{cp.breakdownLabels.diagnostics}</span>
+                          <span className="font-semibold">
+                            {formatInr(it.diagnostics)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>{cp.breakdownLabels.procedure}</span>
+                          <span className="font-semibold">
+                            {formatInr(it.procedure)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>{cp.breakdownLabels.medicines}</span>
+                          <span className="font-semibold">
+                            {formatInr(it.medicines)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>{cp.breakdownLabels.followUp}</span>
+                          <span className="font-semibold">
+                            {formatInr(it.followUp)}
+                          </span>
+                        </div>
+                      </div>
+                    </td>
+                  );
+                })}
+              </tr>
+
+              {/* Distance */}
+              <tr>
+                <td className="p-4 text-xs font-bold text-slate-600">
+                  {cmp.rows.distance}
+                </td>
+                {ranked.map((item) => (
+                  <td
+                    key={item.candidate.hospital.id}
+                    className="p-4 font-semibold text-[#0F766E]"
+                  >
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="h-3.5 w-3.5" />
+                      {item.candidate.distanceKm} km ({item.candidate.hospital.city})
+                    </span>
+                  </td>
+                ))}
+              </tr>
+
+              {/* Rating */}
+              <tr>
+                <td className="p-4 text-xs font-bold text-slate-600">
+                  {cmp.rows.rating}
+                </td>
+                {ranked.map((item) => (
+                  <td key={item.candidate.hospital.id} className="p-4">
+                    <span className="inline-flex items-center gap-1 font-bold text-amber-600">
+                      <Star className="h-4 w-4 fill-amber-400 text-amber-500" />
+                      {item.candidate.hospital.rating.toFixed(1)}
+                    </span>
+                  </td>
+                ))}
+              </tr>
+
+              {/* Specialties */}
+              <tr>
+                <td className="p-4 align-top text-xs font-bold text-slate-600">
+                  {cmp.rows.specialties}
+                </td>
+                {ranked.map((item) => (
+                  <td key={item.candidate.hospital.id} className="p-4">
+                    <div className="flex flex-wrap gap-1">
+                      {item.candidate.hospital.specialties.map((s) => (
+                        <span
+                          key={s}
+                          className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                            selectedTreatment?.specialty === s
+                              ? "bg-teal-100 text-[#0F766E] font-bold"
+                              : "bg-slate-100 text-slate-700"
+                          }`}
+                        >
+                          {s}
+                        </span>
+                      ))}
+                    </div>
+                  </td>
+                ))}
+              </tr>
+
+              {/* Required Facilities (Check / Cross) */}
+              <tr>
+                <td className="p-4 align-top text-xs font-bold text-slate-600">
+                  {cmp.rows.requiredFacilities}
+                </td>
+                {ranked.map((item) => (
+                  <td key={item.candidate.hospital.id} className="p-4">
+                    <ul className="space-y-1.5 text-xs">
+                      {item.facilityChecks.map((fc) => (
+                        <li key={fc.label} className="flex items-center gap-1.5">
+                          {fc.available ? (
+                            <Check className="h-4 w-4 shrink-0 text-emerald-600" />
+                          ) : (
+                            <X className="h-4 w-4 shrink-0 text-rose-500" />
+                          )}
+                          <span
+                            className={
+                              fc.available ? "text-slate-800" : "text-slate-400"
+                            }
+                          >
+                            {fc.label}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </td>
+                ))}
+              </tr>
+
+              {/* Emergency */}
+              <tr>
+                <td className="p-4 text-xs font-bold text-slate-600">
+                  {cmp.rows.emergency}
+                </td>
+                {ranked.map((item) => (
+                  <td key={item.candidate.hospital.id} className="p-4">
+                    {item.candidate.hospital.hasEmergency ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700">
+                        <Ambulance className="h-3.5 w-3.5" />
+                        {cmp.yesLabel}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-slate-500">
+                        {cmp.noLabel}
+                      </span>
+                    )}
+                  </td>
+                ))}
+              </tr>
+
+              {/* Actions */}
+              <tr>
+                <td className="p-4 text-xs font-bold text-slate-600">
+                  {cmp.rows.actions}
+                </td>
+                {ranked.map((item) => {
+                  const h = item.candidate.hospital;
+                  return (
+                    <td key={h.id} className="p-4">
+                      <div className="flex flex-wrap gap-2">
+                        <a
+                          href={`tel:${h.phone}`}
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#0F766E] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#115E59]"
+                        >
+                          <PhoneCall className="h-3.5 w-3.5" />
+                          <span>{hp.callBtn}</span>
+                        </a>
+                        <a
+                          href={`https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lng}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                        >
+                          <Navigation className="h-3.5 w-3.5 text-[#0F766E]" />
+                          <span>{hp.directionsBtn}</span>
+                        </a>
+                      </div>
+                    </td>
+                  );
+                })}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}
 
 export default function ComparePage() {
   return (
-    <PlaceholderPage
-      featureKey="compare"
-      icon={<GitCompare className="h-7 w-7" />}
-    />
+    <Suspense
+      fallback={
+        <div className="space-y-4">
+          <div className="h-24 animate-pulse rounded-2xl bg-slate-200" />
+          <div className="h-64 animate-pulse rounded-2xl bg-slate-200" />
+        </div>
+      }
+    >
+      <CompareContent />
+    </Suspense>
   );
 }
