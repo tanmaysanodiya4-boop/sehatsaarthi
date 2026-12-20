@@ -208,11 +208,11 @@ export default function TrustPage() {
             </li>
             <li>
               <strong>
-                {lang === "hi" ? "3. वैकल्पिक सरल व्याख्या (Gemini):" : "3. Optional Simple Explanation (Gemini):"}
+                {lang === "hi" ? "3. सहमति-आधारित सरल व्याख्या (Gemini):" : "3. Consent-Gated Simple Phrasing (Gemini):"}
               </strong>{" "}
               {lang === "hi"
-                ? "गैर-आपातकालीन स्थितियों में Gemini केवल नियम-इंजन के परिणाम को 120 शब्दों से कम सरल भाषा में समझाता है। ऑफ़लाइन या बिना API कुंजी के भी सिस्टम 100% चलता है।"
-                : "For non-emergency queries, Gemini only explains the rule engine's specialty and next steps under 120 words and cannot override urgency. Offline or without an API key, rules take over cleanly."}
+                ? "डिफ़ॉल्ट रूप से सहायक 100% नियम-आधारित चलता है। केवल जब आप 'बेहतर AI भाषा' की अनुमति देते हैं, तब गैर-आपातकालीन संदेशों (PII हटाकर) को सरल भाषा व हिंग्लिश स्पष्टीकरण के लिए Google Gemini भेजा जाता है, और उत्तर कोड द्वारा जांचा जाता है।"
+                : "By default, the assistant runs 100% rule-based. Only when you explicitly enable Cloud AI phrasing are non-emergency queries (with PII scrubbed) sent to Google Gemini, and every LLM response is validated in code against diagnosis, medication, and price rules."}
             </li>
           </ul>
         </section>
@@ -249,7 +249,7 @@ export default function TrustPage() {
             <h2 className="text-lg font-bold text-slate-900">
               {lang === "hi"
                 ? "गोपनीयता वास्तुकला (Privacy-First)"
-                : "Privacy Architecture (Device-First)"}
+                : "Privacy Architecture (Consent-Controlled)"}
             </h2>
           </div>
           <ul className="space-y-2 text-xs leading-relaxed text-slate-700 sm:text-sm">
@@ -257,8 +257,8 @@ export default function TrustPage() {
               <HardDrive className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
               <span>
                 {lang === "hi"
-                  ? "केवल लोकल स्टोरेज, कोई लॉगिन नहीं: मेरा प्लान, स्वास्थ्य प्रोफ़ाइल और तुलना सूची आपके ब्राउज़र (localStorage) में रहती है और एक क्लिक में हटाई जा सकती है।"
-                  : "Local-only storage & zero login: My Plan, Health Profile (saved only with explicit consent), and Compare lists live solely in browser localStorage with one-click full wipe."}
+                  ? "सहमति-आधारित लोकल स्टोरेज, कोई लॉगिन नहीं: मेरा प्लान, स्वास्थ्य प्रोफ़ाइल और AI सहायक चैट मेमोरी (डिफ़ॉल्ट रूप से बंद) केवल आपके ब्राउज़र (localStorage) में सहेजी जाती है और एक क्लिक में हटाई जा सकती है।"
+                  : "Consent-gated local storage & zero login: My Plan, Health Profile, and Assistant memory (off by default, inspectable & wipeable anytime) live solely in browser localStorage."}
               </span>
             </li>
             <li className="flex items-start gap-2">
@@ -273,8 +273,8 @@ export default function TrustPage() {
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
               <span>
                 {lang === "hi"
-                  ? "LLM कॉल से पहले PII हटाना: फ़ोन नंबर, ईमेल और पहचान संख्याएं किसी भी वैकल्पिक AI कॉल से पहले हटा दी जाती हैं (20 अनुरोध/मिनट सीमा के साथ)।"
-                  : "PII stripped before LLM calls: Phone numbers, email addresses, and personal identifiers are scrubbed before optional Gemini calls, protected by 20 req/min IP rate limits."}
+                  ? "वैकल्पिक क्लाउड AI के लिए स्पष्ट सहमति और PII हटाना: फ़ोन, ईमेल, आधार/ABHA/UHID, पिन कोड और घोषित नाम हटाने के बाद ही (जब आप Cloud AI चालू करें) संदेश Gemini को जाता है; सहेजा गया चैट इतिहास अलग अनुमति के बिना कभी नहीं भेजा जाता।"
+                  : "Explicit disclosure before external AI calls: Only when you opt in to Cloud AI phrasing is redacted text (emails, phones, Aadhaar/ABHA/UHID, PINs & declared names stripped) sent to Gemini via our server (20 req/min limit). Saved chat history is never sent without separate consent."}
               </span>
             </li>
           </ul>

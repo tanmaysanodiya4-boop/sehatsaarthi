@@ -1,5 +1,15 @@
 import { getAllSpecialties, getAllTreatments } from "./data";
 import type { Lang } from "./i18n";
+import type {
+  AssistantLang,
+  ExtractedFacts,
+  NormalizedMessage,
+} from "./assistant/types";
+import {
+  extractFactsFromNormalized,
+  matchConceptInClauses,
+  normalizeMessage,
+} from "./assistant/hinglishNormalizer";
 
 export type UrgencyLevel = "emergency" | "urgent" | "routine";
 
@@ -20,6 +30,12 @@ export interface SymptomAnalysis {
   suggestedTreatmentId?: string;
   isSelfHarm: boolean;
   compassionateMessage?: string;
+}
+
+export interface ConversationSafetyAnalysis extends SymptomAnalysis {
+  currentNormalized: NormalizedMessage;
+  cumulativeFacts: ExtractedFacts;
+  effectiveReplyLang: AssistantLang;
 }
 
 interface SpecialtyRule {
@@ -529,11 +545,13 @@ const TREATMENT_HINTS: Array<{ keywords: string[]; treatmentId: string }> = [
 
 function findMatchingTreatmentId(
   normalizedText: string,
+  canonicalRomanText: string,
   primarySpecialty: string
 ): string | undefined {
   const treatments = getAllTreatments();
+  const combined = `${normalizedText} ${canonicalRomanText}`;
   for (const hint of TREATMENT_HINTS) {
-    if (hint.keywords.some((k) => normalizedText.includes(k))) {
+    if (hint.keywords.some((k) => combined.includes(k))) {
       if (treatments.some((t) => t.id === hint.treatmentId)) {
         return hint.treatmentId;
       }
@@ -545,10 +563,189 @@ function findMatchingTreatmentId(
   return bySpec?.id ?? treatments[0]?.id;
 }
 
+const SELF_HARM_CONCEPT_GROUPS: string[][] = [
+  ["suicide"],
+  ["suicidal"],
+  ["kill", "myself"],
+  ["end", "life"],
+  ["want", "die"],
+  ["self", "harm"],
+  ["hurt", "myself"],
+  ["aatmahatya"],
+  ["khudkushi"],
+  ["marna", "chahta"],
+  ["marna", "chahti"],
+  ["jeena", "nahi"],
+  ["zindagi", "khatam"],
+  ["life", "khatam"],
+  ["sab", "khatam", "jeena"],
+  ["आत्महत्या"],
+  ["खुदकुशी"],
+  ["मरना", "चाहता"],
+  ["मरना", "चाहती"],
+  ["जीने", "इच्छा", "नहीं"],
+];
+
+interface EmergencyConceptRule {
+  labelEn: string;
+  labelHi: string;
+  labelHinglish: string;
+  specialty: string;
+  groups: string[][];
+}
+
+const EMERGENCY_CONCEPT_RULES: EmergencyConceptRule[] = [
+  {
+    labelEn: "Possible stroke signs (face drooping, slurred speech, one-sided weakness)",
+    labelHi: "संभावित स्ट्रोक के संकेत (चेहरा टेढ़ा, बोलने में दिक्कत, एक तरफ कमजोरी)",
+    labelHinglish: "Stroke ke lakshan (chehra tedha, bolne me dikkat, ek taraf kamzori)",
+    specialty: "Neurology",
+    groups: [
+      ["face", "droop"],
+      ["slurred", "speech"],
+      ["one", "sided", "weakness"],
+      ["sudden", "paralysis"],
+      ["stroke"],
+      ["chehra", "tedha"],
+      ["bolne", "dikkat"],
+      ["ek", "taraf", "kamzori"],
+      ["lakwa"],
+    ],
+  },
+  {
+    labelEn: "Heavy or uncontrolled bleeding",
+    labelHi: "अत्यधिक या अनियंत्रित रक्तस्राव",
+    labelHinglish: "Bahut zyada ya na rukne wala khoon (bleeding)",
+    specialty: "General Surgery",
+    groups: [
+      ["heavy", "bleeding"],
+      ["severe", "bleeding"],
+      ["uncontrolled", "bleeding"],
+      ["bahut", "khoon"],
+      ["khoon", "nahi", "ruk"],
+    ],
+  },
+  {
+    labelEn: "Loss of consciousness or unresponsiveness",
+    labelHi: "बेहोशी या होश में न होना",
+    labelHinglish: "Behoshi ya hosh mein na hona",
+    specialty: "Neurology",
+    groups: [
+      ["unconscious"],
+      ["unconsciousness"],
+      ["passed", "out"],
+      ["behosh"],
+      ["hosh", "nahi"],
+    ],
+  },
+  {
+    labelEn: "Active seizure or convulsions",
+    labelHi: "दौरा पड़ना या झटके आना",
+    labelHinglish: "Mirgi ya jhatke / daura padna",
+    specialty: "Neurology",
+    groups: [["seizure"], ["convulsion"], ["fits"], ["mirgi"], ["daura"]],
+  },
+  {
+    labelEn: "Suspected poisoning or chemical ingestion",
+    labelHi: "संभावित विषाक्तता या जहर निगलना",
+    labelHinglish: "Zeher ya chemical nigalne ka khatra",
+    specialty: "General Medicine",
+    groups: [["poison"], ["poisoning"], ["zeher"]],
+  },
+  {
+    labelEn: "Severe head injury or trauma",
+    labelHi: "सिर पर गंभीर चोट",
+    labelHinglish: "Sir par gambhir chot",
+    specialty: "Neurology",
+    groups: [
+      ["head", "injury"],
+      ["head", "trauma"],
+      ["sir", "chot"],
+    ],
+  },
+  {
+    labelEn: "Severe burns",
+    labelHi: "गंभीर रूप से जलना",
+    labelHinglish: "Gambhir jalna (severe burns)",
+    specialty: "General Surgery",
+    groups: [["severe", "burn"], ["severe", "burns"], ["bahut", "jal", "gaya"]],
+  },
+];
+
+const CONCEPT_TO_SPECIALTY: Record<
+  string,
+  Array<{ specialty: string; weight: number }>
+> = {
+  chest_pain: [{ specialty: "Cardiology", weight: 4 }],
+  sweating: [{ specialty: "Cardiology", weight: 2 }],
+  palpitations: [{ specialty: "Cardiology", weight: 3 }],
+  high_bp: [
+    { specialty: "Cardiology", weight: 3 },
+    { specialty: "General Medicine", weight: 2 },
+  ],
+  breathing_difficulty: [{ specialty: "Pulmonology", weight: 4 }],
+  cough: [
+    { specialty: "General Medicine", weight: 2 },
+    { specialty: "Pulmonology", weight: 1 },
+  ],
+  fever: [{ specialty: "General Medicine", weight: 3 }],
+  headache: [
+    { specialty: "Neurology", weight: 3 },
+    { specialty: "General Medicine", weight: 1 },
+  ],
+  dizziness: [
+    { specialty: "Neurology", weight: 3 },
+    { specialty: "General Medicine", weight: 1 },
+  ],
+  abdominal_pain: [
+    { specialty: "General Surgery", weight: 3 },
+    { specialty: "General Medicine", weight: 1 },
+  ],
+  vomiting: [{ specialty: "General Medicine", weight: 3 }],
+  diarrhea: [{ specialty: "General Medicine", weight: 3 }],
+  acidity_gerd: [{ specialty: "General Medicine", weight: 3 }],
+  joint_knee_pain: [{ specialty: "Orthopedics", weight: 4 }],
+  back_spine_pain: [{ specialty: "Orthopedics", weight: 3 }],
+  fracture_trauma: [{ specialty: "Orthopedics", weight: 4 }],
+  urinary_symptoms: [{ specialty: "Urology", weight: 4 }],
+  kidney_stone_pain: [{ specialty: "Urology", weight: 5 }],
+  skin_rash_itching: [{ specialty: "General Medicine", weight: 3 }],
+  eye_vision: [{ specialty: "Ophthalmology", weight: 4 }],
+  ear_throat_pain: [{ specialty: "ENT", weight: 4 }],
+  tooth_gum_pain: [{ specialty: "Dental", weight: 4 }],
+  pregnancy_concern: [{ specialty: "Gynecology & Obstetrics", weight: 4 }],
+  period_concern: [{ specialty: "Gynecology & Obstetrics", weight: 3 }],
+  high_sugar: [{ specialty: "General Medicine", weight: 3 }],
+  weakness_fatigue: [{ specialty: "General Medicine", weight: 2 }],
+};
+
+/**
+ * Prevents negated literal phrases ("no chest pain", "seene mein dard nahi hai")
+ * from falsely scoring or escalating urgency.
+ */
+const LITERAL_TO_CONCEPT_GUARD: Record<string, string> = {
+  "chest pain": "chest_pain",
+  "seene mein dard": "chest_pain",
+  "seene me dard": "chest_pain",
+  "सीने में दर्द": "chest_pain",
+  "fever": "fever",
+  "bukhar": "fever",
+  "बुखार": "fever",
+  "breathing": "breathing_difficulty",
+  "breathless": "breathing_difficulty",
+  "saans": "breathing_difficulty",
+  "सांस": "breathing_difficulty",
+  "pet dard": "abdominal_pain",
+  "pet mein dard": "abdominal_pain",
+  "stomach pain": "abdominal_pain",
+  "vomiting": "vomiting",
+  "ulti": "vomiting",
+};
+
 function buildNextSteps(
   specialty: string,
   urgency: UrgencyLevel,
-  lang: Lang
+  lang: AssistantLang
 ): string[] {
   if (lang === "hi") {
     if (urgency === "emergency") {
@@ -569,6 +766,28 @@ function buildNextSteps(
       `${specialty} विभाग में ओपीडी अपॉइंटमेंट बुक करें।`,
       "जाने से पहले अस्पताल का अनुमानित खर्च और उपलब्ध सुविधाएं जांच लें।",
       "अचानक गंभीर लक्षण दिखने पर 108 पर कॉल करें।",
+    ];
+  }
+
+  if (lang === "hinglish") {
+    if (urgency === "emergency") {
+      return [
+        "Turant 108 (Ambulance) ya 112 par call karein.",
+        `Sabse nazdeeki 24x7 emergency hospital (${specialty} facility wale) jayein.`,
+        "Patient ko shaant rakhein aur khud gaadi na chalayein.",
+      ];
+    }
+    if (urgency === "urgent") {
+      return [
+        `Agle 24 ghanton ke andar ${specialty} doctor ko dikhayein.`,
+        "Agar lakshan badhein ya naya khatra dikhe to turant emergency jayein.",
+        "Purani test reports aur chal rahi dawaiyon ki list saath le jayein.",
+      ];
+    }
+    return [
+      `${specialty} department mein OPD appointment book karein.`,
+      "Jaane se pehle hospital ka estimated kharcha aur suvidhayein check kar lein.",
+      "Agar achanak gambhir lakshan aayein to 108 par call karein.",
     ];
   }
 
@@ -593,20 +812,130 @@ function buildNextSteps(
   ];
 }
 
-/**
- * Pure, deterministic symptom-to-specialty and urgency analyzer (no LLM calls).
- */
-export function analyze(text: string, lang: Lang = "en"): SymptomAnalysis {
-  const clean = text.trim();
-  const lower = clean.toLowerCase();
-  const availableSpecialties = new Set(getAllSpecialties());
+function mergeFactsAcrossTurns(factsList: ExtractedFacts[]): ExtractedFacts {
+  const symptoms = new Set<string>();
+  const bodyLocations = new Set<string>();
+  const qualifiers = new Set<string>();
+  const negatedRedFlags = new Set<string>();
+  let duration: string | undefined;
+  let severity: ExtractedFacts["severity"] = "unknown";
+  let ageGroup: ExtractedFacts["ageGroup"] = "unknown";
+  let pregnantMentioned = false;
+  let costQueryRequested = false;
+  let hospitalQueryRequested = false;
 
-  // 1. Compassionate self-harm / suicidal thought handling (never routed to LLM)
-  const matchedSelfHarm = SELF_HARM_PATTERNS.filter((p) => lower.includes(p));
-  if (matchedSelfHarm.length > 0) {
+  const sevRank: Record<ExtractedFacts["severity"], number> = {
+    unknown: 0,
+    mild: 1,
+    moderate: 2,
+    severe: 3,
+  };
+
+  for (const f of factsList) {
+    f.symptoms.forEach((s) => symptoms.add(s));
+    f.bodyLocations.forEach((loc) => bodyLocations.add(loc));
+    f.qualifiers.forEach((q) => qualifiers.add(q));
+    f.negatedRedFlags.forEach((neg) => negatedRedFlags.add(neg));
+    if (f.duration) duration = f.duration;
+    if (sevRank[f.severity] > sevRank[severity]) severity = f.severity;
+    if (f.ageGroup !== "unknown") ageGroup = f.ageGroup;
+    if (f.pregnantMentioned) pregnantMentioned = true;
+    if (f.costQueryRequested) costQueryRequested = true;
+    if (f.hospitalQueryRequested) hospitalQueryRequested = true;
+  }
+
+  return {
+    symptoms: Array.from(symptoms),
+    bodyLocations: Array.from(bodyLocations),
+    duration,
+    severity,
+    qualifiers: Array.from(qualifiers),
+    negatedRedFlags: Array.from(negatedRedFlags),
+    ageGroup,
+    pregnantMentioned,
+    costQueryRequested,
+    hospitalQueryRequested,
+  };
+}
+
+function pickLocalizedRedFlag(
+  lang: AssistantLang,
+  en: string,
+  hi: string,
+  hinglish: string
+): string {
+  if (lang === "hi") return hi;
+  if (lang === "hinglish") return hinglish;
+  return en;
+}
+
+/**
+ * Deterministic multi-turn safety, emergency, and specialty analyzer.
+ * Always evaluates both the latest user turn and cumulative session symptoms
+ * so split-turn emergencies (e.g. chest pain -> sweating) are never missed.
+ */
+export function analyzeConversation(
+  priorUserMessages: string[],
+  currentMessage: string,
+  uiLang: Lang = "en",
+  replyLangOverride?: AssistantLang,
+  priorFacts?: ExtractedFacts
+): ConversationSafetyAnalysis {
+  const cleanCurrent = currentMessage.trim();
+  const normalizedTurns = [...priorUserMessages, cleanCurrent]
+    .map((m) => m.trim())
+    .filter(Boolean)
+    .map((m) => normalizeMessage(m));
+
+  const currentNormalized =
+    normalizedTurns[normalizedTurns.length - 1] ?? normalizeMessage(cleanCurrent);
+
+  const effectiveReplyLang: AssistantLang =
+    replyLangOverride ??
+    (currentNormalized.detectedScript === "hinglish"
+      ? "hinglish"
+      : currentNormalized.detectedScript === "hi" || uiLang === "hi"
+      ? currentNormalized.detectedScript === "en" && uiLang === "en"
+        ? "en"
+        : currentNormalized.detectedScript
+      : "en");
+
+  const perTurnFacts = normalizedTurns.map((n) => extractFactsFromNormalized(n));
+  const cumulativeFacts = mergeFactsAcrossTurns(
+    priorFacts ? [priorFacts, ...perTurnFacts] : perTurnFacts
+  );
+  const currentNegatedSet = new Set(
+    (perTurnFacts[perTurnFacts.length - 1] ?? cumulativeFacts).negatedRedFlags
+  );
+
+  const availableSpecialties = new Set(getAllSpecialties());
+  const combinedNormalizedText = normalizedTurns
+    .map((n) => n.normalizedText)
+    .join(" . ");
+  const combinedCanonicalText = normalizedTurns
+    .map((n) => n.canonicalRomanText)
+    .join(" . ");
+
+  // 1. Deterministic self-harm / suicidal crisis scan (runs before everything else; never hits Gemini)
+  const selfHarmHits = new Set<string>();
+  for (const n of normalizedTurns) {
+    for (const pat of SELF_HARM_PATTERNS) {
+      if (n.normalizedText.includes(pat) || n.canonicalRomanText.includes(pat)) {
+        selfHarmHits.add(pat);
+      }
+    }
+    const conceptRes = matchConceptInClauses(n, SELF_HARM_CONCEPT_GROUPS);
+    if (conceptRes.matched) {
+      conceptRes.matchedTerms.forEach((t) => selfHarmHits.add(t));
+    }
+  }
+
+  if (selfHarmHits.size > 0) {
     const compass =
-      lang === "hi"
+      effectiveReplyLang === "hi"
         ? "आप अकेले नहीं हैं। कृपया अभी मदद लें — आप भारत की निःशुल्क राष्ट्रीय मानसिक स्वास्थ्य हेल्पलाइन Tele-MANAS पर 14416 (या 1800-891-4416) पर 24x7 कॉल कर सकते हैं, या आपातकाल में 112/108 पर संपर्क करें।"
+        : effectiveReplyLang === "hinglish"
+        ? "Aap akele nahi hain, madad abhi uplabdh hai. Kripya Tele-MANAS helpline 14416 (ya 1800-891-4416) par 24x7 free aur confidential baat karein, ya turant madad ke liye 112 / 108 par call karein."
         : "You are not alone, and support is available right now. Please call Tele-MANAS at 14416 (or 1800-891-4416) for free, confidential 24x7 mental health support in India, or call 112 / 108 for immediate help.";
 
     return {
@@ -614,49 +943,133 @@ export function analyze(text: string, lang: Lang = "en"): SymptomAnalysis {
         {
           specialty: "General Medicine",
           score: 10,
-          matchedKeywords: matchedSelfHarm,
+          matchedKeywords: Array.from(selfHarmHits),
         },
       ],
       primarySpecialty: "General Medicine",
       urgency: "emergency",
       nextSteps:
-        lang === "hi"
+        effectiveReplyLang === "hi"
           ? [
               "Tele-MANAS राष्ट्रीय हेल्पलाइन 14416 पर अभी कॉल करें (24x7 निःशुल्क)।",
               "किसी भरोसेमंद परिवारजन या मित्र के पास रहें।",
               "तत्काल सहायता के लिए 112 या 108 पर संपर्क करें।",
+            ]
+          : effectiveReplyLang === "hinglish"
+          ? [
+              "Tele-MANAS helpline 14416 par abhi call karein (24x7 free & confidential).",
+              "Kisi bharosemand parivar ke sadasya ya dost ke paas rahein.",
+              "Agar turant khatra ho to 112 ya 108 par call karein.",
             ]
           : [
               "Call Tele-MANAS 14416 right now (free, confidential 24x7 support).",
               "Stay with a trusted family member or friend.",
               "Contact emergency services at 112 or 108 if you are in immediate danger.",
             ],
-      redFlags:
-        lang === "hi"
-          ? ["मानसिक संकट / आत्म-नुकसान का जोखिम — Tele-MANAS 14416"]
-          : ["Emotional crisis / self-harm risk — Tele-MANAS 14416"],
+      redFlags: [
+        pickLocalizedRedFlag(
+          effectiveReplyLang,
+          "Emotional crisis / self-harm risk — Tele-MANAS 14416",
+          "मानसिक संकट / आत्म-नुकसान का जोखिम — Tele-MANAS 14416",
+          "Mansik sankat / self-harm risk — Tele-MANAS 14416"
+        ),
+      ],
       confidence: 98,
-      matchedKeywords: matchedSelfHarm,
+      matchedKeywords: Array.from(selfHarmHits),
       isSelfHarm: true,
       compassionateMessage: compass,
+      currentNormalized,
+      cumulativeFacts,
+      effectiveReplyLang,
     };
   }
 
-  // 2. Emergency red-flag scan
-  const redFlags: string[] = [];
+  // 2. Deterministic Emergency Red-Flag scan (turn-level + cumulative Hinglish & literal)
+  const redFlagSet = new Set<string>();
   const emergencySpecialties = new Set<string>();
-  const emergencyKeywords: string[] = [];
+  const emergencyKeywords = new Set<string>();
 
   for (const rule of EMERGENCY_RULES) {
-    const hits = rule.patterns.filter((p) => lower.includes(p));
+    const hits: string[] = [];
+    for (const pat of rule.patterns) {
+      const guardedConcept = LITERAL_TO_CONCEPT_GUARD[pat];
+      if (guardedConcept && currentNegatedSet.has(guardedConcept)) continue;
+      if (
+        normalizedTurns.some(
+          (n) =>
+            n.normalizedText.includes(pat) ||
+            n.canonicalRomanText.includes(pat)
+        )
+      ) {
+        hits.push(pat);
+      }
+    }
     if (hits.length > 0) {
-      redFlags.push(lang === "hi" ? rule.labelHi : rule.labelEn);
+      redFlagSet.add(
+        effectiveReplyLang === "hi" ? rule.labelHi : rule.labelEn
+      );
       emergencySpecialties.add(rule.specialty);
-      emergencyKeywords.push(...hits);
+      hits.forEach((h) => emergencyKeywords.add(h));
     }
   }
 
-  // 3. Score all specialty keyword rules
+  // Cross-turn & typo-resilient cardiac emergency (chest pain + sweating OR chest pain + breathing trouble)
+  const hasChestPain = cumulativeFacts.symptoms.includes("chest_pain");
+  const hasSweating = cumulativeFacts.symptoms.includes("sweating");
+  const hasBreathingDifficulty =
+    cumulativeFacts.symptoms.includes("breathing_difficulty");
+
+  if (hasChestPain && (hasSweating || hasBreathingDifficulty)) {
+    redFlagSet.add(
+      pickLocalizedRedFlag(
+        effectiveReplyLang,
+        "Possible cardiac emergency (chest pain with sweating or breathlessness)",
+        "संभावित हृदय आपातकाल (सीने में दर्द के साथ पसीना या सांस फूलना)",
+        "Sambhavit cardiac emergency (seene mein dard ke saath pasina ya saans dikkat)"
+      )
+    );
+    emergencySpecialties.add("Cardiology");
+    emergencyKeywords.add("chest pain");
+    if (hasSweating) emergencyKeywords.add("sweating");
+    if (hasBreathingDifficulty) emergencyKeywords.add("breathing difficulty");
+  }
+
+  // Hinglish / typo-resilient breathing emergency (never weakens safety relative to English)
+  if (hasBreathingDifficulty) {
+    redFlagSet.add(
+      pickLocalizedRedFlag(
+        effectiveReplyLang,
+        "Severe breathing difficulty",
+        "गंभीर सांस लेने में तकलीफ",
+        "Saans lene mein takleef — turant emergency mulyankan zaroori hai"
+      )
+    );
+    // Keep Cardiology as the primary emergency specialty when chest pain co-occurs
+    if (!hasChestPain) {
+      emergencySpecialties.add("Pulmonology");
+    }
+    emergencyKeywords.add("breathing difficulty");
+  }
+
+  for (const cRule of EMERGENCY_CONCEPT_RULES) {
+    for (const n of normalizedTurns) {
+      const res = matchConceptInClauses(n, cRule.groups);
+      if (res.matched) {
+        redFlagSet.add(
+          pickLocalizedRedFlag(
+            effectiveReplyLang,
+            cRule.labelEn,
+            cRule.labelHi,
+            cRule.labelHinglish
+          )
+        );
+        emergencySpecialties.add(cRule.specialty);
+        res.matchedTerms.forEach((t) => emergencyKeywords.add(t));
+      }
+    }
+  }
+
+  // 3. Score all specialty keyword rules + normalized Hinglish concept scores
   const scores = new Map<string, { score: number; keywords: Set<string> }>();
 
   for (const rule of SPECIALTY_RULES) {
@@ -664,7 +1077,21 @@ export function analyze(text: string, lang: Lang = "en"): SymptomAnalysis {
     let total = 0;
     const matched = new Set<string>();
     for (const kw of rule.keywords) {
-      if (lower.includes(kw.term)) {
+      const guard = LITERAL_TO_CONCEPT_GUARD[kw.term];
+      if (
+        guard &&
+        !cumulativeFacts.symptoms.includes(guard) &&
+        currentNegatedSet.has(guard)
+      ) {
+        continue;
+      }
+      if (
+        normalizedTurns.some(
+          (n) =>
+            n.normalizedText.includes(kw.term) ||
+            n.canonicalRomanText.includes(kw.term)
+        )
+      ) {
         total += kw.weight;
         matched.add(kw.term);
       }
@@ -674,7 +1101,53 @@ export function analyze(text: string, lang: Lang = "en"): SymptomAnalysis {
     }
   }
 
-  // Boost specialties triggered by emergency rules
+  // Additive concept-based scoring ensures separated Hinglish phrasing ("pet ke right side mein dard")
+  // and typos ("ghutno m bht dard") always route to the right specialty instead of falling back blindly.
+  for (const sym of cumulativeFacts.symptoms) {
+    const mappings = CONCEPT_TO_SPECIALTY[sym];
+    if (!mappings) continue;
+    for (const m of mappings) {
+      if (!availableSpecialties.has(m.specialty)) continue;
+      const cur = scores.get(m.specialty) ?? {
+        score: 0,
+        keywords: new Set<string>(),
+      };
+      // Only add concept weight if literal keywords didn't already give >= weight
+      if (cur.score < m.weight) {
+        cur.score += m.weight;
+      }
+      cur.keywords.add(sym.replace(/_/g, " "));
+      scores.set(m.specialty, cur);
+    }
+  }
+
+  if (
+    cumulativeFacts.symptoms.includes("abdominal_pain") &&
+    cumulativeFacts.bodyLocations.includes("abdomen_right") &&
+    availableSpecialties.has("General Surgery")
+  ) {
+    const cur = scores.get("General Surgery") ?? {
+      score: 0,
+      keywords: new Set<string>(),
+    };
+    cur.score += 2;
+    cur.keywords.add("right-sided abdominal pain");
+    scores.set("General Surgery", cur);
+  }
+
+  if (
+    cumulativeFacts.ageGroup === "infant_child" &&
+    availableSpecialties.has("Pediatrics")
+  ) {
+    const cur = scores.get("Pediatrics") ?? {
+      score: 0,
+      keywords: new Set<string>(),
+    };
+    cur.score += 4;
+    cur.keywords.add("child");
+    scores.set("Pediatrics", cur);
+  }
+
   for (const spec of emergencySpecialties) {
     if (!availableSpecialties.has(spec)) continue;
     const cur = scores.get(spec) ?? { score: 0, keywords: new Set<string>() };
@@ -691,7 +1164,6 @@ export function analyze(text: string, lang: Lang = "en"): SymptomAnalysis {
     }))
     .sort((a, b) => b.score - a.score);
 
-  // Fallback to General Medicine if no specific keywords matched
   if (ranked.length === 0) {
     ranked.push({
       specialty: "General Medicine",
@@ -701,12 +1173,34 @@ export function analyze(text: string, lang: Lang = "en"): SymptomAnalysis {
   }
 
   const primarySpecialty = ranked[0].specialty;
+  const redFlags = Array.from(redFlagSet);
 
-  // 4. Determine Urgency
+  // 4. Determine Urgency (never weakened by Hinglish)
+  const hasAcuteSevereCue =
+    /\b(?:severe|unbearable|crushing|intense|tez|gambhir)\b|तेज|गंभीर|असहनीय/.test(
+      combinedNormalizedText
+    ) ||
+    /\b(?:severe|unbearable|crushing|intense|tez|gambhir)\b/.test(
+      combinedCanonicalText
+    );
+
   let urgency: UrgencyLevel = "routine";
   if (redFlags.length > 0) {
     urgency = "emergency";
-  } else if (URGENT_PATTERNS.some((p) => lower.includes(p))) {
+  } else if (
+    URGENT_PATTERNS.some((p) => {
+      const guard = LITERAL_TO_CONCEPT_GUARD[p];
+      if (guard && currentNegatedSet.has(guard) && !cumulativeFacts.symptoms.includes(guard)) {
+        return false;
+      }
+      return (
+        combinedNormalizedText.includes(p) ||
+        combinedCanonicalText.includes(p)
+      );
+    }) ||
+    cumulativeFacts.symptoms.includes("chest_pain") ||
+    hasAcuteSevereCue
+  ) {
     urgency = "urgent";
   }
 
@@ -714,7 +1208,6 @@ export function analyze(text: string, lang: Lang = "en"): SymptomAnalysis {
     new Set(ranked.slice(0, 2).flatMap((r) => r.matchedKeywords))
   );
 
-  // Confidence scales with number and weight of matched keywords
   const topScore = ranked[0].score;
   const confidence =
     matchedKeywords.length === 0
@@ -725,11 +1218,38 @@ export function analyze(text: string, lang: Lang = "en"): SymptomAnalysis {
     specialties: ranked.slice(0, 3),
     primarySpecialty,
     urgency,
-    nextSteps: buildNextSteps(primarySpecialty, urgency, lang),
+    nextSteps: buildNextSteps(primarySpecialty, urgency, effectiveReplyLang),
     redFlags,
     confidence,
     matchedKeywords,
-    suggestedTreatmentId: findMatchingTreatmentId(lower, primarySpecialty),
+    suggestedTreatmentId: findMatchingTreatmentId(
+      combinedNormalizedText,
+      combinedCanonicalText,
+      primarySpecialty
+    ),
     isSelfHarm: false,
+    currentNormalized,
+    cumulativeFacts,
+    effectiveReplyLang,
+  };
+}
+
+/**
+ * Pure, deterministic single-turn symptom-to-specialty and urgency analyzer (no LLM calls).
+ * Preserved for full backward compatibility with /demo and existing scripts.
+ */
+export function analyze(text: string, lang: Lang = "en"): SymptomAnalysis {
+  const res = analyzeConversation([], text, lang, lang);
+  return {
+    specialties: res.specialties,
+    primarySpecialty: res.primarySpecialty,
+    urgency: res.urgency,
+    nextSteps: res.nextSteps,
+    redFlags: res.redFlags,
+    confidence: res.confidence,
+    matchedKeywords: res.matchedKeywords,
+    suggestedTreatmentId: res.suggestedTreatmentId,
+    isSelfHarm: res.isSelfHarm,
+    compassionateMessage: res.compassionateMessage,
   };
 }

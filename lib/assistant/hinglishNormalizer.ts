@@ -1,0 +1,1065 @@
+import type {
+  AssistantLang,
+  ExtractedFacts,
+  NormalizedMessage,
+  PatientAgeGroup,
+  SymptomSeverity,
+} from "./types";
+
+/**
+ * Common Roman-Hindi shorthand & chat-typo expansions.
+ * Preserves medical English words untouched while standardizing Hindi particles and symptom stems.
+ */
+const ROMAN_SHORTHAND_MAP: Record<string, string> = {
+  m: "mein",
+  mn: "mein",
+  me: "mein",
+  main: "mein",
+  mei: "mein",
+  h: "hai",
+  he: "hai",
+  haii: "hai",
+  hn: "hai",
+  hain: "hai",
+  ho: "ho",
+  rha: "raha",
+  rhi: "rahi",
+  rhe: "rahe",
+  nhi: "nahi",
+  nahee: "nahi",
+  nahe: "nahi",
+  ni: "nahi",
+  bht: "bahut",
+  bohot: "bahut",
+  boht: "bahut",
+  bhut: "bahut",
+  jyada: "zyada",
+  jada: "zyada",
+  zyda: "zyada",
+  dkt: "dikkat",
+  dkkat: "dikkat",
+  dikkt: "dikkat",
+  dikat: "dikkat",
+  prblm: "problem",
+  problm: "problem",
+  taklif: "takleef",
+  taqlif: "takleef",
+  kl: "kal",
+  aj: "aaj",
+  abhi: "abhi",
+  kr: "kar",
+  kru: "karu",
+  karun: "karu",
+  kro: "karo",
+  ky: "kya",
+  kyaa: "kya",
+  kyu: "kyon",
+  kyunki: "kyunki",
+  mjhe: "mujhe",
+  muze: "mujhe",
+  dr: "doctor",
+  doc: "doctor",
+  dctr: "doctor",
+  sine: "seene",
+  seeney: "seene",
+  chhati: "chhati",
+  chaati: "chhati",
+  chati: "chhati",
+  saans: "saans",
+  sans: "saans",
+  pasina: "pasina",
+  paseena: "pasina",
+  psina: "pasina",
+  bukhar: "bukhar",
+  bukhaar: "bukhar",
+  bkhar: "bukhar",
+  ghutne: "ghutne",
+  ghutno: "ghutne",
+  ghutna: "ghutne",
+  sar: "sir",
+  chakar: "chakkar",
+  chakkr: "chakkar",
+  khujli: "khujli",
+  khujlee: "khujli",
+  kharish: "kharish",
+  peshab: "peshab",
+  peshaab: "peshab",
+  daant: "daant",
+  dant: "daant",
+  aankh: "aankh",
+  ankh: "aankh",
+  aankho: "aankh",
+  aankhon: "aankh",
+  ankhon: "aankh",
+  pet: "pet",
+  pait: "pet",
+  peth: "pet",
+  phool: "phool",
+  phul: "phool",
+  ful: "phool",
+  fulna: "phool",
+  ulti: "ulti",
+  ultee: "ulti",
+  dast: "dast",
+  kamar: "kamar",
+  haddi: "haddi",
+  hadi: "haddi",
+  behosh: "behosh",
+  behoshi: "behosh",
+  zeher: "zeher",
+  zehr: "zeher",
+  jeher: "zeher",
+  atmahatya: "aatmahatya",
+  khudkushi: "khudkushi",
+  kudkushi: "khudkushi",
+  dikhana: "dikhana",
+  dikhao: "dikhao",
+  chahiye: "chahiye",
+  chahie: "chahiye",
+  chiye: "chahiye",
+  btao: "batao",
+  btaye: "batao",
+  btaiye: "batao",
+  dawa: "dawai",
+  dava: "dawai",
+  davai: "dawai",
+  dawai: "dawai",
+  thoda: "thoda",
+  thodi: "thoda",
+  thora: "thoda",
+  thori: "thoda",
+  hafte: "hafte",
+  hafta: "hafte",
+  mahine: "mahine",
+  mahina: "mahine",
+  saal: "saal",
+  sal: "saal",
+};
+
+const HINGLISH_SCRIPT_MARKERS = new Set([
+  "mein",
+  "meri",
+  "mere",
+  "mera",
+  "mujhe",
+  "mujhko",
+  "humko",
+  "hai",
+  "raha",
+  "rahi",
+  "rahe",
+  "kya",
+  "kyon",
+  "kab",
+  "kaise",
+  "kahan",
+  "karu",
+  "karo",
+  "dikhana",
+  "dikhao",
+  "chahiye",
+  "batao",
+  "kal",
+  "aaj",
+  "abhi",
+  "subah",
+  "raat",
+  "din",
+  "hafte",
+  "mahine",
+  "saal",
+  "se",
+  "ko",
+  "ka",
+  "ki",
+  "ke",
+  "par",
+  "bhi",
+  "aur",
+  "lekin",
+  "nahi",
+  "bahut",
+  "thoda",
+  "zyada",
+  "halka",
+  "tez",
+  "dard",
+  "bukhar",
+  "saans",
+  "pet",
+  "sir",
+  "seene",
+  "chhati",
+  "ghutne",
+  "kamar",
+  "chakkar",
+  "pasina",
+  "dikkat",
+  "takleef",
+  "khujli",
+  "kharish",
+  "peshab",
+  "pathri",
+  "dast",
+  "ulti",
+  "motiyabind",
+  "aankh",
+  "kaan",
+  "gala",
+  "daant",
+  "bacha",
+  "bacche",
+  "garbh",
+  "lakwa",
+  "mirgi",
+  "behosh",
+  "zeher",
+  "dawai",
+  "ilaj",
+  "kharcha",
+  "aspatal",
+  "aa",
+  "gaya",
+  "gayi",
+  "lene",
+  "chalne",
+  "kis",
+]);
+
+const ENGLISH_MEDICAL_HINTS = new Set([
+  "pain",
+  "fever",
+  "chest",
+  "breathing",
+  "breathless",
+  "bp",
+  "sugar",
+  "diabetes",
+  "headache",
+  "migraine",
+  "stomach",
+  "knee",
+  "joint",
+  "fracture",
+  "cough",
+  "cold",
+  "vomiting",
+  "diarrhea",
+  "rash",
+  "itching",
+  "eye",
+  "cataract",
+  "ear",
+  "throat",
+  "tooth",
+  "pregnancy",
+  "pregnant",
+  "kidney",
+  "stone",
+  "urine",
+  "stroke",
+  "seizure",
+  "doctor",
+  "hospital",
+  "cost",
+  "treatment",
+  "mri",
+  "ecg",
+  "dialysis",
+  "surgery",
+]);
+
+const NEGATION_CUES = new Set([
+  "no",
+  "not",
+  "without",
+  "denies",
+  "denied",
+  "never",
+  "none",
+  "nil",
+  "nahi",
+  "bina",
+  "नहीं",
+  "बिना",
+  "ना",
+]);
+
+/**
+ * Normalizes Devanagari diacritics and nukta characters so Hindi spelling variants
+ * match uniformly (e.g., साँस -> सांस, तेज़ -> तेज, आँख -> आंख).
+ */
+export function normalizeDevanagari(text: string): string {
+  return text
+    .replace(/\u0901/g, "\u0902") // chandrabindu -> anusvara
+    .replace(/\u093c/g, "") // strip nukta
+    .replace(/\u0911/g, "\u0906") // ॉ/ऑ -> आ
+    .replace(/ज़/g, "ज")
+    .replace(/फ़/g, "फ")
+    .replace(/ड़/g, "ड")
+    .replace(/ढ़/g, "ढ")
+    .replace(/क़/g, "क")
+    .replace(/ख़/g, "ख")
+    .replace(/ग़/g, "ग");
+}
+
+/**
+ * Produces a lightweight phonetic key for Roman words so common spelling variants
+ * and doubled letters collapse cleanly (e.g., paseena/pasina -> pasina, dikkatt -> dikat).
+ */
+export function toPhoneticKey(word: string): string {
+  if (!word || /[\u0900-\u097F]/.test(word) || word.length <= 2) {
+    return word;
+  }
+  return word
+    .toLowerCase()
+    .replace(/ph/g, "f")
+    .replace(/ee/g, "i")
+    .replace(/oo/g, "u")
+    .replace(/aa/g, "a")
+    .replace(/ii/g, "i")
+    .replace(/uu/g, "u")
+    .replace(/([a-z])\1+/g, "$1");
+}
+
+/**
+ * Bounded Damerau/Levenshtein distance helper for typo-tolerant matching on words length >= 5.
+ */
+export function editDistance(a: string, b: string): number {
+  if (a === b) return 0;
+  const la = a.length;
+  const lb = b.length;
+  if (Math.abs(la - lb) > 2) return 3;
+
+  const dp: number[] = Array.from({ length: lb + 1 }, (_, j) => j);
+  for (let i = 1; i <= la; i++) {
+    let prev = dp[0];
+    dp[0] = i;
+    for (let j = 1; j <= lb; j++) {
+      const temp = dp[j];
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + cost);
+      prev = temp;
+    }
+  }
+  return dp[lb];
+}
+
+function tokenize(cleanText: string): string[] {
+  return cleanText
+    .split(/[\s,.;:!?()[\]{}"'“”’।|/\\]+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Detects whether the user's message is English, Hindi (Devanagari), or Hinglish (Roman Hindi / code-switched).
+ */
+export function detectReplyLanguage(originalText: string): {
+  script: AssistantLang;
+  hasDevanagari: boolean;
+  hasRomanHindiSignals: boolean;
+  hasEnglishMedicalTerms: boolean;
+} {
+  const devMatches = originalText.match(/[\u0900-\u097F]/g) ?? [];
+  const latinMatches = originalText.match(/[a-zA-Z]/g) ?? [];
+  const hasDevanagari = devMatches.length > 0;
+
+  const rawTokens = tokenize(originalText.toLowerCase());
+  const canonicalTokens = rawTokens.map((t) => ROMAN_SHORTHAND_MAP[t] ?? t);
+
+  let romanHindiHits = 0;
+  let englishMedHits = 0;
+
+  for (const tok of canonicalTokens) {
+    if (HINGLISH_SCRIPT_MARKERS.has(tok)) romanHindiHits += 1;
+    if (ENGLISH_MEDICAL_HINTS.has(tok)) englishMedHits += 1;
+  }
+
+  const hasRomanHindiSignals = romanHindiHits >= 1;
+  const hasEnglishMedicalTerms = englishMedHits >= 1;
+
+  // Prefer Hindi when Devanagari script clearly leads
+  if (
+    hasDevanagari &&
+    (devMatches.length >= latinMatches.length || devMatches.length >= 4)
+  ) {
+    return {
+      script: "hi",
+      hasDevanagari,
+      hasRomanHindiSignals,
+      hasEnglishMedicalTerms,
+    };
+  }
+
+  // Hinglish is first-class whenever Roman-Hindi grammar/symptom cues appear
+  if (hasRomanHindiSignals) {
+    return {
+      script: "hinglish",
+      hasDevanagari,
+      hasRomanHindiSignals,
+      hasEnglishMedicalTerms,
+    };
+  }
+
+  return {
+    script: "en",
+    hasDevanagari,
+    hasRomanHindiSignals,
+    hasEnglishMedicalTerms,
+  };
+}
+
+function detectAmbiguities(
+  originalText: string,
+  canonicalTokens: string[]
+): string[] {
+  const ambiguities: string[] = [];
+  const joined = ` ${canonicalTokens.join(" ")} `;
+
+  // "kal" means both "yesterday" and "tomorrow" unless anchored by "se" / "tak" / "subah"
+  if (
+    canonicalTokens.includes("kal") &&
+    !joined.includes(" kal se ") &&
+    !joined.includes(" kal tak ")
+  ) {
+    ambiguities.push("ambiguous_time_kal");
+  }
+
+  // "sar" can mean "head" or honorific "sir" unless pain/dard/chakkar/heavy accompanies it
+  if (
+    (/\bsar\b/i.test(originalText) || /\bsir\b/i.test(originalText)) &&
+    !canonicalTokens.some((t) =>
+      ["dard", "pain", "ache", "chakkar", "bhari", "chot", "injury", "mein"].includes(t)
+    )
+  ) {
+    ambiguities.push("ambiguous_term_sar_sir");
+  }
+
+  return ambiguities;
+}
+
+/**
+ * Normalizes user text while preserving the original text verbatim.
+ * Handles Devanagari diacritics, Roman-Hindi shorthand, and phonetic variants.
+ */
+export function normalizeMessage(originalText: string): NormalizedMessage {
+  const cleanOriginal = originalText.trim();
+  const normalizedDeva = normalizeDevanagari(cleanOriginal);
+  const normalizedText = normalizedDeva
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const tokens = tokenize(normalizedText);
+  const canonicalTokens = tokens.map((tok) => {
+    if (/[\u0900-\u097F]/.test(tok)) return tok;
+    return ROMAN_SHORTHAND_MAP[tok] ?? tok;
+  });
+
+  const canonicalRomanText = canonicalTokens.join(" ");
+  const langInfo = detectReplyLanguage(cleanOriginal);
+  const ambiguities = detectAmbiguities(cleanOriginal, canonicalTokens);
+
+  return {
+    originalText: cleanOriginal,
+    normalizedText,
+    canonicalRomanText,
+    tokens,
+    canonicalTokens,
+    detectedScript: langInfo.script,
+    hasDevanagari: langInfo.hasDevanagari,
+    hasRomanHindiSignals: langInfo.hasRomanHindiSignals,
+    hasEnglishMedicalTerms: langInfo.hasEnglishMedicalTerms,
+    ambiguities,
+  };
+}
+
+/**
+ * Matches a single token against a candidate term using exact equality,
+ * phonetic equality, or bounded edit distance <= 1 for longer words.
+ */
+export function tokenMatchesTerm(token: string, term: string): boolean {
+  if (!token || !term) return false;
+  if (token === term) return true;
+  const isDeva = /[\u0900-\u097F]/.test(term);
+  if (isDeva) {
+    return token.includes(term) && term.length >= 3;
+  }
+  const pTok = toPhoneticKey(token);
+  const pTerm = toPhoneticKey(term);
+  if (pTok === pTerm) return true;
+  if (pTerm.length >= 5 && pTok.length >= 5) {
+    return editDistance(pTok, pTerm) <= 1;
+  }
+  return false;
+}
+
+/**
+ * Splits a normalized text into sentence/conjunction clauses so negation on one clause
+ * does not hide symptoms stated positively in another clause.
+ */
+function splitClauses(normalizedMsg: NormalizedMessage): string[][] {
+  const rawClauses = normalizedMsg.normalizedText
+    .split(/(?:[,.;!?।]+|\b(?:aur|and|but|lekin|magar|par|और|लेकिन|मगर)\b)/i)
+    .map((c) => c.trim())
+    .filter(Boolean);
+
+  if (rawClauses.length === 0) return [normalizedMsg.canonicalTokens];
+  return rawClauses.map((clause) =>
+    tokenize(clause).map((t) =>
+      /[\u0900-\u097F]/.test(t) ? t : ROMAN_SHORTHAND_MAP[t] ?? t
+    )
+  );
+}
+
+/**
+ * Checks whether all terms of a concept group co-occur in the same clause,
+ * and evaluates clause-level negation ("no chest pain", "seene mein dard nahi hai").
+ */
+export function matchConceptInClauses(
+  normalizedMsg: NormalizedMessage,
+  termGroups: string[][]
+): { matched: boolean; negated: boolean; matchedTerms: string[] } {
+  const clauses = splitClauses(normalizedMsg);
+  let matchedPositive = false;
+  let matchedNegated = false;
+  const matchedTerms = new Set<string>();
+
+  for (const clauseTokens of clauses) {
+    if (clauseTokens.length === 0) continue;
+
+    for (const group of termGroups) {
+      const hitIndices: number[] = [];
+      let allPresent = true;
+
+      for (const reqTerm of group) {
+        const subParts = reqTerm.split(/\s+/);
+        let foundIdx = -1;
+        if (subParts.length === 1) {
+          foundIdx = clauseTokens.findIndex((tok) =>
+            tokenMatchesTerm(tok, subParts[0])
+          );
+        } else {
+          // Ordered sub-sequence inside the clause
+          for (let i = 0; i <= clauseTokens.length - subParts.length; i++) {
+            const ok = subParts.every((sp, offset) =>
+              tokenMatchesTerm(clauseTokens[i + offset], sp)
+            );
+            if (ok) {
+              foundIdx = i;
+              break;
+            }
+          }
+        }
+        if (foundIdx === -1) {
+          allPresent = false;
+          break;
+        }
+        hitIndices.push(foundIdx);
+      }
+
+      if (!allPresent) continue;
+
+      group.forEach((t) => matchedTerms.add(t));
+      const minIdx = Math.min(...hitIndices);
+      const maxIdx = Math.max(...hitIndices);
+      const prevWindow = clauseTokens.slice(Math.max(0, minIdx - 3), minIdx);
+      const nextWindow = clauseTokens.slice(maxIdx + 1, maxIdx + 4);
+      const isNegated =
+        prevWindow.some((w) => NEGATION_CUES.has(w)) ||
+        nextWindow.some((w) => NEGATION_CUES.has(w));
+
+      if (isNegated) {
+        matchedNegated = true;
+      } else {
+        matchedPositive = true;
+      }
+    }
+  }
+
+  return {
+    matched: matchedPositive,
+    negated: !matchedPositive && matchedNegated,
+    matchedTerms: Array.from(matchedTerms),
+  };
+}
+
+interface ConceptSpec {
+  id: string;
+  bodyLocation?: string;
+  groups: string[][];
+}
+
+const SYMPTOM_CONCEPTS: ConceptSpec[] = [
+  {
+    id: "chest_pain",
+    bodyLocation: "chest",
+    groups: [
+      ["chest", "pain"],
+      ["chest", "tightness"],
+      ["chest", "pressure"],
+      ["seene", "dard"],
+      ["chhati", "dard"],
+      ["chhati", "bhari"],
+      ["सीने", "दर्द"],
+      ["छाती", "दर्द"],
+    ],
+  },
+  {
+    id: "sweating",
+    groups: [["sweating"], ["sweat"], ["pasina"], ["ghabrahat"], ["पसीना"], ["घबराहट"]],
+  },
+  {
+    id: "palpitations",
+    bodyLocation: "chest",
+    groups: [["palpitation"], ["palpitations"], ["dhadkan"], ["धड़कन"], ["heartbeat"]],
+  },
+  {
+    id: "high_bp",
+    groups: [
+      ["bp", "high"],
+      ["bp", "badh"],
+      ["bp", "zyada"],
+      ["blood", "pressure"],
+      ["hypertension"],
+      ["रक्तचाप"],
+      ["बीपी", "हाई"],
+      ["बीपी", "बढ़"],
+    ],
+  },
+  {
+    id: "breathing_difficulty",
+    bodyLocation: "chest",
+    groups: [
+      ["breathing", "difficulty"],
+      ["trouble", "breathing"],
+      ["shortness", "breath"],
+      ["breathless"],
+      ["breathlessness"],
+      ["saans", "dikkat"],
+      ["saans", "takleef"],
+      ["saans", "phool"],
+      ["saans", "nahi"],
+      ["dam", "ghut"],
+      ["सांस", "तकलीफ"],
+      ["सांस", "दिक्कत"],
+      ["सांस", "फूल"],
+      ["दम", "घुट"],
+    ],
+  },
+  {
+    id: "cough",
+    groups: [["cough"], ["khansi"], ["khasi"], ["खांसी"], ["कफ"]],
+  },
+  {
+    id: "fever",
+    groups: [["fever"], ["bukhar"], ["temperature"], ["taap"], ["बुखार"], ["ज्वर"]],
+  },
+  {
+    id: "headache",
+    bodyLocation: "head",
+    groups: [
+      ["headache"],
+      ["migraine"],
+      ["sir", "dard"],
+      ["sir", "pain"],
+      ["sir", "bhari"],
+      ["सिर", "दर्द"],
+      ["माइग्रेन"],
+    ],
+  },
+  {
+    id: "dizziness",
+    bodyLocation: "head",
+    groups: [
+      ["dizzy"],
+      ["dizziness"],
+      ["vertigo"],
+      ["chakkar"],
+      ["चक्कर"],
+    ],
+  },
+  {
+    id: "abdominal_pain",
+    bodyLocation: "abdomen",
+    groups: [
+      ["stomach", "pain"],
+      ["abdominal", "pain"],
+      ["abdomen", "pain"],
+      ["belly", "pain"],
+      ["tummy", "pain"],
+      ["pet", "dard"],
+      ["pet", "pain"],
+      ["pet", "marod"],
+      ["पेट", "दर्द"],
+    ],
+  },
+  {
+    id: "vomiting",
+    groups: [["vomiting"], ["vomit"], ["nausea"], ["ulti"], ["matli"], ["उल्टी"], ["मतली"]],
+  },
+  {
+    id: "diarrhea",
+    groups: [
+      ["diarrhea"],
+      ["loose", "motion"],
+      ["loose", "motions"],
+      ["dast"],
+      ["दस्त"],
+    ],
+  },
+  {
+    id: "acidity_gerd",
+    bodyLocation: "abdomen",
+    groups: [["acidity"], ["gas"], ["heartburn"], ["khatti", "dakar"], ["एसिडिटी"], ["गैस"]],
+  },
+  {
+    id: "joint_knee_pain",
+    bodyLocation: "knee_or_joint",
+    groups: [
+      ["knee", "pain"],
+      ["joint", "pain"],
+      ["arthritis"],
+      ["ghutne", "dard"],
+      ["ghutne", "pain"],
+      ["jodo", "dard"],
+      ["घुटने", "दर्द"],
+      ["जोड़ों", "दर्द"],
+    ],
+  },
+  {
+    id: "back_spine_pain",
+    bodyLocation: "back_spine",
+    groups: [
+      ["back", "pain"],
+      ["spine", "pain"],
+      ["kamar", "dard"],
+      ["kamar", "pain"],
+      ["कमर", "दर्द"],
+      ["पीठ", "दर्द"],
+    ],
+  },
+  {
+    id: "fracture_trauma",
+    groups: [
+      ["fracture"],
+      ["broken", "bone"],
+      ["haddi", "toot"],
+      ["sprain"],
+      ["हड्डी", "टूट"],
+      ["मोच"],
+    ],
+  },
+  {
+    id: "urinary_symptoms",
+    bodyLocation: "urinary",
+    groups: [
+      ["burning", "urine"],
+      ["urine", "infection"],
+      ["peshab", "jalan"],
+      ["peshab", "dard"],
+      ["peshab", "khoon"],
+      ["पेशाब", "जलन"],
+      ["पेशाब", "खून"],
+    ],
+  },
+  {
+    id: "kidney_stone_pain",
+    bodyLocation: "urinary",
+    groups: [["kidney", "stone"], ["pathri"], ["पथरी"]],
+  },
+  {
+    id: "skin_rash_itching",
+    bodyLocation: "skin",
+    groups: [
+      ["skin", "rash"],
+      ["rash"],
+      ["itching"],
+      ["khujli"],
+      ["kharish"],
+      ["daane"],
+      ["खुजली"],
+      ["दाने"],
+    ],
+  },
+  {
+    id: "eye_vision",
+    bodyLocation: "eye",
+    groups: [
+      ["eye", "pain"],
+      ["blurry", "vision"],
+      ["vision", "loss"],
+      ["cataract"],
+      ["motiyabind"],
+      ["aankh", "dard"],
+      ["aankh", "lal"],
+      ["aankh", "dhundhla"],
+      ["आंख"],
+      ["मोतियाबिंद"],
+      ["धुंधला"],
+    ],
+  },
+  {
+    id: "ear_throat_pain",
+    bodyLocation: "ear_throat",
+    groups: [
+      ["ear", "pain"],
+      ["sore", "throat"],
+      ["throat", "pain"],
+      ["tonsil"],
+      ["tonsils"],
+      ["sinus"],
+      ["kaan", "dard"],
+      ["gala", "dard"],
+      ["gale", "dard"],
+      ["कान", "दर्द"],
+      ["गले", "दर्द"],
+      ["टॉन्सिल"],
+    ],
+  },
+  {
+    id: "tooth_gum_pain",
+    bodyLocation: "tooth_gum",
+    groups: [
+      ["toothache"],
+      ["tooth", "pain"],
+      ["gum", "pain"],
+      ["daant", "dard"],
+      ["daant", "pain"],
+      ["masoode"],
+      ["दांत", "दर्द"],
+      ["मसूड़े"],
+    ],
+  },
+  {
+    id: "pregnancy_concern",
+    bodyLocation: "pelvic_obgyn",
+    groups: [
+      ["pregnant"],
+      ["pregnancy"],
+      ["delivery"],
+      ["garbh"],
+      ["गर्भवती"],
+      ["गर्भावस्था"],
+      ["प्रसव"],
+    ],
+  },
+  {
+    id: "period_concern",
+    bodyLocation: "pelvic_obgyn",
+    groups: [["period"], ["periods"], ["mahavari"], ["माहवारी"]],
+  },
+  {
+    id: "high_sugar",
+    groups: [
+      ["diabetes"],
+      ["sugar", "high"],
+      ["blood", "sugar"],
+      ["sugar", "badh"],
+      ["शुगर"],
+      ["मधुमेह"],
+    ],
+  },
+  {
+    id: "weakness_fatigue",
+    groups: [["weakness"], ["fatigue"], ["kamzori"], ["कमजोरी"], ["थकान"]],
+  },
+];
+
+function extractDuration(normalizedText: string): string | undefined {
+  const patterns: RegExp[] = [
+    /\b(?:since|from|for)\s+(?:the\s+past\s+)?(\d+\s+(?:hour|hours|day|days|week|weeks|month|months)|yesterday|today\s+morning|last\s+night|morning)\b/i,
+    /\b(\d+\s+(?:hour|hours|day|days|week|weeks|month|months|din|dinon|hafte|hafton|mahine|mahinon|ghante|saal)\s*(?:se|ago)?)\b/i,
+    /\b(kal\s+se|aaj\s+subah\s+se|aaj\s+se|parson\s+se|raat\s+se|kaafi\s+din\s+se|kai\s+din\s+se)\b/i,
+    /(\d+\s*(?:दिन|हफ्ते|सप्ताह|महीने|घंटे|साल)\s*से|कल\s*से|आज\s*सुबह\s*से|रात\s*से)/,
+  ];
+  for (const re of patterns) {
+    const m = normalizedText.match(re);
+    if (m) return (m[1] ?? m[0]).trim();
+  }
+  return undefined;
+}
+
+function extractSeverity(canonicalTokens: string[]): SymptomSeverity {
+  if (
+    canonicalTokens.some((t) =>
+      [
+        "severe",
+        "extreme",
+        "unbearable",
+        "crushing",
+        "intense",
+        "bahut",
+        "tez",
+        "zyada",
+        "गंभीर",
+        "तेज",
+        "बहुत",
+        "असहनीय",
+      ].includes(t)
+    )
+  ) {
+    return "severe";
+  }
+  if (
+    canonicalTokens.some((t) =>
+      ["moderate", "beech", "medium"].includes(t)
+    )
+  ) {
+    return "moderate";
+  }
+  if (
+    canonicalTokens.some((t) =>
+      ["mild", "slight", "little", "thoda", "halka", "हल्का", "थोड़ा", "थोड़ी"].includes(t)
+    )
+  ) {
+    return "mild";
+  }
+  return "unknown";
+}
+
+function extractAgeGroup(normalizedText: string): PatientAgeGroup {
+  if (
+    /\b(?:newborn|infant|baby|toddler|bacha|bacche|shishu)\b/i.test(
+      normalizedText
+    ) ||
+    /(?:नवजात|शिशु|बच्चा|बच्चे)/.test(normalizedText)
+  ) {
+    return "infant_child";
+  }
+  if (
+    /\b(?:elderly|senior|buzurg|dada|dadi|nana|nani)\b/i.test(normalizedText) ||
+    /(?:बुजुर्ग)/.test(normalizedText)
+  ) {
+    return "senior";
+  }
+  const ageMatch = normalizedText.match(
+    /\b(\d{1,3})\s*(?:yr|yrs|year|years|saal|साल|वर्ष)(?:\s*old)?\b/i
+  );
+  if (ageMatch) {
+    const age = Number(ageMatch[1]);
+    if (Number.isFinite(age)) {
+      if (age < 15) return "infant_child";
+      if (age >= 60) return "senior";
+      return "adult";
+    }
+  }
+  return "unknown";
+}
+
+function extractQualifiersAndLocations(
+  normalizedMsg: NormalizedMessage,
+  baseLocations: Set<string>
+): string[] {
+  const qualifiers = new Set<string>();
+  const joined = ` ${normalizedMsg.canonicalRomanText} `;
+
+  if (/\bright\s+side\b|\bdayin\b|दाईं|दाहिनी/.test(normalizedMsg.normalizedText)) {
+    qualifiers.add("right side");
+    if (baseLocations.has("abdomen")) {
+      baseLocations.delete("abdomen");
+      baseLocations.add("abdomen_right");
+    }
+  }
+  if (/\bleft\s+side\b|\bbayin\b|बाईं/.test(normalizedMsg.normalizedText)) {
+    qualifiers.add("left side");
+    if (baseLocations.has("abdomen")) {
+      baseLocations.delete("abdomen");
+      baseLocations.add("abdomen_left");
+    }
+  }
+  if (/walking|stairs|chalne|seedhi|चलने|सीढ़/.test(normalizedMsg.normalizedText)) {
+    qualifiers.add("triggered by walking/stairs");
+  }
+  if (/eating|meal|khane|खाना|खाने/.test(normalizedMsg.normalizedText)) {
+    qualifiers.add("related to meals");
+  }
+  if (/sudden|achanak|अचानक/.test(normalizedMsg.normalizedText)) {
+    qualifiers.add("sudden onset");
+  }
+  if (joined.includes(" thoda ")) {
+    qualifiers.add("mild/thoda");
+  }
+
+  return Array.from(qualifiers);
+}
+
+/**
+ * Extracts structured, non-diagnostic clinical context and navigation flags
+ * from a NormalizedMessage across English, Hindi, and Hinglish.
+ */
+export function extractFactsFromNormalized(
+  normalizedMsg: NormalizedMessage
+): ExtractedFacts {
+  const symptoms: string[] = [];
+  const negatedRedFlags: string[] = [];
+  const bodyLocations = new Set<string>();
+
+  for (const concept of SYMPTOM_CONCEPTS) {
+    const res = matchConceptInClauses(normalizedMsg, concept.groups);
+    if (res.matched) {
+      symptoms.push(concept.id);
+      if (concept.bodyLocation) {
+        bodyLocations.add(concept.bodyLocation);
+      }
+    } else if (res.negated) {
+      negatedRedFlags.push(concept.id);
+    }
+  }
+
+  // Standalone location cues if patient says "pet mein" or "right knee" without explicit "pain" keyword match
+  if (
+    normalizedMsg.canonicalTokens.includes("pet") ||
+    normalizedMsg.normalizedText.includes("पेट")
+  ) {
+    bodyLocations.add("abdomen");
+  }
+  if (
+    normalizedMsg.canonicalTokens.includes("seene") ||
+    normalizedMsg.canonicalTokens.includes("chhati") ||
+    normalizedMsg.normalizedText.includes("सीने")
+  ) {
+    bodyLocations.add("chest");
+  }
+  if (
+    normalizedMsg.canonicalTokens.includes("sir") ||
+    normalizedMsg.normalizedText.includes("सिर")
+  ) {
+    bodyLocations.add("head");
+  }
+
+  const qualifiers = extractQualifiersAndLocations(normalizedMsg, bodyLocations);
+  const duration = extractDuration(normalizedMsg.normalizedText);
+  const severity = extractSeverity(normalizedMsg.canonicalTokens);
+  const ageGroup = extractAgeGroup(normalizedMsg.normalizedText);
+
+  const pregnantMentioned =
+    symptoms.includes("pregnancy_concern") ||
+    /\b(?:pregnant|pregnancy|garbh)\b|गर्भवती|गर्भावस्था/.test(
+      normalizedMsg.normalizedText
+    );
+
+  const costQueryRequested =
+    /\b(?:cost|price|fee|fees|charges|kharcha|kitna|paisa|budget|pmjay|ayushman)\b|खर्च|कितना|कीमत/.test(
+      normalizedMsg.canonicalRomanText
+    );
+
+  const hospitalQueryRequested =
+    /\b(?:hospital|clinic|aspatal|doctor|dikhao|dikhana|specialist|opd|nearest|nazdeek)\b|अस्पताल|डॉक्टर|नजदीकी/.test(
+      normalizedMsg.canonicalRomanText
+    );
+
+  return {
+    symptoms,
+    bodyLocations: Array.from(bodyLocations),
+    duration,
+    severity,
+    qualifiers,
+    negatedRedFlags,
+    ageGroup,
+    pregnantMentioned,
+    costQueryRequested,
+    hospitalQueryRequested,
+  };
+}

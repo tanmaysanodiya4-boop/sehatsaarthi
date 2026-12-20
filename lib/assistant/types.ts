@@ -1,0 +1,177 @@
+import type { Lang } from "../i18n";
+import type { UrgencyLevel } from "../symptomEngine";
+
+/**
+ * Supported conversational reply scripts/languages for the upgraded assistant.
+ * Note: "hinglish" is treated as a first-class conversational mode alongside "en" and "hi".
+ */
+export type AssistantLang = "en" | "hi" | "hinglish";
+
+export type ConsultationIntent =
+  | "symptom_triage"
+  | "followup_clarification"
+  | "cost_navigation"
+  | "hospital_lookup"
+  | "condition_info"
+  | "ambiguous_navigation"
+  | "emergency_or_crisis";
+
+export type AssistantAction =
+  | "ask_followup"
+  | "clarify_ambiguity"
+  | "give_guidance"
+  | "emergency_bypass"
+  | "self_harm_bypass";
+
+export type ConsultationStage =
+  | "intake_clarify"
+  | "guidance_ready"
+  | "emergency"
+  | "self_harm";
+
+export type SymptomSeverity = "mild" | "moderate" | "severe" | "unknown";
+
+export type PatientAgeGroup = "infant_child" | "adult" | "senior" | "unknown";
+
+export type ClarificationTopic =
+  | "chief_complaint"
+  | "duration"
+  | "body_location"
+  | "severity"
+  | "red_flag_check"
+  | "associated_symptoms"
+  | "age_context";
+
+/**
+ * Preserves the original user text alongside cleaned, canonical, and phonetic representations
+ * so UI/logs retain exact user phrasing while rules match flexibly across Hinglish variants.
+ */
+export interface NormalizedMessage {
+  originalText: string;
+  normalizedText: string;
+  canonicalRomanText: string;
+  tokens: string[];
+  canonicalTokens: string[];
+  detectedScript: AssistantLang;
+  hasDevanagari: boolean;
+  hasRomanHindiSignals: boolean;
+  hasEnglishMedicalTerms: boolean;
+  ambiguities: string[];
+}
+
+export interface ExtractedFacts {
+  symptoms: string[];
+  bodyLocations: string[];
+  duration?: string;
+  severity: SymptomSeverity;
+  qualifiers: string[];
+  negatedRedFlags: string[];
+  ageGroup: PatientAgeGroup;
+  pregnantMentioned: boolean;
+  costQueryRequested: boolean;
+  hospitalQueryRequested: boolean;
+}
+
+export interface ConversationTurn {
+  id: string;
+  role: "user" | "assistant";
+  /** Verbatim text as entered or shown to the user. */
+  originalText: string;
+  /** Cleaned lowercase normalized version when applicable. */
+  normalizedText?: string;
+  replyLang?: AssistantLang;
+  timestamp: string;
+}
+
+export interface ConversationState {
+  sessionId: string;
+  preferredReplyLang: AssistantLang;
+  intent: ConsultationIntent;
+  stage: ConsultationStage;
+  facts: ExtractedFacts;
+  askedTopics: ClarificationTopic[];
+  answeredTopics: ClarificationTopic[];
+  turnCount: number;
+  lastSuggestedSpecialty?: string;
+  summaryReportedFacts: string[];
+  summaryUnknownsAndAssumptions: string[];
+}
+
+/**
+ * Separate explicit consent controls for browser persistence vs external Gemini transfer.
+ * Everything defaults to false until the user opts in.
+ */
+export interface AssistantConsentPrefs {
+  localMemoryConsent: boolean;
+  cloudAiConsent: boolean;
+  sendHistoryToCloudConsent: boolean;
+  updatedAt: string;
+}
+
+export type PiiCategory =
+  | "email"
+  | "phone"
+  | "aadhaar_or_12digit_id"
+  | "abha_id"
+  | "uhid_or_mrn"
+  | "pin_code"
+  | "person_name"
+  | "url";
+
+export interface ScrubbedResult {
+  scrubbedText: string;
+  redactedCount: number;
+  redactedCategories: PiiCategory[];
+}
+
+export interface RelatedConditionRef {
+  slug: string;
+  name: { en: string; hi: string };
+}
+
+export type AssistantFallbackReason =
+  | "no_consent"
+  | "no_api_key"
+  | "emergency_bypass"
+  | "self_harm_bypass"
+  | "timeout_or_error"
+  | "validation_rejected"
+  | "offline";
+
+export interface StructuredAssistantResponse {
+  reply: string;
+  replyLang: AssistantLang;
+  assistantAction: AssistantAction;
+  followUpQuestion?: string;
+  followUpTopic?: ClarificationTopic;
+  reportedSummary: string[];
+  unknownsAndAssumptions: string[];
+  specialty: string;
+  specialtyReasoning: string;
+  urgency: UrgencyLevel;
+  nextSteps: string[];
+  redFlags?: string[];
+  source: "gemini" | "rules";
+  fallbackReason?: AssistantFallbackReason;
+  matchedKeywords: string[];
+  suggestedTreatmentId?: string;
+  relatedCondition?: RelatedConditionRef;
+  isSelfHarm?: boolean;
+  state: ConversationState;
+}
+
+export interface ChatApiRequest {
+  message: string;
+  /** Current UI header language ("en" | "hi"). */
+  uiLang: Lang;
+  /** Optional explicit conversational language override ("en" | "hi" | "hinglish"). */
+  replyLangOverride?: AssistantLang;
+  /** Explicit user consent to send redacted context to server-side Gemini. */
+  cloudAiConsent?: boolean;
+  /** Explicit user consent to include bounded prior turns when calling Gemini. */
+  sendHistoryToCloudConsent?: boolean;
+  /** Bounded prior turns; only sent when sendHistoryToCloudConsent === true. */
+  history?: Array<{ role: "user" | "assistant"; text: string }>;
+  /** Client-tracked structured conversation state across turns. */
+  state?: ConversationState;
+}

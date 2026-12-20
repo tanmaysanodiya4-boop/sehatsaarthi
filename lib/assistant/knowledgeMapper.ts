@@ -1,0 +1,268 @@
+import {
+  getAllConditions,
+  getAllSpecialties,
+  getAllTreatments,
+  getConditionsBySpecialty,
+  getTreatmentById,
+} from "../data";
+import type {
+  AssistantLang,
+  ClarificationTopic,
+  ExtractedFacts,
+  NormalizedMessage,
+  RelatedConditionRef,
+} from "./types";
+
+export interface SpecialtyMeta {
+  specialty: string;
+  requiredTopics: ClarificationTopic[];
+  whySuggested: Record<AssistantLang, string>;
+}
+
+const DEFAULT_META: SpecialtyMeta = {
+  specialty: "General Medicine",
+  requiredTopics: ["duration", "severity", "associated_symptoms"],
+  whySuggested: {
+    en: "General Medicine doctors evaluate broad, multi-symptom health concerns and guide you to targeted tests or specialist care if needed.",
+    hi: "जनरल मेडिसिन विशेषज्ञ बुखार, कमजोरी या मिले-जुले लक्षणों की शुरुआती जांच करके सही इलाज या विशेषज्ञ की सलाह देते हैं।",
+    hinglish:
+      "General Medicine doctor bukhar, kamzori ya mile-jule lakshanon ki shuruati jaanch karke sahi test aur specialist guide karte hain.",
+  },
+};
+
+const SPECIALTY_METADATA: Record<string, SpecialtyMeta> = {
+  Cardiology: {
+    specialty: "Cardiology",
+    requiredTopics: ["red_flag_check", "duration", "severity"],
+    whySuggested: {
+      en: "Cardiology focuses on blood pressure, chest discomfort, palpitations, and heart circulation checks.",
+      hi: "कार्डियोलॉजी विभाग ब्लड प्रेशर, सीने की तकलीफ, धड़कन और हृदय से जुड़ी जांच के लिए उपयुक्त है।",
+      hinglish:
+        "Cardiology department high BP, seene ke dard, dhadkan aur dil ki jaanch ke liye sahi hota hai.",
+    },
+  },
+  Pulmonology: {
+    specialty: "Pulmonology",
+    requiredTopics: ["duration", "severity", "red_flag_check"],
+    whySuggested: {
+      en: "Pulmonology evaluates breathing difficulties, asthma, persistent cough, and lung health.",
+      hi: "पल्मोनोलॉजी विभाग सांस की तकलीफ, दमा, पुरानी खांसी और फेफड़ों की जांच करता है।",
+      hinglish:
+        "Pulmonology saans ki dikkat, asthma, lambi khansi aur fefdon ki jaanch ke liye sahi vibhag hai.",
+    },
+  },
+  Neurology: {
+    specialty: "Neurology",
+    requiredTopics: ["duration", "severity", "associated_symptoms"],
+    whySuggested: {
+      en: "Neurology specializes in recurring headaches, dizziness, nerve symptoms, and sudden neurological changes.",
+      hi: "न्यूरोलॉजी विभाग सिर दर्द, माइग्रेन, चक्कर और नसों से जुड़े लक्षणों की जांच करता है।",
+      hinglish:
+        "Neurology department sir dard, migraine, chakkar aur nason se jude lakshanon ke liye sahi hai.",
+    },
+  },
+  "General Surgery": {
+    specialty: "General Surgery",
+    requiredTopics: ["body_location", "duration", "associated_symptoms"],
+    whySuggested: {
+      en: "General Surgery evaluates localized abdominal pain (such as right-sided pain), lumps, hernia, or gallbladder concerns.",
+      hi: "जनरल सर्जरी विभाग पेट के किसी एक हिस्से के दर्द, हर्निया, पथरी या गांठ जैसी समस्याओं की जांच करता है।",
+      hinglish:
+        "General Surgery pet ke kisi ek hisse ke dard (jaise right side), hernia, ya gallbladder ki samasya ki jaanch karta hai.",
+    },
+  },
+  Orthopedics: {
+    specialty: "Orthopedics",
+    requiredTopics: ["body_location", "duration", "severity"],
+    whySuggested: {
+      en: "Orthopedics cares for knee and joint pain, back or spine discomfort, sprains, and bone injuries.",
+      hi: "ऑर्थोपेडिक्स विभाग घुटनों, जोड़ों, कमर दर्द और हड्डी या मोच की चोट का इलाज करता है।",
+      hinglish:
+        "Orthopedics department ghutne, jodon ke dard, kamar dard aur haddi ya moch ke liye sahi hai.",
+    },
+  },
+  "Gynecology & Obstetrics": {
+    specialty: "Gynecology & Obstetrics",
+    requiredTopics: ["duration", "severity", "red_flag_check"],
+    whySuggested: {
+      en: "Gynecology & Obstetrics handles pregnancy check-ups, menstrual concerns, and women's reproductive health.",
+      hi: "स्त्री एवं प्रसूति रोग विभाग गर्भावस्था देखभाल, माहवारी संबंधी समस्याओं और महिला स्वास्थ्य के लिए है।",
+      hinglish:
+        "Gynecology & Obstetrics pregnancy care, periods se judi dikkat aur mahila swasthya ke liye sahi vibhag hai.",
+    },
+  },
+  Ophthalmology: {
+    specialty: "Ophthalmology",
+    requiredTopics: ["duration", "severity"],
+    whySuggested: {
+      en: "Ophthalmology examines blurred vision, eye pain, redness, and cataract concerns.",
+      hi: "नेत्र रोग (ऑफ्थैल्मोलॉजी) विभाग धुंधला दिखना, आंख दर्द और मोतियाबिंद की जांच करता है।",
+      hinglish:
+        "Ophthalmology aankh dard, dhundhla dikhna aur motiyabind (cataract) ki jaanch ke liye sahi hai.",
+    },
+  },
+  Pediatrics: {
+    specialty: "Pediatrics",
+    requiredTopics: ["duration", "severity", "associated_symptoms"],
+    whySuggested: {
+      en: "Pediatrics specializes in safe assessment and care for infants, children, and adolescents.",
+      hi: "बाल रोग (पीडियाट्रिक्स) विभाग बच्चों और शिशुओं के बुखार व स्वास्थ्य समस्याओं की देखभाल करता है।",
+      hinglish:
+        "Pediatrics chhote bachon ke bukhar aur swasthya samasyaon ke liye sahi visheshagya vibhag hai.",
+    },
+  },
+  Nephrology: {
+    specialty: "Nephrology",
+    requiredTopics: ["duration", "associated_symptoms"],
+    whySuggested: {
+      en: "Nephrology manages kidney function, creatinine changes, and dialysis care.",
+      hi: "नेफ्रोलॉजी विभाग गुर्दे (किडनी) की कार्यक्षमता और डायलिसिस देखभाल के लिए है।",
+      hinglish:
+        "Nephrology kidney function, creatinine aur dialysis care ke liye sahi department hai.",
+    },
+  },
+  Urology: {
+    specialty: "Urology",
+    requiredTopics: ["duration", "severity", "red_flag_check"],
+    whySuggested: {
+      en: "Urology treats kidney stones, urinary tract burning, and urine flow concerns.",
+      hi: "यूरोलॉजी विभाग गुर्दे की पथरी और पेशाब में जलन या संक्रमण की जांच करता है।",
+      hinglish:
+        "Urology pathri (kidney stone) aur peshab mein jalan ya infection ki jaanch ke liye sahi hai.",
+    },
+  },
+  ENT: {
+    specialty: "ENT",
+    requiredTopics: ["duration", "severity"],
+    whySuggested: {
+      en: "ENT evaluates ear pain, throat infections, tonsils, sinus pressure, and allergies.",
+      hi: "ईएनटी (कान-नाक-गला) विभाग कान दर्द, गले की खराश, टॉन्सिल और साइनस के लिए है।",
+      hinglish:
+        "ENT kaan dard, gale ki kharash, tonsils aur sinus ki samasya ke liye sahi vibhag hai.",
+    },
+  },
+  Dental: {
+    specialty: "Dental",
+    requiredTopics: ["duration", "severity"],
+    whySuggested: {
+      en: "Dental specialists handle toothache, gum swelling, cavities, and root canal care.",
+      hi: "दंत चिकित्सा (डेंटल) विभाग दांत दर्द, मसूड़ों की सूजन और रूट कैनाल के लिए है।",
+      hinglish:
+        "Dental vibhag daant dard, masoodon ki sujan aur root canal jaise ilaj ke liye sahi hai.",
+    },
+  },
+  "Radiology & Diagnostics": {
+    specialty: "Radiology & Diagnostics",
+    requiredTopics: ["chief_complaint"],
+    whySuggested: {
+      en: "Radiology & Diagnostics centres perform doctor-recommended scans like MRI, CT, X-ray, and ultrasound.",
+      hi: "रेडियोलॉजी एवं डायग्नोस्टिक्स केंद्र डॉक्टर की सलाह पर MRI, CT स्कैन, एक्स-रे और अल्ट्रासाउंड करते हैं।",
+      hinglish:
+        "Radiology & Diagnostics center doctor ke kehne par MRI, CT scan, X-ray aur ultrasound jaanch karte hain.",
+    },
+  },
+  "General Medicine": DEFAULT_META,
+};
+
+/**
+ * Maps Symptom Concepts directly to specific Health Library condition slugs
+ * when multiple conditions share the same hospital specialty.
+ */
+const CONCEPT_CONDITION_HINTS: Array<{
+  symptom: string;
+  slug: string;
+}> = [
+  { symptom: "high_bp", slug: "hypertension" },
+  { symptom: "chest_pain", slug: "heart-disease" },
+  { symptom: "high_sugar", slug: "diabetes" },
+  { symptom: "headache", slug: "migraine" },
+  { symptom: "acidity_gerd", slug: "acidity-gerd" },
+  { symptom: "abdominal_pain", slug: "appendicitis" },
+  { symptom: "diarrhea", slug: "diarrhoea-dehydration" },
+  { symptom: "joint_knee_pain", slug: "arthritis" },
+  { symptom: "back_spine_pain", slug: "back-pain" },
+  { symptom: "fracture_trauma", slug: "fracture-injury" },
+  { symptom: "kidney_stone_pain", slug: "kidney-stones" },
+  { symptom: "urinary_symptoms", slug: "urinary-tract-infection" },
+  { symptom: "eye_vision", slug: "cataract-eye-health" },
+  { symptom: "ear_throat_pain", slug: "ear-throat-sinus" },
+  { symptom: "cough", slug: "cold-flu-cough" },
+  { symptom: "pregnancy_concern", slug: "pregnancy-care" },
+  { symptom: "period_concern", slug: "pcos" },
+  { symptom: "tooth_gum_pain", slug: "oral-care" },
+  { symptom: "skin_rash_itching", slug: "skin-problems" },
+  { symptom: "fever", slug: "dengue" },
+];
+
+export function getSpecialtyMeta(specialty: string): SpecialtyMeta {
+  return SPECIALTY_METADATA[specialty] ?? DEFAULT_META;
+}
+
+/**
+ * Selects the most relevant Health Library condition using /lib/data.ts getters only.
+ */
+export function findRelatedConditionForContext(
+  normalizedMsg: NormalizedMessage,
+  facts: ExtractedFacts,
+  primarySpecialty: string
+): RelatedConditionRef | undefined {
+  const allConditions = getAllConditions();
+  const combined = `${normalizedMsg.normalizedText} ${normalizedMsg.canonicalRomanText}`;
+
+  // 1. Direct condition slug/name keyword match
+  for (const cond of allConditions) {
+    const enName = cond.name.en.toLowerCase();
+    const firstWord = enName.split(/\s+/)[0] ?? "";
+    if (
+      combined.includes(enName) ||
+      (firstWord.length >= 4 && combined.includes(firstWord))
+    ) {
+      return { slug: cond.slug, name: cond.name };
+    }
+  }
+
+  // 2. Symptom concept hint match
+  for (const hint of CONCEPT_CONDITION_HINTS) {
+    if (facts.symptoms.includes(hint.symptom)) {
+      const found = allConditions.find((c) => c.slug === hint.slug);
+      if (found) {
+        return { slug: found.slug, name: found.name };
+      }
+    }
+  }
+
+  // 3. Fallback to first condition in primarySpecialty
+  const bySpec = getConditionsBySpecialty(primarySpecialty);
+  if (bySpec[0]) {
+    return { slug: bySpec[0].slug, name: bySpec[0].name };
+  }
+
+  return undefined;
+}
+
+/**
+ * Exposes curated specialties and treatment metadata strictly via /lib/data.ts
+ * so downstream reasoning and prompt context never invent entities.
+ */
+export function getCuratedCatalogSummary(): {
+  specialties: string[];
+  treatments: Array<{ id: string; name: string; specialty: string }>;
+} {
+  return {
+    specialties: getAllSpecialties(),
+    treatments: getAllTreatments().map((t) => ({
+      id: t.id,
+      name: t.name,
+      specialty: t.specialty,
+    })),
+  };
+}
+
+export function getTreatmentSummaryById(
+  treatmentId?: string
+): { id: string; name: string; specialty: string } | undefined {
+  if (!treatmentId) return undefined;
+  const trt = getTreatmentById(treatmentId);
+  if (!trt) return undefined;
+  return { id: trt.id, name: trt.name, specialty: trt.specialty };
+}
