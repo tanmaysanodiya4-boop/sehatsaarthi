@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Noto_Sans_Devanagari } from "next/font/google";
 import { LanguageProvider } from "@/lib/i18n";
 import { CompareProvider } from "@/lib/compareStore";
+import { DataProvider } from "@/lib/dataProvider";
 import { AppShell } from "@/components/AppShell";
 import { PwaProvider } from "@/components/PwaRegister";
 import "./globals.css";
@@ -54,9 +55,11 @@ export default function RootLayout({
       <body className="font-sans antialiased">
         <LanguageProvider>
           <PwaProvider>
-            <CompareProvider>
-              <AppShell>{children}</AppShell>
-            </CompareProvider>
+            <DataProvider>
+              <CompareProvider>
+                <AppShell>{children}</AppShell>
+              </CompareProvider>
+            </DataProvider>
           </PwaProvider>
         </LanguageProvider>
       </body>

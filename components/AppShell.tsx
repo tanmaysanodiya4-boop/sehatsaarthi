@@ -5,9 +5,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
+  BarChart3,
   BookOpen,
   Building2,
   ClipboardList,
+  Database,
   Download,
   FileHeart,
   GitCompare,
@@ -24,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
+import { useDataTrust } from "@/lib/dataProvider";
 import { usePwa } from "@/components/PwaRegister";
 
 interface NavItem {
@@ -38,6 +41,7 @@ interface NavItem {
     | "report"
     | "hospitals"
     | "compare"
+    | "insights"
     | "plan";
   icon: React.ComponentType<{ className?: string }>;
 }
@@ -52,6 +56,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/report", key: "report", icon: FileHeart },
   { href: "/hospitals", key: "hospitals", icon: Building2 },
   { href: "/compare", key: "compare", icon: GitCompare },
+  { href: "/insights", key: "insights", icon: BarChart3 },
   { href: "/plan", key: "plan", icon: ClipboardList },
 ];
 
@@ -63,6 +68,7 @@ const NAV_ITEMS: NavItem[] = [
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { lang, toggleLang, t } = useLang();
+  const { mode: dataMode, trustCounts } = useDataTrust();
   const {
     isOnline,
     isInstalled,
@@ -217,6 +223,29 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex flex-wrap items-center gap-3 font-medium text-slate-600">
             <Activity className="h-4 w-4 text-[#0F766E]" />
             <span>{t.brandName}</span>
+            <span
+              title={
+                dataMode === "live"
+                  ? "Connected to Supabase + PostGIS snapshot"
+                  : "Using seeded /data/*.json offline fallback"
+              }
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 ${
+                dataMode === "live"
+                  ? "bg-emerald-50 text-emerald-800 ring-emerald-200"
+                  : "bg-amber-50 text-amber-900 ring-amber-200"
+              }`}
+            >
+              <Database className="h-3 w-3" />
+              <span>
+                {dataMode === "live"
+                  ? lang === "hi"
+                    ? `लाइव डेटा (${trustCounts.totalFacilities.toLocaleString("en-IN")})`
+                    : `Live data (${trustCounts.totalFacilities.toLocaleString("en-IN")})`
+                  : lang === "hi"
+                  ? "ऑफ़लाइन डेटा (JSON)"
+                  : "Offline data (JSON)"}
+              </span>
+            </span>
             <span className="text-slate-300">·</span>
             <Link
               href="/trust"
@@ -230,6 +259,13 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="text-xs font-semibold text-[#0F766E] hover:underline"
             >
               {lang === "hi" ? "5-चरण गाइडेड डेमो" : "5-Step Guided Demo"}
+            </Link>
+            <span className="text-slate-300">·</span>
+            <Link
+              href="/admin"
+              className="text-xs font-semibold text-slate-600 hover:text-[#0F766E] hover:underline"
+            >
+              Admin
             </Link>
           </div>
           <p>{t.footerNote}</p>

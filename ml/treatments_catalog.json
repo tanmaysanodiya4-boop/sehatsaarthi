@@ -1,0 +1,502 @@
+[
+  {
+    "id": "trt-01",
+    "name": "Specialist OPD Consultation",
+    "basePrice": 600
+  },
+  {
+    "id": "trt-02",
+    "name": "MRI Brain / Spine Scan",
+    "basePrice": 6500
+  },
+  {
+    "id": "trt-03",
+    "name": "CT Scan (Chest / Abdomen)",
+    "basePrice": 3800
+  },
+  {
+    "id": "trt-04",
+    "name": "Laparoscopic Appendectomy",
+    "basePrice": 36000
+  },
+  {
+    "id": "trt-05",
+    "name": "Normal Delivery (Maternity)",
+    "basePrice": 22000
+  },
+  {
+    "id": "trt-06",
+    "name": "Caesarean Section (C-Section)",
+    "basePrice": 42000
+  },
+  {
+    "id": "trt-07",
+    "name": "Total Knee Replacement (Unilateral)",
+    "basePrice": 135000
+  },
+  {
+    "id": "trt-08",
+    "name": "Cataract Surgery (Phaco + IOL)",
+    "basePrice": 18000
+  },
+  {
+    "id": "trt-09",
+    "name": "Coronary Angioplasty (PTCA + Stent)",
+    "basePrice": 145000
+  },
+  {
+    "id": "trt-10",
+    "name": "Hemodialysis (Per Session)",
+    "basePrice": 2200
+  },
+  {
+    "id": "trt-11",
+    "name": "Fracture Fixation (ORIF Plating)",
+    "basePrice": 52000
+  },
+  {
+    "id": "trt-12",
+    "name": "Laparoscopic Gallbladder Removal",
+    "basePrice": 44000
+  },
+  {
+    "id": "trt-13",
+    "name": "Inguinal Hernia Repair",
+    "basePrice": 34000
+  },
+  {
+    "id": "trt-14",
+    "name": "Kidney Stone Removal (URSL / Laser)",
+    "basePrice": 39000
+  },
+  {
+    "id": "trt-15",
+    "name": "Dengue / Severe Fever Ward Care",
+    "basePrice": 16000
+  },
+  {
+    "id": "trt-16",
+    "name": "Tonsillectomy (ENT Surgery)",
+    "basePrice": 24000
+  },
+  {
+    "id": "trt-17",
+    "name": "Root Canal Treatment & Crown",
+    "basePrice": 5500
+  },
+  {
+    "id": "trt-18",
+    "name": "Neonatal ICU (NICU) 3-Day Care",
+    "basePrice": 32000
+  },
+  {
+    "id": "trt-19",
+    "name": "Acute Stroke Emergency Stabilization",
+    "basePrice": 68000
+  },
+  {
+    "id": "trt-20",
+    "name": "Cardiac & Pulmonary Diagnostic Workup",
+    "basePrice": 4500
+  },
+  {
+    "id": "trt-21",
+    "name": "Coronary Angiography (CAG Diagnostic)",
+    "basePrice": 14500
+  },
+  {
+    "id": "trt-22",
+    "name": "Single-Chamber Permanent Pacemaker Implant",
+    "basePrice": 88000
+  },
+  {
+    "id": "trt-23",
+    "name": "Dual-Chamber Permanent Pacemaker Implant",
+    "basePrice": 128000
+  },
+  {
+    "id": "trt-24",
+    "name": "Coronary Artery Bypass Grafting (CABG)",
+    "basePrice": 165000
+  },
+  {
+    "id": "trt-25",
+    "name": "Heart Valve Replacement (Single Valve)",
+    "basePrice": 158000
+  },
+  {
+    "id": "trt-26",
+    "name": "Acute Heart Failure / Pulmonary Edema ICU (4 Days)",
+    "basePrice": 42000
+  },
+  {
+    "id": "trt-27",
+    "name": "ASD / VSD Device Closure (Congenital Heart)",
+    "basePrice": 118000
+  },
+  {
+    "id": "trt-28",
+    "name": "Umbilical / Ventral Hernia Repair with Mesh",
+    "basePrice": 38000
+  },
+  {
+    "id": "trt-29",
+    "name": "Haemorrhoidectomy (Piles Surgery / Stapler)",
+    "basePrice": 26000
+  },
+  {
+    "id": "trt-30",
+    "name": "Fistulectomy / Anal Fissure Surgery",
+    "basePrice": 22000
+  },
+  {
+    "id": "trt-31",
+    "name": "Hydrocele Repair (Eversion of Sac)",
+    "basePrice": 16500
+  },
+  {
+    "id": "trt-32",
+    "name": "Thyroidectomy (Hemi / Subtotal)",
+    "basePrice": 46000
+  },
+  {
+    "id": "trt-33",
+    "name": "Breast Lump Excision (Fibroadenoma Biopsy)",
+    "basePrice": 18000
+  },
+  {
+    "id": "trt-34",
+    "name": "Perforated Ulcer / Exploratory Laparotomy",
+    "basePrice": 58000
+  },
+  {
+    "id": "trt-35",
+    "name": "Varicose Veins Endovenous / Stripping",
+    "basePrice": 36000
+  },
+  {
+    "id": "trt-36",
+    "name": "Diabetic Foot Debridement & Wound Care",
+    "basePrice": 24000
+  },
+  {
+    "id": "trt-37",
+    "name": "Mastectomy (Modified Radical Breast Surgery)",
+    "basePrice": 54000
+  },
+  {
+    "id": "trt-38",
+    "name": "Total Hip Replacement (THR Unilateral)",
+    "basePrice": 132000
+  },
+  {
+    "id": "trt-39",
+    "name": "ACL Ligament Reconstruction (Arthroscopic)",
+    "basePrice": 64000
+  },
+  {
+    "id": "trt-40",
+    "name": "Lumbar Discectomy / Spine Decompression",
+    "basePrice": 74000
+  },
+  {
+    "id": "trt-41",
+    "name": "Femur / Hip Interlocking Nail Fixation",
+    "basePrice": 48000
+  },
+  {
+    "id": "trt-42",
+    "name": "Implant Removal Surgery (Orthopedic Plate/Nail)",
+    "basePrice": 19000
+  },
+  {
+    "id": "trt-43",
+    "name": "Closed Reduction & POP Cast (Forearm/Ankle)",
+    "basePrice": 8500
+  },
+  {
+    "id": "trt-44",
+    "name": "Knee Arthroscopy (Diagnostic / Meniscectomy)",
+    "basePrice": 36000
+  },
+  {
+    "id": "trt-45",
+    "name": "Shoulder Rotator Cuff / Dislocation Repair",
+    "basePrice": 58000
+  },
+  {
+    "id": "trt-46",
+    "name": "Total Abdominal / Laparoscopic Hysterectomy",
+    "basePrice": 48000
+  },
+  {
+    "id": "trt-47",
+    "name": "Dilation & Curettage (D&C Diagnostic/Incomplete)",
+    "basePrice": 12500
+  },
+  {
+    "id": "trt-48",
+    "name": "Ovarian Cystectomy (Laparoscopic)",
+    "basePrice": 42000
+  },
+  {
+    "id": "trt-49",
+    "name": "Ectopic Pregnancy Emergency Surgery",
+    "basePrice": 44000
+  },
+  {
+    "id": "trt-50",
+    "name": "Fibroid Removal (Myomectomy)",
+    "basePrice": 52000
+  },
+  {
+    "id": "trt-51",
+    "name": "Pregnancy Antenatal Package (Visits + USG + Labs)",
+    "basePrice": 9500
+  },
+  {
+    "id": "trt-52",
+    "name": "High-Risk Pregnancy / Preeclampsia Stabilization",
+    "basePrice": 26000
+  },
+  {
+    "id": "trt-53",
+    "name": "Tubectomy / Laparoscopic Sterilization",
+    "basePrice": 11000
+  },
+  {
+    "id": "trt-54",
+    "name": "SICS Cataract Surgery (Small Incision + IOL)",
+    "basePrice": 11000
+  },
+  {
+    "id": "trt-55",
+    "name": "Glaucoma Trabeculectomy Surgery",
+    "basePrice": 21000
+  },
+  {
+    "id": "trt-56",
+    "name": "Retinal Laser Photocoagulation (Diabetic Retinopathy)",
+    "basePrice": 9500
+  },
+  {
+    "id": "trt-57",
+    "name": "Vitrectomy (Retinal Detachment / Haemorrhage)",
+    "basePrice": 54000
+  },
+  {
+    "id": "trt-58",
+    "name": "Pterygium Excision with Conjunctival Graft",
+    "basePrice": 11500
+  },
+  {
+    "id": "trt-59",
+    "name": "Squint (Strabismus) Correction Surgery",
+    "basePrice": 22000
+  },
+  {
+    "id": "trt-60",
+    "name": "PCNL Kidney Stone Surgery (Large/Staghorn)",
+    "basePrice": 49000
+  },
+  {
+    "id": "trt-61",
+    "name": "TURP Prostate Surgery (Benign Enlargement)",
+    "basePrice": 45000
+  },
+  {
+    "id": "trt-62",
+    "name": "DJ Stent Placement / Removal (Cystoscopic)",
+    "basePrice": 14000
+  },
+  {
+    "id": "trt-63",
+    "name": "ESWL Shockwave Lithotripsy (Non-Invasive Stone)",
+    "basePrice": 22000
+  },
+  {
+    "id": "trt-64",
+    "name": "Circumcision / Phimosis Surgery",
+    "basePrice": 13000
+  },
+  {
+    "id": "trt-65",
+    "name": "AV Fistula Creation (For Dialysis Access)",
+    "basePrice": 19500
+  },
+  {
+    "id": "trt-66",
+    "name": "Permacath / Tunnelled Dialysis Catheter Insertion",
+    "basePrice": 18000
+  },
+  {
+    "id": "trt-67",
+    "name": "Acute Kidney Injury (AKI) Ward Stabilization (4 Days)",
+    "basePrice": 28000
+  },
+  {
+    "id": "trt-68",
+    "name": "Urethral Stricture Optical Internal Urethrotomy",
+    "basePrice": 25000
+  },
+  {
+    "id": "trt-69",
+    "name": "EEG & Nerve Conduction Study (NCS) Workup",
+    "basePrice": 4200
+  },
+  {
+    "id": "trt-70",
+    "name": "Status Epilepticus / Severe Seizure ICU (3 Days)",
+    "basePrice": 36000
+  },
+  {
+    "id": "trt-71",
+    "name": "Head Trauma / Subdural Haematoma Craniotomy",
+    "basePrice": 98000
+  },
+  {
+    "id": "trt-72",
+    "name": "VP Shunt Placement (Hydrocephalus)",
+    "basePrice": 54000
+  },
+  {
+    "id": "trt-73",
+    "name": "Guillain-Barré Syndrome (GBS) Neurology Ward Care",
+    "basePrice": 64000
+  },
+  {
+    "id": "trt-74",
+    "name": "Chronic Migraine & Vertigo Specialist Workup",
+    "basePrice": 2800
+  },
+  {
+    "id": "trt-75",
+    "name": "Severe Pneumonia / COPD Exacerbation Ward (5 Days)",
+    "basePrice": 24000
+  },
+  {
+    "id": "trt-76",
+    "name": "Acute Asthma / Respiratory Distress HDU (3 Days)",
+    "basePrice": 19000
+  },
+  {
+    "id": "trt-77",
+    "name": "Pleural Effusion Tapping & Chest Tube (ICD)",
+    "basePrice": 16000
+  },
+  {
+    "id": "trt-78",
+    "name": "Diagnostic Bronchoscopy + BAL Wash",
+    "basePrice": 14500
+  },
+  {
+    "id": "trt-79",
+    "name": "Pulmonary Function Test (PFT) + Chest X-Ray",
+    "basePrice": 1800
+  },
+  {
+    "id": "trt-80",
+    "name": "ARDS / Ventilator ICU Stabilization (5 Days)",
+    "basePrice": 72000
+  },
+  {
+    "id": "trt-81",
+    "name": "Pediatric Severe Dehydration / Gastroenteritis IPD (3 Days)",
+    "basePrice": 11500
+  },
+  {
+    "id": "trt-82",
+    "name": "Pediatric Pneumonia Ward / Oxygen Care (4 Days)",
+    "basePrice": 16500
+  },
+  {
+    "id": "trt-83",
+    "name": "Neonatal Phototherapy (Newborn Jaundice 2 Days)",
+    "basePrice": 7500
+  },
+  {
+    "id": "trt-84",
+    "name": "Pediatric Febrile Seizure Observation (2 Days)",
+    "basePrice": 10500
+  },
+  {
+    "id": "trt-85",
+    "name": "Childhood Vaccination & Growth Checkup (OPD)",
+    "basePrice": 1200
+  },
+  {
+    "id": "trt-86",
+    "name": "Septoplasty (Deviated Nasal Septum)",
+    "basePrice": 28000
+  },
+  {
+    "id": "trt-87",
+    "name": "FESS Sinus Surgery (Endoscopic Sinusitis)",
+    "basePrice": 38000
+  },
+  {
+    "id": "trt-88",
+    "name": "Tympanoplasty (Eardrum Perforation Repair)",
+    "basePrice": 29000
+  },
+  {
+    "id": "trt-89",
+    "name": "Foreign Body Removal (Ear/Nose/Throat Endoscopic)",
+    "basePrice": 7500
+  },
+  {
+    "id": "trt-90",
+    "name": "Impacted Wisdom Tooth Surgical Extraction",
+    "basePrice": 4800
+  },
+  {
+    "id": "trt-91",
+    "name": "Full Scaling, Polishing & Periodontal Care",
+    "basePrice": 1800
+  },
+  {
+    "id": "trt-92",
+    "name": "Jaw Fracture Wiring / Mandible Fixation",
+    "basePrice": 26000
+  },
+  {
+    "id": "trt-93",
+    "name": "Typhoid / Enteric Fever Inpatient Care (4 Days)",
+    "basePrice": 13500
+  },
+  {
+    "id": "trt-94",
+    "name": "Severe Malaria / Complicated Fever Ward (4 Days)",
+    "basePrice": 15500
+  },
+  {
+    "id": "trt-95",
+    "name": "Acute Jaundice / Viral Hepatitis Inpatient Support",
+    "basePrice": 17000
+  },
+  {
+    "id": "trt-96",
+    "name": "Diabetic Ketoacidosis / Severe Hyperglycemia ICU (3 Days)",
+    "basePrice": 31000
+  },
+  {
+    "id": "trt-97",
+    "name": "Ultrasound Abdomen & Pelvis + Doppler",
+    "basePrice": 1600
+  },
+  {
+    "id": "trt-98",
+    "name": "Digital X-Ray + Complete Blood Count & Metabolic Panel",
+    "basePrice": 1400
+  },
+  {
+    "id": "trt-99",
+    "name": "2D Echocardiography + TMT Stress Test",
+    "basePrice": 3200
+  },
+  {
+    "id": "trt-100",
+    "name": "Upper GI Endoscopy (Diagnostic OGD)",
+    "basePrice": 4500
+  }
+]

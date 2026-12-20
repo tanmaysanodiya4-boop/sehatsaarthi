@@ -265,9 +265,21 @@ function buildTopExplanation(
 
   const joinHi = (parts: string[]) => `${parts.join(", और ")}।`;
 
+  const hasUnknownTrust =
+    top.candidate.hospital.pmjayStatus === null ||
+    top.candidate.hospital.nabhStatus === null ||
+    (top.candidate.hospital.servicesUnknown?.length ?? 0) > 0;
+
+  const unknownSuffixEn = hasUnknownTrust
+    ? " Note: unverified accreditation/PM-JAY/service fields remain marked unknown — confirm at the hospital desk."
+    : "";
+  const unknownSuffixHi = hasUnknownTrust
+    ? " नोट: असत्यापित मान्यता/PM-JAY/सेवाएं 'अज्ञात' चिह्नित हैं — कृपया अस्पताल डेस्क से पुष्टि करें।"
+    : "";
+
   return {
-    en: joinSentence(enParts, true),
-    hi: joinHi(hiParts),
+    en: joinSentence(enParts, true) + unknownSuffixEn,
+    hi: joinHi(hiParts) + unknownSuffixHi,
   };
 }
 

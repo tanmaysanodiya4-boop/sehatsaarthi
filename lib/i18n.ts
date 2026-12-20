@@ -34,6 +34,7 @@ export const dictionaries = {
       compare: "Compare",
       plan: "My Plan",
       health: "Health Library",
+      insights: "Insights",
     },
     stats: {
       hospitals: "30 Seeded Hospitals",
@@ -741,6 +742,7 @@ export const dictionaries = {
       compare: "तुलना",
       plan: "मेरा प्लान",
       health: "स्वास्थ्य कोश",
+      insights: "डेटा अंतर",
     },
     stats: {
       hospitals: "30 सूचीबद्ध अस्पताल",
