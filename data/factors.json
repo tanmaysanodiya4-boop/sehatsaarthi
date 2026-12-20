@@ -1,0 +1,23 @@
+{
+  "cityFactors": {
+    "Bhopal": 1.0,
+    "Indore": 1.08,
+    "Jabalpur": 0.92
+  },
+  "tierFactors": {
+    "Tier 2": 1.0,
+    "Tier 3": 0.88
+  },
+  "hospitalTypeFactors": {
+    "government": 0.45,
+    "trust": 0.78,
+    "private": 1.18
+  },
+  "roomFactors": {
+    "general": 1.0,
+    "semi-private": 1.25,
+    "private": 1.55
+  },
+  "variancePercent": 15,
+  "sourceNote": "Indicative, synthetic dataset calibrated to Tier 2/3 India benchmarks."
+}

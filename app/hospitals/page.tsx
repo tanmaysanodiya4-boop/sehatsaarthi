@@ -1,0 +1,870 @@
+"use client";
+
+import React, {
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  AlertTriangle,
+  Ambulance,
+  ArrowRight,
+  BedDouble,
+  CheckSquare,
+  GitCompare,
+  LocateFixed,
+  MapPin,
+  Navigation,
+  PhoneCall,
+  RotateCcw,
+  ShieldAlert,
+  SlidersHorizontal,
+  Square,
+  Star,
+  X,
+} from "lucide-react";
+import {
+  getAllHospitals,
+  getAllSpecialties,
+  getCostFactors,
+  getTreatmentById,
+} from "@/lib/data";
+import { estimate } from "@/lib/costEstimator";
+import {
+  CITY_CENTERS,
+  getNearestCity,
+  haversineDistanceKm,
+  type Coordinates,
+} from "@/lib/geo";
+import { useLang } from "@/lib/i18n";
+import { MAX_COMPARE_HOSPITALS, useCompare } from "@/lib/compareStore";
+import type { City, Hospital, HospitalType } from "@/lib/types";
+import {
+  DEFAULT_FILTERS,
+  HospitalFilters,
+  type HospitalFilterState,
+} from "@/components/HospitalFilters";
+import type { MapHospitalItem } from "@/components/HospitalMap";
+
+const HospitalMap = dynamic(() => import("@/components/HospitalMap"), {
+  ssr: false,
+  loading: () => (
+    <div className="h-[340px] w-full animate-pulse rounded-2xl border border-slate-200 bg-slate-100 sm:h-[420px] lg:h-[600px]" />
+  ),
+});
+
+type SortOption = "nearest" | "cheapest" | "rating";
+
+const CITIES: City[] = ["Bhopal", "Indore", "Jabalpur"];
+
+function formatInr(val: number): string {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(val);
+}
+
+const TYPE_BADGE_CLASSES: Record<HospitalType, string> = {
+  private: "bg-teal-50 text-[#0F766E] ring-teal-200",
+  government: "bg-blue-50 text-blue-700 ring-blue-200",
+  trust: "bg-orange-50 text-orange-700 ring-orange-200",
+};
+
+function HospitalsDiscoveryContent() {
+  const { t } = useLang();
+  const hp = t.hospitalsPage;
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const {
+    selectedIds: compareIds,
+    isSelected: isCompared,
+    toggleCompare,
+    clearCompare,
+    maxReached,
+  } = useCompare();
+
+  const allHospitals = useMemo(() => getAllHospitals(), []);
+  const allSpecialties = useMemo(() => getAllSpecialties(), []);
+  const factors = useMemo(() => getCostFactors(), []);
+
+  // URL params (?treatment=<id>, ?mode=emergency)
+  const urlTreatmentId = searchParams.get("treatment");
+  const urlEmergency = searchParams.get("mode") === "emergency";
+
+  const [emergencyMode, setEmergencyMode] = useState<boolean>(urlEmergency);
+  useEffect(() => {
+    setEmergencyMode(urlEmergency);
+  }, [urlEmergency]);
+
+  const activeTreatment = useMemo(
+    () => (urlTreatmentId ? getTreatmentById(urlTreatmentId) : undefined),
+    [urlTreatmentId]
+  );
+
+  // Location State (GPS with graceful City Centre fallback)
+  const [selectedCity, setSelectedCity] = useState<City>("Bhopal");
+  const [userGps, setUserGps] = useState<Coordinates | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [geoMessage, setGeoMessage] = useState<string | null>(null);
+
+  // Filter & Sort State
+  const [filters, setFilters] = useState<HospitalFilterState>(DEFAULT_FILTERS);
+  const [sortBy, setSortBy] = useState<SortOption>("nearest");
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [bootLoading, setBootLoading] = useState(true);
+
+  // Map-Card Sync State
+  const [selectedHospitalId, setSelectedHospitalId] = useState<string | null>(
+    null
+  );
+  const [panTrigger, setPanTrigger] = useState(0);
+  const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  useEffect(() => {
+    const timer = setTimeout(() => setBootLoading(false), 180);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Auto-apply treatment specialty filter & widen cost ceiling when ?treatment=<id> changes
+  const maxCostCeiling = activeTreatment
+    ? Math.max(5000, Math.round(activeTreatment.basePrice * 2.2))
+    : 2000;
+
+  useEffect(() => {
+    if (activeTreatment) {
+      setFilters((prev) => ({
+        ...prev,
+        specialties: [activeTreatment.specialty],
+        maxEstimatedCost: Math.max(
+          5000,
+          Math.round(activeTreatment.basePrice * 2.2)
+        ),
+      }));
+    } else {
+      setFilters((prev) => ({
+        ...prev,
+        maxEstimatedCost: 2000,
+      }));
+    }
+  }, [activeTreatment]);
+
+  const activeReferenceCoords: Coordinates =
+    userGps ?? CITY_CENTERS[selectedCity];
+
+  const handleUseMyLocation = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGeoMessage(`${hp.gpsDeniedFallback} ${selectedCity}`);
+      return;
+    }
+    setLocating(true);
+    setGeoMessage(null);
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const coords: Coordinates = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+        };
+        setUserGps(coords);
+        setSelectedCity(getNearestCity(coords));
+        setLocating(false);
+      },
+      () => {
+        setUserGps(null);
+        setGeoMessage(`${hp.gpsDeniedFallback} ${selectedCity}`);
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 7000 }
+    );
+  };
+
+  const handleSelectCity = (city: City) => {
+    setUserGps(null);
+    setGeoMessage(null);
+    setSelectedCity(city);
+  };
+
+  const toggleEmergencyMode = () => {
+    const next = !emergencyMode;
+    setEmergencyMode(next);
+    const params = new URLSearchParams(searchParams.toString());
+    if (next) {
+      params.set("mode", "emergency");
+    } else {
+      params.delete("mode");
+    }
+    const qs = params.toString();
+    router.replace(qs ? `/hospitals?${qs}` : "/hospitals", { scroll: false });
+  };
+
+  const clearTreatmentParam = () => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("treatment");
+    const qs = params.toString();
+    setFilters((prev) => ({ ...prev, specialties: [] }));
+    router.replace(qs ? `/hospitals?${qs}` : "/hospitals", { scroll: false });
+  };
+
+  // Compute distance & ML-calibrated cost estimate per hospital
+  const enrichedHospitals = useMemo<MapHospitalItem[]>(() => {
+    const pricingTreatmentId = activeTreatment?.id ?? "trt-01";
+
+    // Cache baseline ML estimates per (city, type) to keep memoization fast
+    const estimateCache = new Map<string, number>();
+
+    return allHospitals.map((hospital: Hospital) => {
+      const distanceKm = haversineDistanceKm(
+        activeReferenceCoords.lat,
+        activeReferenceCoords.lng,
+        hospital.lat,
+        hospital.lng
+      );
+
+      const cacheKey = `${hospital.city}|${hospital.type}`;
+      let baseTypeEstimate = estimateCache.get(cacheKey);
+      if (baseTypeEstimate === undefined) {
+        const res = estimate({
+          treatmentId: pricingTreatmentId,
+          city: hospital.city,
+          cityTier: hospital.tier,
+          hospitalType: hospital.type,
+          roomType: "general",
+        });
+        baseTypeEstimate = res?.mlEstimate ?? 0;
+        estimateCache.set(cacheKey, baseTypeEstimate);
+      }
+
+      // Scale ML estimate by hospital's specific costFactor relative to its category norm
+      const categoryFactor = factors.hospitalTypeFactors[hospital.type] || 1;
+      const hospitalAdjustedCost = Math.round(
+        baseTypeEstimate * (hospital.costFactor / categoryFactor)
+      );
+
+      return {
+        ...hospital,
+        distanceKm,
+        estimatedCost: activeTreatment ? hospitalAdjustedCost : undefined,
+        // Keep internal cost for sorting/filtering even without treatment param
+        _sortCost: hospitalAdjustedCost,
+      } as MapHospitalItem & { _sortCost: number };
+    });
+  }, [allHospitals, activeReferenceCoords, activeTreatment, factors]);
+
+  // Apply Emergency Mode OR Standard Filters + Sorting
+  const displayedHospitals = useMemo(() => {
+    if (emergencyMode) {
+      return enrichedHospitals
+        .filter((h) => h.hasEmergency)
+        .sort((a, b) => a.distanceKm - b.distanceKm);
+    }
+
+    const q = filters.search.trim().toLowerCase();
+
+    const filtered = enrichedHospitals.filter((h) => {
+      const sortCost = (h as MapHospitalItem & { _sortCost: number })._sortCost;
+
+      if (filters.type !== "All" && h.type !== filters.type) return false;
+      if (filters.emergencyOnly && !h.hasEmergency) return false;
+      if (h.rating < filters.minRating) return false;
+      if (filters.maxDistanceKm < 50 && h.distanceKm > filters.maxDistanceKm)
+        return false;
+      if (
+        filters.maxEstimatedCost < maxCostCeiling &&
+        sortCost > filters.maxEstimatedCost
+      )
+        return false;
+
+      if (
+        filters.specialties.length > 0 &&
+        !filters.specialties.some((s) => h.specialties.includes(s))
+      ) {
+        return false;
+      }
+
+      if (
+        filters.facilities.length > 0 &&
+        !filters.facilities.every((fac) =>
+          h.facilities.some((hf) =>
+            hf.toLowerCase().includes(fac.toLowerCase())
+          )
+        )
+      ) {
+        return false;
+      }
+
+      if (q) {
+        const hay = `${h.name} ${h.city} ${h.specialties.join(" ")} ${h.facilities.join(" ")}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+
+      return true;
+    });
+
+    return filtered.sort((a, b) => {
+      if (sortBy === "cheapest") {
+        const ca = (a as MapHospitalItem & { _sortCost: number })._sortCost;
+        const cb = (b as MapHospitalItem & { _sortCost: number })._sortCost;
+        return ca - cb;
+      }
+      if (sortBy === "rating") {
+        return b.rating - a.rating || a.distanceKm - b.distanceKm;
+      }
+      return a.distanceKm - b.distanceKm;
+    });
+  }, [
+    emergencyMode,
+    enrichedHospitals,
+    filters,
+    maxCostCeiling,
+    sortBy,
+  ]);
+
+  const handleCardClick = (hospitalId: string) => {
+    setSelectedHospitalId(hospitalId);
+    setPanTrigger((n) => n + 1);
+  };
+
+  const handlePinClick = (hospitalId: string) => {
+    setSelectedHospitalId(hospitalId);
+    const el = cardRefs.current[hospitalId];
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  };
+
+  const resetAllFilters = () => {
+    setFilters({
+      ...DEFAULT_FILTERS,
+      maxEstimatedCost: maxCostCeiling,
+    });
+  };
+
+  const activeFilterCount =
+    (filters.type !== "All" ? 1 : 0) +
+    filters.specialties.length +
+    filters.facilities.length +
+    (filters.emergencyOnly ? 1 : 0) +
+    (filters.minRating > 0 ? 1 : 0) +
+    (filters.maxDistanceKm < 50 && filters.maxDistanceKm !== 25 ? 1 : 0) +
+    (filters.search ? 1 : 0);
+
+  const topEmergencyThree = emergencyMode ? displayedHospitals.slice(0, 3) : [];
+  const remainingEmergency = emergencyMode ? displayedHospitals.slice(3) : [];
+
+  const renderHospitalCard = (
+    hospital: MapHospitalItem,
+    highlightEmergency = false
+  ) => {
+    const selected = selectedHospitalId === hospital.id;
+    const compared = isCompared(hospital.id);
+    const disableCompare = !compared && maxReached;
+
+    return (
+      <div
+        key={hospital.id}
+        ref={(el) => {
+          cardRefs.current[hospital.id] = el;
+        }}
+        onClick={() => handleCardClick(hospital.id)}
+        className={`cursor-pointer rounded-2xl border p-4 transition-all sm:p-5 ${
+          highlightEmergency
+            ? selected
+              ? "border-red-600 bg-red-50 shadow-md ring-2 ring-red-500/40"
+              : "border-red-300 bg-red-50/80 shadow-sm hover:border-red-500"
+            : selected
+            ? "border-[#0F766E] bg-teal-50/40 shadow-md ring-2 ring-[#0F766E]/25"
+            : "border-slate-200 bg-white shadow-sm hover:border-slate-300"
+        }`}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${
+                  TYPE_BADGE_CLASSES[hospital.type]
+                }`}
+              >
+                {hp.types[hospital.type]}
+              </span>
+              {hospital.hasEmergency && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-semibold text-red-700">
+                  <Ambulance className="h-3 w-3" />
+                  {hp.emergencyBadge}
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-600">
+                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+                {hospital.rating.toFixed(1)}
+              </span>
+            </div>
+
+            <h3 className="mt-2 text-base font-bold text-slate-900 sm:text-lg">
+              {hospital.name}
+            </h3>
+
+            <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-600">
+              <span className="inline-flex items-center gap-1 font-semibold text-[#0F766E]">
+                <MapPin className="h-3.5 w-3.5" />
+                {hospital.distanceKm} {hp.kmAway}
+              </span>
+              <span>{hospital.city}</span>
+              <span className="inline-flex items-center gap-1">
+                <BedDouble className="h-3.5 w-3.5 text-slate-400" />
+                {hospital.beds} {hp.bedsLabel}
+              </span>
+            </div>
+          </div>
+
+          {hospital.estimatedCost !== undefined && (
+            <div className="rounded-xl bg-teal-50 px-3 py-2 text-right ring-1 ring-teal-200/80">
+              <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#0F766E]">
+                {hp.estCost}
+              </span>
+              <span className="text-sm font-extrabold text-slate-900 sm:text-base">
+                {formatInr(hospital.estimatedCost)}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Specialties Chips */}
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {hospital.specialties.slice(0, 4).map((spec) => (
+            <span
+              key={spec}
+              className="rounded-lg bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700"
+            >
+              {spec}
+            </span>
+          ))}
+          {hospital.specialties.length > 4 && (
+            <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">
+              +{hospital.specialties.length - 4}
+            </span>
+          )}
+        </div>
+
+        {/* Action Row */}
+        <div
+          className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <a
+            href={`tel:${hospital.phone}`}
+            className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold shadow-sm transition-colors ${
+              highlightEmergency
+                ? "bg-red-600 text-white hover:bg-red-700"
+                : "bg-[#0F766E] text-white hover:bg-[#115E59]"
+            }`}
+          >
+            <PhoneCall className="h-3.5 w-3.5" />
+            <span>{hp.callBtn}</span>
+          </a>
+
+          <a
+            href={`https://www.google.com/maps/dir/?api=1&destination=${hospital.lat},${hospital.lng}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+          >
+            <Navigation className="h-3.5 w-3.5 text-[#0F766E]" />
+            <span>{hp.directionsBtn}</span>
+          </a>
+
+          {!emergencyMode && (
+            <button
+              type="button"
+              disabled={disableCompare}
+              onClick={() => toggleCompare(hospital.id)}
+              title={disableCompare ? hp.compareLimitNote : undefined}
+              className={`ml-auto inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                compared
+                  ? "border-[#0F766E] bg-teal-50 text-[#0F766E]"
+                  : disableCompare
+                  ? "cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400"
+                  : "border-slate-200 bg-white text-slate-700 hover:border-[#0F766E]/40 hover:text-[#0F766E]"
+              }`}
+            >
+              {compared ? (
+                <CheckSquare className="h-4 w-4 text-[#0F766E]" />
+              ) : (
+                <Square className="h-4 w-4" />
+              )}
+              <span>{compared ? hp.addedToCompare : hp.addToCompare}</span>
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-5 overflow-x-hidden">
+      {/* Top Header + Prominent Red Emergency Toggle */}
+      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            {hp.title}
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">{hp.subtitle}</p>
+        </div>
+
+        <button
+          type="button"
+          onClick={toggleEmergencyMode}
+          className={`inline-flex min-h-[50px] shrink-0 items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold shadow-sm transition-all ${
+            emergencyMode
+              ? "bg-red-600 text-white ring-4 ring-red-200 hover:bg-red-700"
+              : "border-2 border-red-600 bg-red-50 text-red-700 hover:bg-red-600 hover:text-white"
+          }`}
+        >
+          <ShieldAlert className="h-5 w-5" />
+          <span>
+            {emergencyMode ? hp.emergencyToggleOn : hp.emergencyToggleOff}
+          </span>
+        </button>
+      </div>
+
+      {/* Emergency Persistent Banner */}
+      {emergencyMode && (
+        <div className="space-y-4 rounded-2xl border-2 border-red-500 bg-red-600 p-5 text-white shadow-md">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-base font-extrabold sm:text-lg">
+                <Ambulance className="h-5 w-5 shrink-0" />
+                <span>{hp.emergencyBannerTitle}</span>
+              </div>
+              <p className="text-xs font-medium text-red-100 sm:text-sm">
+                {hp.firstAidReminder}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2.5">
+              <a
+                href="tel:108"
+                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-extrabold text-red-700 shadow-sm hover:bg-red-50"
+              >
+                <PhoneCall className="h-4 w-4" />
+                <span>{hp.call108}</span>
+              </a>
+              <a
+                href="tel:112"
+                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-white/50 bg-red-700 px-4 py-2.5 text-sm font-extrabold text-white hover:bg-red-800"
+              >
+                <PhoneCall className="h-4 w-4" />
+                <span>{hp.call112}</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Location & Active Treatment Bar */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleUseMyLocation}
+            disabled={locating}
+            className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors sm:text-sm ${
+              userGps
+                ? "bg-[#0F766E] text-white shadow-sm"
+                : "border border-[#0F766E] bg-teal-50 text-[#0F766E] hover:bg-teal-100"
+            }`}
+          >
+            <LocateFixed className="h-4 w-4" />
+            <span>{locating ? hp.locating : hp.useMyLocation}</span>
+          </button>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {CITIES.map((c) => {
+              const active = !userGps && selectedCity === c;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => handleSelectCity(c)}
+                  className={`min-h-[44px] rounded-xl border px-3.5 py-2 text-xs font-semibold sm:text-sm transition-colors ${
+                    active
+                      ? "border-slate-900 bg-slate-900 text-white"
+                      : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  {t.costPage.cities[c]}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Sort & Mobile Filter Trigger */}
+        {!emergencyMode && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(true)}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-800 lg:hidden"
+            >
+              <SlidersHorizontal className="h-4 w-4 text-[#0F766E]" />
+              <span>{hp.filtersBtn}</span>
+              {activeFilterCount > 0 && (
+                <span className="rounded-full bg-[#0F766E] px-2 py-0.5 text-[11px] text-white">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold text-slate-500">
+                {hp.sortLabel}:
+              </span>
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortOption)}
+                className="min-h-[44px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-[#0F766E] focus:outline-none sm:text-sm"
+              >
+                <option value="nearest">{hp.sortOptions.nearest}</option>
+                <option value="cheapest">{hp.sortOptions.cheapest}</option>
+                <option value="rating">{hp.sortOptions.rating}</option>
+              </select>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Geolocation status or active treatment badge */}
+      {(geoMessage || userGps || activeTreatment) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {userGps && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-[#0F766E] ring-1 ring-teal-200">
+              <MapPin className="h-3.5 w-3.5" />
+              {hp.gpsActivePrefix} ({userGps.lat.toFixed(3)},{" "}
+              {userGps.lng.toFixed(3)})
+            </span>
+          )}
+          {geoMessage && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-900 ring-1 ring-amber-200">
+              <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+              {geoMessage}
+            </span>
+          )}
+          {activeTreatment && !emergencyMode && (
+            <span className="inline-flex items-center gap-2 rounded-full bg-teal-50 px-3.5 py-1 text-xs font-semibold text-[#0F766E] ring-1 ring-teal-200">
+              <span>
+                {hp.treatmentActiveLabel} {activeTreatment.name}
+              </span>
+              <button
+                type="button"
+                onClick={clearTreatmentParam}
+                className="inline-flex items-center gap-0.5 rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+              >
+                <X className="h-3 w-3" />
+                {hp.clearTreatment}
+              </button>
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Top 3 Big Red Emergency Cards (when Emergency Mode ON) */}
+      {emergencyMode && topEmergencyThree.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-base font-extrabold text-red-700 sm:text-lg">
+            {hp.topEmergencyHeading}
+          </h2>
+          <div className="grid gap-4 md:grid-cols-3">
+            {topEmergencyThree.map((h) => renderHospitalCard(h, true))}
+          </div>
+        </section>
+      )}
+
+      {/* Main Content Layout: Desktop Filter Sidebar + Map & Hospital List */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Desktop Filter Sidebar (hidden in Emergency Mode) */}
+        {!emergencyMode && (
+          <aside className="hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm lg:col-span-4 lg:block h-fit">
+            <HospitalFilters
+              filters={filters}
+              onChange={setFilters}
+              onReset={resetAllFilters}
+              allSpecialties={allSpecialties}
+              hasActiveTreatment={Boolean(activeTreatment)}
+              maxCostCeiling={maxCostCeiling}
+              t={t}
+            />
+          </aside>
+        )}
+
+        {/* Map + List Column */}
+        <div
+          className={`space-y-5 ${
+            emergencyMode ? "lg:col-span-12" : "lg:col-span-8"
+          }`}
+        >
+          {/* Interactive Map */}
+          <HospitalMap
+            hospitals={displayedHospitals}
+            center={activeReferenceCoords}
+            selectedId={selectedHospitalId}
+            panTrigger={panTrigger}
+            emergencyMode={emergencyMode}
+            userHasGps={Boolean(userGps)}
+            onSelectHospital={handlePinClick}
+            labels={{
+              youLabel: userGps
+                ? hp.youLabel
+                : `${t.costPage.cities[selectedCity]} ${hp.cityCenterLabel}`,
+              kmAway: hp.kmAway,
+              estCost: hp.estCost,
+              call: hp.callBtn,
+              directions: hp.directionsBtn,
+              types: hp.types,
+            }}
+          />
+
+          {/* Result Count Header */}
+          <div className="flex items-center justify-between text-sm font-semibold text-slate-700">
+            <span>
+              {emergencyMode ? hp.allEmergencyHeading : ""}
+              {!emergencyMode &&
+                `${displayedHospitals.length} ${hp.resultsCountSuffix}`}
+            </span>
+          </div>
+
+          {/* Hospital Cards List (with Loading Skeletons & Empty State) */}
+          {bootLoading ? (
+            <div className="space-y-4">
+              {[1, 2, 3].map((idx) => (
+                <div
+                  key={idx}
+                  className="h-44 animate-pulse rounded-2xl border border-slate-200 bg-white p-5"
+                />
+              ))}
+            </div>
+          ) : (emergencyMode ? remainingEmergency : displayedHospitals)
+              .length === 0 && !emergencyMode ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+              <p className="text-lg font-bold text-slate-900">
+                {hp.emptyTitle}
+              </p>
+              <p className="mt-2 text-sm text-slate-600">{hp.emptyDesc}</p>
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="mt-5 inline-flex min-h-[46px] items-center gap-2 rounded-2xl bg-[#0F766E] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#115E59]"
+              >
+                <RotateCcw className="h-4 w-4" />
+                <span>{hp.resetFilters}</span>
+              </button>
+            </div>
+          ) : (
+            <div className="max-h-[640px] space-y-4 overflow-y-auto pr-0.5">
+              {(emergencyMode ? remainingEmergency : displayedHospitals).map(
+                (h) => renderHospitalCard(h, emergencyMode)
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Mobile Bottom Sheet Filters */}
+      {mobileFiltersOpen && !emergencyMode && (
+        <div className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-900/50 backdrop-blur-xs lg:hidden">
+          <div className="max-h-[85vh] overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
+              <span className="text-base font-bold text-slate-900">
+                {hp.filtersTitle}
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                className="rounded-xl p-2 text-slate-500 hover:bg-slate-100"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <HospitalFilters
+              filters={filters}
+              onChange={setFilters}
+              onReset={resetAllFilters}
+              allSpecialties={allSpecialties}
+              hasActiveTreatment={Boolean(activeTreatment)}
+              maxCostCeiling={maxCostCeiling}
+              t={t}
+            />
+
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(false)}
+              className="mt-6 flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-[#0F766E] px-5 py-3 text-sm font-bold text-white"
+            >
+              {hp.applyFiltersBtn} ({displayedHospitals.length})
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Sticky Compare Bar (appears when 2-3 hospitals selected) */}
+      {compareIds.length >= 2 && !emergencyMode && (
+        <div className="fixed inset-x-0 bottom-20 z-40 mx-auto max-w-xl px-4 md:bottom-6">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-teal-300 bg-slate-900 px-4 py-3 text-white shadow-xl">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <GitCompare className="h-5 w-5 shrink-0 text-teal-300" />
+              <div className="truncate text-sm font-semibold">
+                {hp.compareBarLabel} ({compareIds.length}/{MAX_COMPARE_HOSPITALS})
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={clearCompare}
+                className="rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white"
+              >
+                {hp.compareClear}
+              </button>
+              <Link
+                href={
+                  activeTreatment
+                    ? `/compare?treatment=${encodeURIComponent(
+                        activeTreatment.id
+                      )}`
+                    : "/compare"
+                }
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#0F766E] px-4 py-2 text-xs font-bold text-white hover:bg-teal-600"
+              >
+                <span>
+                  {hp.compareBarLabel} ({compareIds.length})
+                </span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function HospitalsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-4">
+          <div className="h-24 animate-pulse rounded-2xl bg-slate-200" />
+          <div className="h-[420px] animate-pulse rounded-2xl bg-slate-200" />
+        </div>
+      }
+    >
+      <HospitalsDiscoveryContent />
+    </Suspense>
+  );
+}

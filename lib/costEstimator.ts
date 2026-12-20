@@ -1,0 +1,283 @@
+import {
+  getCities,
+  getCostFactors,
+  getTreatmentById,
+} from "./data";
+import { predictCost, type AgeBand } from "./costModel";
+import type { City, CityTier, HospitalType, RoomType, Treatment } from "./types";
+
+export interface EstimateRequest {
+  treatmentId: string;
+  city: City;
+  cityTier?: CityTier;
+  hospitalType: HospitalType;
+  roomType: RoomType;
+  stayDays?: number;
+  ageBand?: AgeBand;
+}
+
+export interface HiddenCostItem {
+  id: string;
+  labelEn: string;
+  labelHi: string;
+  probabilityPct: number;
+  estimatedAmount: number;
+}
+
+export interface FeatureImportanceItem {
+  key: string;
+  importancePct: number;
+}
+
+export interface CityCostComparisonItem {
+  city: City;
+  mlEstimate: number;
+  formulaBaseline: number;
+}
+
+export interface CostEstimationOutput {
+  treatment: Treatment;
+  input: {
+    city: City;
+    cityTier: CityTier;
+    hospitalType: HospitalType;
+    roomType: RoomType;
+    stayDays: number;
+    ageBand: AgeBand;
+  };
+  mlEstimate: number;
+  formulaBaseline: number;
+  range: {
+    low: number;
+    high: number;
+    bandPercent: number;
+  };
+  confidencePercent: number;
+  confidenceLabel: "High" | "Moderate" | "Low";
+  comboSupportCount: number;
+  itemized: {
+    consultation: number;
+    diagnostics: number;
+    procedure: number;
+    medicines: number;
+    followUp: number;
+  };
+  hiddenCosts: HiddenCostItem[];
+  featureImportances: FeatureImportanceItem[];
+  cityComparison: CityCostComparisonItem[];
+  modelMetrics: {
+    maeInr: number;
+    r2Inr: number;
+    trainRows: number;
+  };
+  sourceNote: string;
+}
+
+const DEFAULT_CITY_TIER: Record<City, CityTier> = {
+  Bhopal: "Tier 2",
+  Indore: "Tier 2",
+  Jabalpur: "Tier 2",
+};
+
+/**
+ * Generates likely out-of-pocket add-on expenses calibrated to the procedure.
+ */
+function buildHiddenCosts(
+  treatment: Treatment,
+  mlEstimate: number,
+  stayDays: number,
+  hospitalType: HospitalType
+): HiddenCostItem[] {
+  const isInpatient = stayDays > 0;
+  const privateSurge = hospitalType === "private" ? 1.2 : hospitalType === "trust" ? 0.9 : 0.6;
+
+  const items: HiddenCostItem[] = [
+    {
+      id: "extra-diagnostics",
+      labelEn: "Additional / repeat lab & imaging tests",
+      labelHi: "अतिरिक्त या दोबारा लैब व इमेजिंग जांच",
+      probabilityPct: isInpatient ? 45 : 30,
+      estimatedAmount: Math.round(Math.max(400, mlEstimate * 0.08 * privateSurge)),
+    },
+    {
+      id: "post-meds",
+      labelEn: "Post-discharge medicines & consumables",
+      labelHi: "डिस्चार्ज के बाद दवाइयां और चिकित्सा सामग्री",
+      probabilityPct: isInpatient ? 75 : 55,
+      estimatedAmount: Math.round(Math.max(350, mlEstimate * 0.07)),
+    },
+    {
+      id: "follow-up-visits",
+      labelEn: "Follow-up OPD visits & dressing/rehab",
+      labelHi: "फॉलो-अप ओपीडी परामर्श और रिकवरी देखभाल",
+      probabilityPct: 65,
+      estimatedAmount: Math.round(Math.max(300, 550 * privateSurge * (isInpatient ? 2 : 1))),
+    },
+  ];
+
+  if (isInpatient) {
+    items.splice(1, 0, {
+      id: "extended-stay",
+      labelEn: "Extended hospital stay (+1 to 2 days)",
+      labelHi: "अस्पताल में अतिरिक्त भर्ती (+1 से 2 दिन)",
+      probabilityPct: 28,
+      estimatedAmount: Math.round(Math.max(1200, (mlEstimate / Math.max(1, stayDays)) * 0.65)),
+    });
+  }
+
+  return items;
+}
+
+/**
+ * Computes ML-powered cost estimate, formula baseline, confidence interval,
+ * itemized breakdown, hidden costs, feature importances, and city comparison.
+ */
+export function estimate(req: EstimateRequest): CostEstimationOutput | null {
+  const treatment = getTreatmentById(req.treatmentId);
+  if (!treatment) return null;
+
+  const factors = getCostFactors();
+  const cityTier = req.cityTier ?? DEFAULT_CITY_TIER[req.city] ?? "Tier 2";
+  const stayDays = req.stayDays ?? treatment.typicalStayDays;
+  const ageBand: AgeBand = req.ageBand ?? "18-35";
+
+  // 1. ML Ensemble Inference (GradientBoostingRegressor trained on 3,000 rows)
+  const mlResult = predictCost({
+    treatment_id: treatment.id,
+    city: req.city,
+    city_tier: cityTier,
+    hospital_type: req.hospitalType,
+    room_type: req.roomType,
+    stay_days: stayDays,
+    patient_age_band: ageBand,
+  });
+
+  const mlEstimate = mlResult.predictedInr;
+
+  // 2. Transparent Formula Baseline: base × city × hospitalType × room
+  const cFactor = factors.cityFactors[req.city] ?? 1.0;
+  const hFactor = factors.hospitalTypeFactors[req.hospitalType] ?? 1.0;
+  const rFactor = factors.roomFactors[req.roomType] ?? 1.0;
+  const formulaBaseline = Math.round(
+    treatment.basePrice * cFactor * hFactor * rFactor
+  );
+
+  // 3. Confidence Interval: estimate × (1 ± k × residualStd), minimum ±15%
+  const k = 1.25;
+  const rawBand = k * mlResult.holdoutResidualStd;
+  const bandFraction = Math.max(0.15, rawBand);
+  const low = Math.round(mlEstimate * (1 - bandFraction));
+  const high = Math.round(mlEstimate * (1 + bandFraction));
+  const bandPercent = Math.round(bandFraction * 100);
+
+  // 4. Data-driven Confidence % based on empirical training support
+  const support = mlResult.comboSupport;
+  let confidencePercent: number;
+  if (support >= 14) {
+    confidencePercent = Math.min(94, 86 + Math.floor((support - 14) / 3));
+  } else if (support >= 7) {
+    confidencePercent = 76 + (support - 7);
+  } else if (support >= 3) {
+    confidencePercent = 66 + (support - 3) * 2;
+  } else {
+    confidencePercent = 58 + support * 2;
+  }
+
+  const confidenceLabel: "High" | "Moderate" | "Low" =
+    confidencePercent >= 82
+      ? "High"
+      : confidencePercent >= 70
+      ? "Moderate"
+      : "Low";
+
+  // 5. Itemized breakdown derived from treatment percentages applied to mlEstimate
+  const b = treatment.breakdown;
+  const consultation = Math.round((mlEstimate * b.consultation) / 100);
+  const diagnostics = Math.round((mlEstimate * b.diagnostics) / 100);
+  const procedure = Math.round((mlEstimate * b.procedure) / 100);
+  const medicines = Math.round((mlEstimate * b.medicines) / 100);
+  // Assign followUp remainder so all 5 line items sum cleanly to mlEstimate
+  const followUp = Math.max(
+    0,
+    mlEstimate - (consultation + diagnostics + procedure + medicines)
+  );
+
+  // 6. Explainable feature importances (sorted descending)
+  const featureImportances: FeatureImportanceItem[] = Object.entries(
+    mlResult.featureImportances
+  )
+    .map(([key, val]) => ({
+      key,
+      importancePct: Math.round(val * 1000) / 10,
+    }))
+    .sort((a, b) => b.importancePct - a.importancePct);
+
+  // 7. Cross-city mini comparison (Bhopal vs Indore vs Jabalpur)
+  const cityComparison: CityCostComparisonItem[] = getCities().map((c) => {
+    const cityMl = predictCost({
+      treatment_id: treatment.id,
+      city: c,
+      city_tier: DEFAULT_CITY_TIER[c],
+      hospital_type: req.hospitalType,
+      room_type: req.roomType,
+      stay_days: stayDays,
+      patient_age_band: ageBand,
+    }).predictedInr;
+
+    const cityFormula = Math.round(
+      treatment.basePrice *
+        (factors.cityFactors[c] ?? 1.0) *
+        hFactor *
+        rFactor
+    );
+
+    return {
+      city: c,
+      mlEstimate: cityMl,
+      formulaBaseline: cityFormula,
+    };
+  });
+
+  return {
+    treatment,
+    input: {
+      city: req.city,
+      cityTier,
+      hospitalType: req.hospitalType,
+      roomType: req.roomType,
+      stayDays,
+      ageBand,
+    },
+    mlEstimate,
+    formulaBaseline,
+    range: {
+      low,
+      high,
+      bandPercent,
+    },
+    confidencePercent,
+    confidenceLabel,
+    comboSupportCount: support,
+    itemized: {
+      consultation,
+      diagnostics,
+      procedure,
+      medicines,
+      followUp,
+    },
+    hiddenCosts: buildHiddenCosts(
+      treatment,
+      mlEstimate,
+      stayDays,
+      req.hospitalType
+    ),
+    featureImportances,
+    cityComparison,
+    modelMetrics: {
+      maeInr: mlResult.metrics.maeInr,
+      r2Inr: mlResult.metrics.r2Inr,
+      trainRows: mlResult.metrics.trainRows,
+    },
+    sourceNote: "Indicative estimate from a synthetic dataset. Not a quote.",
+  };
+}

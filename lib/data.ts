@@ -1,0 +1,175 @@
+import hospitalsRaw from "@/data/hospitals.json";
+import treatmentsRaw from "@/data/treatments.json";
+import factorsRaw from "@/data/factors.json";
+import type {
+  City,
+  CostEstimate,
+  CostFactors,
+  Hospital,
+  HospitalQuery,
+  HospitalType,
+  RoomType,
+  Treatment,
+} from "./types";
+
+const hospitals = hospitalsRaw as Hospital[];
+const treatments = treatmentsRaw as Treatment[];
+const factors = factorsRaw as CostFactors;
+
+/**
+ * Returns all seeded hospitals across Bhopal, Indore, and Jabalpur.
+ */
+export function getAllHospitals(): Hospital[] {
+  return hospitals;
+}
+
+/**
+ * Finds a single hospital by its unique ID.
+ */
+export function getHospitalById(id: string): Hospital | undefined {
+  return hospitals.find((h) => h.id === id);
+}
+
+/**
+ * Filters hospitals by city, category, specialty, emergency status, and text query.
+ */
+export function queryHospitals(query: HospitalQuery = {}): Hospital[] {
+  const { city, type, specialty, emergencyOnly, search } = query;
+  const term = search?.trim().toLowerCase() ?? "";
+
+  return hospitals.filter((hospital) => {
+    if (city && city !== "All" && hospital.city !== city) return false;
+    if (type && type !== "All" && hospital.type !== type) return false;
+    if (emergencyOnly && !hospital.hasEmergency) return false;
+    if (
+      specialty &&
+      specialty !== "All" &&
+      !hospital.specialties.some(
+        (s) => s.toLowerCase() === specialty.toLowerCase()
+      )
+    ) {
+      return false;
+    }
+    if (term) {
+      const haystack = [
+        hospital.name,
+        hospital.city,
+        ...hospital.specialties,
+        ...hospital.facilities,
+      ]
+        .join(" ")
+        .toLowerCase();
+      if (!haystack.includes(term)) return false;
+    }
+    return true;
+  });
+}
+
+/**
+ * Returns all seeded treatments.
+ */
+export function getAllTreatments(): Treatment[] {
+  return treatments;
+}
+
+/**
+ * Finds a single treatment by ID.
+ */
+export function getTreatmentById(id: string): Treatment | undefined {
+  return treatments.find((t) => t.id === id);
+}
+
+/**
+ * Returns treatments matching a given medical specialty.
+ */
+export function getTreatmentsBySpecialty(specialty: string): Treatment[] {
+  return treatments.filter(
+    (t) => t.specialty.toLowerCase() === specialty.toLowerCase()
+  );
+}
+
+/**
+ * Returns pricing multipliers and range metadata.
+ */
+export function getCostFactors(): CostFactors {
+  return factors;
+}
+
+/**
+ * Returns sorted list of unique specialties available across seeded hospitals.
+ */
+export function getAllSpecialties(): string[] {
+  const set = new Set<string>();
+  for (const h of hospitals) {
+    for (const s of h.specialties) set.add(s);
+  }
+  return Array.from(set).sort();
+}
+
+/**
+ * Returns supported cities in the seeded dataset.
+ */
+export function getCities(): City[] {
+  return ["Bhopal", "Indore", "Jabalpur"];
+}
+
+/**
+ * Computes an indicative itemized cost estimate using:
+ * basePrice × cityFactor × hospitalTypeFactor × roomFactor (±variancePercent).
+ */
+export function estimateTreatmentCost(
+  treatmentId: string,
+  city: City,
+  hospitalType: HospitalType,
+  roomType: RoomType
+): CostEstimate | null {
+  const treatment = getTreatmentById(treatmentId);
+  if (!treatment) return null;
+
+  const cityFactor = factors.cityFactors[city] ?? 1.0;
+  const typeFactor = factors.hospitalTypeFactors[hospitalType] ?? 1.0;
+  const roomFactor = factors.roomFactors[roomType] ?? 1.0;
+
+  const estimatedTotal = Math.round(
+    treatment.basePrice * cityFactor * typeFactor * roomFactor
+  );
+  const delta = factors.variancePercent / 100;
+  const minTotal = Math.round(estimatedTotal * (1 - delta));
+  const maxTotal = Math.round(estimatedTotal * (1 + delta));
+
+  // Derive itemized amounts from treatment percentage breakdown
+  const itemized = {
+    consultation: Math.round(
+      (estimatedTotal * treatment.breakdown.consultation) / 100
+    ),
+    diagnostics: Math.round(
+      (estimatedTotal * treatment.breakdown.diagnostics) / 100
+    ),
+    procedure: Math.round(
+      (estimatedTotal * treatment.breakdown.procedure) / 100
+    ),
+    medicines: Math.round(
+      (estimatedTotal * treatment.breakdown.medicines) / 100
+    ),
+    followUp: Math.round(
+      (estimatedTotal * treatment.breakdown.followUp) / 100
+    ),
+  };
+
+  // Higher confidence for standardized packages & outpatient procedures
+  const confidencePercent =
+    treatment.typicalStayDays === 0 ? 88 : hospitalType === "government" ? 84 : 78;
+
+  return {
+    treatment,
+    city,
+    hospitalType,
+    roomType,
+    estimatedTotal,
+    minTotal,
+    maxTotal,
+    itemized,
+    confidencePercent,
+    sourceNote: factors.sourceNote,
+  };
+}
