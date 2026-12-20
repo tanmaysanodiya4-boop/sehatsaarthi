@@ -19,6 +19,7 @@ import {
   Stethoscope,
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
+import { useDataTrust } from "@/lib/dataProvider";
 import { formatInr } from "@/components/CostCharts";
 
 interface MetricsJson {
@@ -73,6 +74,7 @@ interface MetricsJson {
 export default function TrustPage() {
   const { lang, t } = useLang();
   const tp = t.trustPage;
+  const { mode: dataMode, sources, assumptions, trustCounts } = useDataTrust();
 
   const [metrics, setMetrics] = useState<MetricsJson | null>(null);
   const [loading, setLoading] = useState(true);
@@ -616,6 +618,138 @@ export default function TrustPage() {
             </li>
           ))}
         </ul>
+      </section>
+
+      {/* D7: Live Provenance Counts, Registered Sources & Editable Assumptions */}
+      <section className="space-y-5 rounded-2xl border border-teal-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-slate-900">
+            Data Trust Registry: Provenance Counts, Licenses &amp; Assumptions
+          </h2>
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-bold ${
+              dataMode === "live"
+                ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200"
+                : "bg-amber-50 text-amber-900 ring-1 ring-amber-200"
+            }`}
+          >
+            {dataMode === "live" ? "Live Supabase Provenance" : "Offline Fallback Mode"}
+          </span>
+        </div>
+
+        {/* Counts by provenance */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6 text-xs">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <div className="text-slate-500 font-semibold">Facilities Total</div>
+            <div className="mt-1 text-lg font-black text-slate-900">
+              {trustCounts.totalFacilities.toLocaleString("en-IN")}
+            </div>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <div className="text-slate-500 font-semibold">OSM Verified Map</div>
+            <div className="mt-1 text-lg font-black text-[#0F766E]">
+              {(trustCounts.osmFacilities ?? 0).toLocaleString("en-IN")}
+            </div>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <div className="text-slate-500 font-semibold">HBP Official</div>
+            <div className="mt-1 text-lg font-black text-emerald-700">
+              {trustCounts.hbpOfficial}
+            </div>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <div className="text-slate-500 font-semibold">HBP Modeled Pending</div>
+            <div className="mt-1 text-lg font-black text-amber-700">
+              {trustCounts.hbpModeled}
+            </div>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <div className="text-slate-500 font-semibold">PM-JAY Unverified (NULL)</div>
+            <div className="mt-1 text-lg font-black text-slate-800">
+              {(trustCounts.nullPmjay ?? 0).toLocaleString("en-IN")}
+            </div>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <div className="text-slate-500 font-semibold">Cost Episodes</div>
+            <div className="mt-1 text-lg font-black text-slate-900">
+              {(trustCounts.totalCostRecords ?? 50000).toLocaleString("en-IN")}
+            </div>
+          </div>
+        </div>
+
+        {/* Registered Sources & Licenses */}
+        <div className="space-y-2">
+          <h3 className="text-sm font-bold text-slate-900">
+            Data Sources &amp; Attribution Licenses
+          </h3>
+          {sources.length === 0 ? (
+            <p className="text-xs text-slate-600">
+              Map data © OpenStreetMap contributors (ODbL 1.0); HBP 2022 Rate Documentation (NHA); synthetic fallback datasets in /data.
+            </p>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-slate-200">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 font-bold text-slate-600">
+                  <tr>
+                    <th className="px-3 py-2">Source</th>
+                    <th className="px-3 py-2">Provenance</th>
+                    <th className="px-3 py-2">License / Attribution</th>
+                    <th className="px-3 py-2">Version</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {sources.map((s) => (
+                    <tr key={s.id}>
+                      <td className="px-3 py-2 font-semibold text-slate-900">
+                        {s.name}
+                      </td>
+                      <td className="px-3 py-2 uppercase font-bold text-[#0F766E]">
+                        {s.provenance}
+                      </td>
+                      <td className="px-3 py-2 text-slate-600">{s.license}</td>
+                      <td className="px-3 py-2 font-mono text-slate-500">
+                        {s.version || "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* Editable Pricing & Quality Assumptions Summary */}
+        {assumptions.length > 0 && (
+          <div className="space-y-2">
+            <h3 className="text-sm font-bold text-slate-900">
+              Documented Pricing &amp; Quality Index Assumptions (`pricing_assumptions`)
+            </h3>
+            <div className="overflow-x-auto rounded-xl border border-slate-200">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 font-bold text-slate-600">
+                  <tr>
+                    <th className="px-3 py-2">Kind : Key</th>
+                    <th className="px-3 py-2 text-right">Low</th>
+                    <th className="px-3 py-2 text-right">High</th>
+                    <th className="px-3 py-2">Rationale</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {assumptions.map((a) => (
+                    <tr key={a.id}>
+                      <td className="px-3 py-2 font-mono font-semibold text-slate-800">
+                        {a.kind}: {a.key}
+                      </td>
+                      <td className="px-3 py-2 text-right font-bold">{a.low}</td>
+                      <td className="px-3 py-2 text-right font-bold">{a.high}</td>
+                      <td className="px-3 py-2 text-slate-600">{a.rationale}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );

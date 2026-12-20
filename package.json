@@ -7,7 +7,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "db:check": "tsx db/check-connection.ts"
+    "db:check": "tsx db/check-connection.ts",
+    "db:schema": "tsx db/apply-schema.ts",
+    "db:import-hbp": "tsx db/import-hbp.ts",
+    "db:stage-b": "tsx db/run-stage-b.ts",
+    "db:stage-c": "tsx db/seed-stage-c.ts",
+    "test:trust": "tsx lib/__tests__/trustLayer.test.ts"
   },
   "dependencies": {
     "@types/leaflet": "^1.9.23",

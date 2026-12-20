@@ -198,18 +198,28 @@ def main() -> None:
     use_calibrated = abs(raw_coverage_80 - 0.80) > 0.02
 
     # Baseline formula (basePrice x cityFactor x hospitalTypeFactor x roomFactor) on same test rows
-    with open(DATA_DIR / "treatments.json", "r", encoding="utf-8") as f:
-        base_prices = {t["id"]: float(t["basePrice"]) for t in json.load(f)}
+    cat_path = Path(__file__).resolve().parent / "treatments_catalog.json"
+    if cat_path.exists():
+        with open(cat_path, "r", encoding="utf-8") as f:
+            base_prices = {t["id"]: float(t["basePrice"]) for t in json.load(f)}
+    else:
+        with open(DATA_DIR / "treatments.json", "r", encoding="utf-8") as f:
+            base_prices = {t["id"]: float(t["basePrice"]) for t in json.load(f)}
     with open(DATA_DIR / "factors.json", "r", encoding="utf-8") as f:
         factors_json = json.load(f)
 
+    tier_fallback_city = {"Tier 2": 1.0, "Tier 3": 0.85, "Y": 1.0, "Z": 0.85}
     df_test = df.iloc[idx_test].copy()
     baseline_preds = np.array(
         [
-            base_prices[r.treatment_id]
-            * float(factors_json["cityFactors"][r.city])
-            * float(factors_json["hospitalTypeFactors"][r.hospital_type])
-            * float(factors_json["roomFactors"][r.room_type])
+            base_prices.get(r.treatment_id, 25000.0)
+            * float(
+                factors_json["cityFactors"].get(
+                    r.city, tier_fallback_city.get(str(r.city_tier), 0.9)
+                )
+            )
+            * float(factors_json["hospitalTypeFactors"].get(r.hospital_type, 1.0))
+            * float(factors_json["roomFactors"].get(r.room_type, 1.0))
             for r in df_test.itertuples(index=False)
         ],
         dtype=np.float64,

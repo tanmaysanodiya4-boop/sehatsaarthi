@@ -9,6 +9,8 @@ export interface HospitalFilterState {
   search: string;
   specialties: string[];
   type: HospitalType | "All";
+  districtId: string;
+  careLevel: number | 0; // 0 = All levels
   maxDistanceKm: number; // 25 = within 25km; 500 = Any
   maxEstimatedCost: number; // 200000 = Any
   emergencyOnly: boolean;
@@ -20,6 +22,8 @@ export const DEFAULT_FILTERS: HospitalFilterState = {
   search: "",
   specialties: [],
   type: "All",
+  districtId: "All",
+  careLevel: 0,
   maxDistanceKm: 25,
   maxEstimatedCost: 200000,
   emergencyOnly: false,
@@ -44,6 +48,7 @@ interface HospitalFiltersProps {
   onChange: (next: HospitalFilterState) => void;
   onReset: () => void;
   allSpecialties: string[];
+  districts?: Array<{ id: string; name: string }>;
   hasActiveTreatment: boolean;
   maxCostCeiling: number;
   t: Dictionary;
@@ -54,6 +59,7 @@ export function HospitalFilters({
   onChange,
   onReset,
   allSpecialties,
+  districts = [],
   hasActiveTreatment,
   maxCostCeiling,
   t,
@@ -120,6 +126,53 @@ export function HospitalFilters({
             <X className="h-4 w-4" />
           </button>
         )}
+      </div>
+
+      {/* District & Care Level Filters (Live MP Scope) */}
+      {districts.length > 0 && (
+        <div className="space-y-2">
+          <label
+            htmlFor="district-filter-select"
+            className="block text-xs font-bold uppercase tracking-wider text-slate-500"
+          >
+            MP District
+          </label>
+          <select
+            id="district-filter-select"
+            value={filters.districtId}
+            onChange={(e) => onChange({ ...filters, districtId: e.target.value })}
+            className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 focus:border-[#0F766E] focus:bg-white"
+          >
+            <option value="All">All Districts (55)</option>
+            {districts.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      <div className="space-y-2">
+        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+          Care Level (1 Primary – 4 Tertiary)
+        </label>
+        <div className="flex flex-wrap gap-1.5">
+          {[0, 1, 2, 3, 4].map((lvl) => (
+            <button
+              key={lvl}
+              type="button"
+              onClick={() => onChange({ ...filters, careLevel: lvl })}
+              className={`min-h-[34px] rounded-xl px-2.5 py-1 text-xs font-semibold transition-colors ${
+                filters.careLevel === lvl
+                  ? "bg-[#0F766E] text-white"
+                  : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-teal-50"
+              }`}
+            >
+              {lvl === 0 ? "All" : `L${lvl}`}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Hospital Type */}

@@ -29,6 +29,7 @@ import {
   getHospitalById,
   getTreatmentById,
 } from "@/lib/data";
+import { useDataTrust } from "@/lib/dataProvider";
 import { estimate } from "@/lib/costEstimator";
 import { calculateRealCost } from "@/lib/realCost";
 import {
@@ -74,9 +75,45 @@ function CompareContent() {
   const searchParams = useSearchParams();
 
   const { selectedIds, removeCompare } = useCompare();
-  const treatments = useMemo(() => getAllTreatments(), []);
+  const {
+    facilities: liveFacilities,
+    treatments: liveTreatments,
+    towns: liveTowns,
+    showDemoRatings,
+  } = useDataTrust();
+
+  const treatments = liveTreatments.length > 0 ? liveTreatments : getAllTreatments();
   const factors = useMemo(() => getCostFactors(), []);
-  const towns = useMemo(() => getHomeTowns(), []);
+  const towns = liveTowns.length > 0 ? liveTowns : getHomeTowns();
+
+  // Live compare RPC details hydrated per activeIds + treatmentId + roomType
+  const [liveCompareMap, setLiveCompareMap] = useState<
+    Record<
+      string,
+      {
+        approx_road_km: number | null;
+        pmjay_empanelled: boolean | null;
+        nabh_status: string | null;
+        quality_index: number | null;
+        quality_confidence: number | null;
+        demo_rating: number | null;
+        demo_rating_count: number | null;
+        price_low: number | null;
+        price_mid: number | null;
+        price_high: number | null;
+        hbp_reference: number | null;
+        hbp_provenance: string;
+        available_services: string[];
+        unknown_services: string[];
+        doctor_count: number;
+        specialty_doctor_count: number;
+        specialty_fee_min: number | null;
+        specialty_fee_max: number | null;
+        provenance: string;
+        confidence: number;
+      }
+    >
+  >({});
 
   // Asli Kharcha comparison context
   const [homeTownId, setHomeTownId] = useState<string>("twn-bhp-city");
@@ -84,7 +121,7 @@ function CompareContent() {
   const [age70Plus, setAge70Plus] = useState<boolean>(false);
   const [useRealCostRanking, setUseRealCostRanking] = useState<boolean>(true);
 
-  // Support URL overrides ?ids=h1,h2,h3&treatment=<id>
+  // Support URL overrides ?ids=h1,h2,h3,h4&treatment=<id>
   const urlIds = useMemo(() => {
     const raw = searchParams.get("ids");
     if (!raw) return null;
@@ -92,7 +129,7 @@ function CompareContent() {
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean)
-      .slice(0, 3);
+      .slice(0, 4);
   }, [searchParams]);
 
   const urlTreatmentId = searchParams.get("treatment");
@@ -127,9 +164,44 @@ function CompareContent() {
 
   const comparedHospitals = useMemo<Hospital[]>(() => {
     return activeIds
-      .map((id) => getHospitalById(id))
+      .map(
+        (id) =>
+          liveFacilities.find((f) => f.id === id) ?? getHospitalById(id)
+      )
       .filter((h): h is Hospital => Boolean(h));
-  }, [activeIds]);
+  }, [activeIds, liveFacilities]);
+
+  const referenceCoords: Coordinates = userGps ?? CITY_CENTERS[selectedCity];
+
+  // Fetch server-side PostGIS / HBP / Demo Doctors comparison details when activeIds/treatment change
+  useEffect(() => {
+    if (activeIds.length < 2) return;
+    let active = true;
+    fetch("/api/compare", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ids: activeIds,
+        procedureId: treatmentId,
+        roomType,
+        originLat: referenceCoords.lat,
+        originLng: referenceCoords.lng,
+      }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (!active || !json?.rows) return;
+        const map: typeof liveCompareMap = {};
+        for (const row of json.rows) {
+          map[row.facility_id] = row;
+        }
+        setLiveCompareMap(map);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [activeIds, treatmentId, roomType, referenceCoords.lat, referenceCoords.lng]);
 
   // Default city center to first hospital's city if user hasn't picked GPS
   useEffect(() => {
@@ -139,11 +211,12 @@ function CompareContent() {
   }, [comparedHospitals, userGps]);
 
   const selectedTreatment = useMemo(
-    () => getTreatmentById(treatmentId) ?? treatments[0],
+    () =>
+      treatments.find((t) => t.id === treatmentId) ??
+      getTreatmentById(treatmentId) ??
+      treatments[0],
     [treatmentId, treatments]
   );
-
-  const referenceCoords: Coordinates = userGps ?? CITY_CENTERS[selectedCity];
 
   const handleUseMyLocation = () => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -994,38 +1067,145 @@ function CompareContent() {
                 })}
               </tr>
 
-              {/* Distance */}
+              {/* Distance & Approximate Road Distance */}
               <tr>
                 <td className="p-4 text-xs font-bold text-slate-600">
-                  {cmp.rows.distance}
+                  {cmp.rows.distance} / Road (Approx)
                 </td>
-                {ranked.map((item) => (
-                  <td
-                    key={item.candidate.hospital.id}
-                    className="p-4 font-semibold text-[#0F766E]"
-                  >
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-3.5 w-3.5" />
-                      {item.candidate.distanceKm} km ({item.candidate.hospital.city})
-                    </span>
-                  </td>
-                ))}
+                {ranked.map((item) => {
+                  const liveRow = liveCompareMap[item.candidate.hospital.id];
+                  const roadKm =
+                    liveRow?.approx_road_km ??
+                    Math.round(item.candidate.distanceKm * 1.3 * 10) / 10;
+                  return (
+                    <td
+                      key={item.candidate.hospital.id}
+                      className="p-4 font-semibold text-[#0F766E]"
+                    >
+                      <div className="inline-flex items-center gap-1">
+                        <MapPin className="h-3.5 w-3.5" />
+                        <span>
+                          {item.candidate.distanceKm} km ({item.candidate.hospital.cityName || item.candidate.hospital.city})
+                        </span>
+                      </div>
+                      <div className="mt-0.5 text-[11px] font-medium text-slate-500">
+                        ~{roadKm} km approximate road (haversine × 1.3)
+                      </div>
+                    </td>
+                  );
+                })}
               </tr>
 
-              {/* Rating */}
+              {/* Quality Index, Accreditation, HBP Ref & Specialty Doctors (Data Trust Layer) */}
               <tr>
-                <td className="p-4 text-xs font-bold text-slate-600">
-                  {cmp.rows.rating}
+                <td className="p-4 align-top text-xs font-bold text-slate-600">
+                  Quality Index &amp; Data Confidence
                 </td>
-                {ranked.map((item) => (
-                  <td key={item.candidate.hospital.id} className="p-4">
-                    <span className="inline-flex items-center gap-1 font-bold text-amber-600">
-                      <Star className="h-4 w-4 fill-amber-400 text-amber-500" />
-                      {item.candidate.hospital.rating.toFixed(1)}
-                    </span>
-                  </td>
-                ))}
+                {ranked.map((item) => {
+                  const h = item.candidate.hospital;
+                  const liveRow = liveCompareMap[h.id];
+                  const qi = liveRow?.quality_index ?? h.qualityIndex;
+                  const conf = liveRow?.quality_confidence ?? h.qualityConfidence ?? h.confidence;
+                  return (
+                    <td key={h.id} className="p-4 text-xs space-y-1">
+                      <div className="font-extrabold text-slate-900">
+                        {qi !== undefined && qi !== null ? `${qi} / 100` : "—"}
+                        <span className="ml-1.5 rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold text-[#0F766E]">
+                          Modeled
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-slate-600">
+                        Confidence:{" "}
+                        <span className="font-bold">
+                          {conf !== undefined && conf !== null ? `${Math.round(conf * 100)}%` : "—"}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-slate-600">
+                        NABH: {liveRow?.nabh_status || h.nabhStatus || "Unknown (NULL)"}
+                      </div>
+                      <div className="text-[11px] text-slate-600">
+                        PM-JAY:{" "}
+                        {liveRow?.pmjay_empanelled === true || h.pmjayStatus === true
+                          ? "Verified"
+                          : liveRow?.pmjay_empanelled === false
+                          ? "Not Empanelled"
+                          : "Unknown (NULL)"}
+                      </div>
+                    </td>
+                  );
+                })}
               </tr>
+
+              <tr>
+                <td className="p-4 align-top text-xs font-bold text-slate-600">
+                  HBP Ref &amp; Specialty Doctors (Demo)
+                </td>
+                {ranked.map((item) => {
+                  const h = item.candidate.hospital;
+                  const liveRow = liveCompareMap[h.id];
+                  return (
+                    <td key={h.id} className="p-4 text-xs space-y-1">
+                      <div>
+                        HBP Ref:{" "}
+                        <span className="font-bold text-slate-900">
+                          {liveRow?.hbp_reference ? formatInr(liveRow.hbp_reference) : "—"}
+                        </span>{" "}
+                        <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                          {liveRow?.hbp_provenance === "official" ? "Official" : "Modeled pending"}
+                        </span>
+                      </div>
+                      {liveRow?.price_low && liveRow?.price_high && (
+                        <div className="text-[11px] text-[#0F766E] font-semibold">
+                          Modeled ({roomType}): {formatInr(liveRow.price_low)}–{formatInr(liveRow.price_high)}
+                        </div>
+                      )}
+                      <div className="text-[11px] text-slate-700">
+                        Doctors ({selectedTreatment?.specialty}):{" "}
+                        <span className="font-bold">{liveRow?.specialty_doctor_count ?? "—"}</span>
+                        {liveRow?.specialty_fee_min !== null && liveRow?.specialty_fee_min !== undefined && (
+                          <span>
+                            {" "}
+                            · Fee {formatInr(liveRow.specialty_fee_min)}–
+                            {formatInr(liveRow.specialty_fee_max ?? liveRow.specialty_fee_min)}
+                          </span>
+                        )}
+                        <span className="ml-1 rounded bg-amber-100 px-1 text-[10px] font-bold text-amber-900">
+                          Demo
+                        </span>
+                      </div>
+                      {liveRow?.unknown_services && liveRow.unknown_services.length > 0 && (
+                        <div className="text-[11px] text-amber-800">
+                          Not recorded (unknown): {liveRow.unknown_services.slice(0, 3).join(", ")}
+                        </div>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+
+              {/* Rating (Demo) */}
+              {showDemoRatings && (
+                <tr>
+                  <td className="p-4 text-xs font-bold text-slate-600">
+                    {cmp.rows.rating} (Demo rating)
+                  </td>
+                  {ranked.map((item) => {
+                    const liveRow = liveCompareMap[item.candidate.hospital.id];
+                    const r = liveRow?.demo_rating ?? item.candidate.hospital.rating;
+                    return (
+                      <td key={item.candidate.hospital.id} className="p-4">
+                        <span className="inline-flex items-center gap-1 font-bold text-amber-600">
+                          <Star className="h-4 w-4 fill-amber-400 text-amber-500" />
+                          {r.toFixed(1)}
+                          <span className="ml-1 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                            Demo rating
+                          </span>
+                        </span>
+                      </td>
+                    );
+                  })}
+                </tr>
+              )}
 
               {/* Specialties */}
               <tr>

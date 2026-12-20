@@ -24,6 +24,26 @@ export interface Hospital {
   costFactor: number;
   /** SYNTHETIC: representative PM-JAY empanelment flag for demo simulation. */
   pmjayEmpanelled?: boolean;
+  // Data Trust Layer (Stage A-D) additive metadata:
+  cityName?: string;
+  districtId?: string;
+  districtName?: string;
+  facilityTypeRaw?: string;
+  careLevel?: number;
+  qualityIndex?: number;
+  qualityConfidence?: number;
+  demoRating?: number | null;
+  demoRatingCount?: number | null;
+  provenance?: "official" | "osm" | "derived" | "modeled" | "demo";
+  confidence?: number;
+  locationApproximate?: boolean;
+  pmjayStatus?: boolean | null;
+  nabhStatus?: string | null;
+  servicesAvailable?: string[];
+  servicesUnknown?: string[];
+  website?: string | null;
+  address?: string | null;
+  operator?: string | null;
 }
 
 export interface HomeTown {
@@ -54,6 +74,9 @@ export interface Treatment {
   pmjayCovered?: boolean;
   /** SYNTHETIC: share (0-1) of total bill eligible for inpatient package coverage. */
   coveredShare?: number;
+  provenance?: "official" | "osm" | "derived" | "modeled" | "demo";
+  hbpProcedureCodes?: string[];
+  isCore20?: boolean;
 }
 
 export interface CostFactors {

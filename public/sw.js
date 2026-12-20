@@ -11,6 +11,7 @@ const CORE_ROUTES = [
   "/asli-kharcha",
   "/hospitals",
   "/compare",
+  "/insights",
   "/plan",
   "/health",
   "/bill-check",

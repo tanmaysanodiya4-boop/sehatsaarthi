@@ -32,6 +32,9 @@ yarn-error.log*
 .env
 .env*.local
 
+# db cache (raw Overpass & HTTP caches)
+/db/cache/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

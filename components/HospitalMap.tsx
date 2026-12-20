@@ -1,13 +1,19 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
+import {
+  MapContainer,
+  Marker,
+  Popup,
+  TileLayer,
+  useMap,
+  useMapEvents,
+} from "react-leaflet";
 import type { Hospital, HospitalType } from "@/lib/types";
 import type { Coordinates } from "@/lib/geo";
 
-// Fix Leaflet's default icon path resolution in Next.js/Webpack environments
 if (typeof window !== "undefined") {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -42,10 +48,10 @@ interface HospitalMapProps {
 }
 
 const PIN_COLORS: Record<HospitalType | "emergency", string> = {
-  private: "#0F766E", // Teal
-  government: "#2563EB", // Blue
-  trust: "#EA580C", // Orange
-  emergency: "#DC2626", // Red
+  private: "#0F766E",
+  government: "#2563EB",
+  trust: "#EA580C",
+  emergency: "#DC2626",
 };
 
 function createPinIcon(
@@ -77,6 +83,20 @@ function createPinIcon(
   });
 }
 
+function createClusterIcon(count: number, emergencyMode: boolean): L.DivIcon {
+  const bg = emergencyMode ? "#DC2626" : "#0F766E";
+  return L.divIcon({
+    className: "sehat-cluster-pin",
+    html: `
+      <div style="width:36px;height:36px;border-radius:9999px;background:${bg};color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.28);">
+        ${count}
+      </div>
+    `,
+    iconSize: [36, 36],
+    iconAnchor: [18, 18],
+  });
+}
+
 const USER_LOCATION_ICON = L.divIcon({
   className: "sehat-user-dot",
   html: `
@@ -97,24 +117,28 @@ function formatInr(val: number): string {
   }).format(val);
 }
 
-/**
- * Syncs Leaflet map viewport and popup state when user clicks a card or switches location.
- */
 function MapSyncController({
   center,
   selectedHospital,
   panTrigger,
   markerRefs,
+  onZoomChange,
 }: {
   center: Coordinates;
   selectedHospital: MapHospitalItem | undefined;
   panTrigger: number;
   markerRefs: React.MutableRefObject<Record<string, L.Marker | null>>;
+  onZoomChange: (zoom: number) => void;
 }) {
   const map = useMap();
   const prevCenterRef = useRef<string>("");
 
-  // Recenter when city/GPS coordinates change
+  useMapEvents({
+    zoomend: () => {
+      onZoomChange(map.getZoom());
+    },
+  });
+
   useEffect(() => {
     const key = `${center.lat.toFixed(4)},${center.lng.toFixed(4)}`;
     if (prevCenterRef.current !== key) {
@@ -123,7 +147,6 @@ function MapSyncController({
     }
   }, [center, map]);
 
-  // Pan to selected hospital and open its popup when card is clicked
   useEffect(() => {
     if (!selectedHospital || panTrigger === 0) return;
     map.flyTo(
@@ -153,7 +176,47 @@ export default function HospitalMap({
   labels,
 }: HospitalMapProps) {
   const markerRefs = useRef<Record<string, L.Marker | null>>({});
+  const [zoom, setZoom] = useState(12);
   const selectedHospital = hospitals.find((h) => h.id === selectedId);
+
+  // Spatial grid clustering when rendering large datasets so Leaflet stays fast
+  const clustered = useMemo(() => {
+    const capped = hospitals.slice(0, 600);
+    if (capped.length <= 45 || zoom >= 14) {
+      return {
+        clusters: [] as Array<{ key: string; lat: number; lng: number; count: number; items: MapHospitalItem[] }>,
+        singles: capped,
+      };
+    }
+
+    const cellDeg = zoom <= 8 ? 0.4 : zoom <= 10 ? 0.14 : zoom <= 12 ? 0.045 : 0.015;
+    const buckets = new Map<string, MapHospitalItem[]>();
+    for (const h of capped) {
+      if (h.id === selectedId) continue; // Keep selected pin always unclustered
+      const gx = Math.floor(h.lat / cellDeg);
+      const gy = Math.floor(h.lng / cellDeg);
+      const k = `${gx}:${gy}`;
+      const arr = buckets.get(k) ?? [];
+      arr.push(h);
+      buckets.set(k, arr);
+    }
+
+    const clusters: Array<{ key: string; lat: number; lng: number; count: number; items: MapHospitalItem[] }> = [];
+    const singles: MapHospitalItem[] = [];
+    if (selectedHospital) singles.push(selectedHospital);
+
+    for (const [key, items] of buckets.entries()) {
+      if (items.length === 1) {
+        singles.push(items[0]);
+      } else {
+        const lat = items.reduce((s, x) => s + x.lat, 0) / items.length;
+        const lng = items.reduce((s, x) => s + x.lng, 0) / items.length;
+        clusters.push({ key, lat, lng, count: items.length, items });
+      }
+    }
+
+    return { clusters, singles };
+  }, [hospitals, zoom, selectedId, selectedHospital]);
 
   return (
     <div className="relative h-[340px] w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 shadow-sm sm:h-[420px] lg:h-[600px]">
@@ -173,6 +236,7 @@ export default function HospitalMap({
           selectedHospital={selectedHospital}
           panTrigger={panTrigger}
           markerRefs={markerRefs}
+          onZoomChange={setZoom}
         />
 
         {/* User / City Centre Reference Pin */}
@@ -185,8 +249,18 @@ export default function HospitalMap({
           </Popup>
         </Marker>
 
-        {/* Hospital Pins */}
-        {hospitals.map((hospital) => {
+        {/* Clustered Markers */}
+        {clustered.clusters.map((cl) => (
+          <ClusterMarker
+            key={cl.key}
+            cluster={cl}
+            emergencyMode={emergencyMode}
+            onPickFirst={() => onSelectHospital(cl.items[0].id)}
+          />
+        ))}
+
+        {/* Individual Hospital Pins */}
+        {clustered.singles.map((hospital) => {
           const isSelected = hospital.id === selectedId;
           return (
             <Marker
@@ -209,6 +283,11 @@ export default function HospitalMap({
                       {hospital.distanceKm} {labels.kmAway}
                     </span>
                   </div>
+                  {hospital.qualityIndex !== undefined && (
+                    <div className="text-[11px] font-semibold text-emerald-700">
+                      Quality Index: {hospital.qualityIndex}/100 (Modeled)
+                    </div>
+                  )}
                   {hospital.estimatedCost !== undefined && (
                     <div className="rounded-lg bg-teal-50 px-2 py-1 font-semibold text-[#0F766E]">
                       {labels.estCost}: {formatInr(hospital.estimatedCost)}
@@ -262,5 +341,31 @@ export default function HospitalMap({
         )}
       </div>
     </div>
+  );
+}
+
+function ClusterMarker({
+  cluster,
+  emergencyMode,
+  onPickFirst,
+}: {
+  cluster: { lat: number; lng: number; count: number; items: MapHospitalItem[] };
+  emergencyMode: boolean;
+  onPickFirst: () => void;
+}) {
+  const map = useMap();
+  return (
+    <Marker
+      position={[cluster.lat, cluster.lng]}
+      icon={createClusterIcon(cluster.count, emergencyMode)}
+      eventHandlers={{
+        click: () => {
+          map.flyTo([cluster.lat, cluster.lng], Math.min(15, map.getZoom() + 2), {
+            duration: 0.45,
+          });
+          onPickFirst();
+        },
+      }}
+    />
   );
 }
