@@ -1,8 +1,8 @@
 {
   "cityFactors": {
     "Bhopal": 1.0,
-    "Indore": 1.08,
-    "Jabalpur": 0.92
+    "Indore": 1.15,
+    "Jabalpur": 0.85
   },
   "tierFactors": {
     "Tier 2": 1.0,

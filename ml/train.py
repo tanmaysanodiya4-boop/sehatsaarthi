@@ -1,8 +1,9 @@
 """
 Train a scikit-learn GradientBoostingRegressor on log(total_cost) using
-one-hot encoded categoricals + numeric stay_days, evaluate MAE & R2 on a
-holdout split, and export the full tree ensemble to /public/model/cost_model.json
-for pure TypeScript inference in the Next.js app.
+one-hot encoded categoricals + numeric stay_days, evaluate MAE / RMSE / R2
+against the simple multiplicative formula on the exact same held-out test set,
+calibrate 80% (P10-P90) prediction intervals via split-residual quantiles,
+and export both /public/model/cost_model.json and /public/model/metrics.json.
 """
 
 from __future__ import annotations
@@ -12,12 +13,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import GradientBoostingRegressor
-from sklearn.metrics import mean_absolute_error, r2_score
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import train_test_split
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = ROOT_DIR / "data"
 DATA_CSV = Path(__file__).resolve().parent / "data.csv"
 EXPORT_PATH = ROOT_DIR / "public" / "model" / "cost_model.json"
+METRICS_PATH = ROOT_DIR / "public" / "model" / "metrics.json"
 
 CATEGORICAL_COLS = [
     "treatment_id",
@@ -28,6 +31,15 @@ CATEGORICAL_COLS = [
     "patient_age_band",
 ]
 NUMERIC_COLS = ["stay_days"]
+
+SIMULATION_ASSUMPTIONS = [
+    "Stay days are drawn from a treatment- and age-dependent distribution (older age bands shift longer).",
+    "Inpatient procedures carry age- and acuity-dependent complication probabilities (+1 to +4 days and heavy-tailed lognormal extra cost).",
+    "High-acuity procedures include treatment-specific private-hospital premiums; government hospitals remain near fixed subsidized rates.",
+    "City-tier x hospital-type interaction reflects slightly lower private/trust pricing in Tier 3 vs Tier 2.",
+    "Room category cost grows with stay_days rather than acting solely as a flat multiplier.",
+    "Meaningful city multipliers (Indore 1.15, Bhopal 1.00, Jabalpur 0.85) + ~9% case-to-case variability.",
+]
 
 
 def build_feature_matrix(
@@ -120,12 +132,31 @@ def main() -> None:
     y_inr = df["total_cost"].to_numpy(dtype=np.float64)
     y_log = np.log(y_inr)
 
-    X_train, X_test, y_log_train, y_log_test, y_inr_train, y_inr_test = (
+    indices = np.arange(len(df))
+    X_train, X_test, y_log_train, y_log_test, y_inr_train, y_inr_test, _, idx_test = (
         train_test_split(
-            X, y_log, y_inr, test_size=0.2, random_state=42
+            X, y_log, y_inr, indices, test_size=0.2, random_state=42
         )
     )
 
+    # Split-residual calibration inside training set for leak-free 80% [P10, P90] bounds
+    X_fit, X_cal, y_fit, y_cal = train_test_split(
+        X_train, y_log_train, test_size=0.2, random_state=42
+    )
+    cal_model = GradientBoostingRegressor(
+        n_estimators=120,
+        max_depth=3,
+        learning_rate=0.1,
+        subsample=0.9,
+        random_state=42,
+    )
+    cal_model.fit(X_fit, y_fit)
+    cal_residuals = y_cal - cal_model.predict(X_cal)
+    cal_std = float(np.std(cal_residuals, ddof=1))
+    q10 = float(np.quantile(cal_residuals, 0.10))
+    q90 = float(np.quantile(cal_residuals, 0.90))
+
+    # Final model trained on full 2,400-row training set
     model = GradientBoostingRegressor(
         n_estimators=120,
         max_depth=3,
@@ -135,22 +166,91 @@ def main() -> None:
     )
     model.fit(X_train, y_log_train)
 
-    # Evaluate in both log space and actual INR space
     log_pred_test = model.predict(X_test)
     inr_pred_test = np.exp(log_pred_test)
 
     mae_inr = float(mean_absolute_error(y_inr_test, inr_pred_test))
+    rmse_inr = float(np.sqrt(mean_squared_error(y_inr_test, inr_pred_test)))
     r2_inr = float(r2_score(y_inr_test, inr_pred_test))
     r2_log = float(r2_score(y_log_test, log_pred_test))
 
-    # Holdout residual standard deviation in log space for confidence bands
-    log_residuals = y_log_test - log_pred_test
-    holdout_residual_std = float(np.std(log_residuals, ddof=1))
+    log_residuals_test = y_log_test - log_pred_test
+    holdout_residual_std = float(np.std(log_residuals_test, ddof=1))
 
-    # Initial prediction before boosting iterations (mean of log(y_train))
+    # 80% interval evaluation on untouched test set:
+    # (a) Raw symmetric Gaussian +/- 1.2816 * cal_std
+    z80 = 1.2816
+    raw_low = np.exp(log_pred_test - z80 * cal_std)
+    raw_high = np.exp(log_pred_test + z80 * cal_std)
+    raw_coverage_80 = float(
+        np.mean((y_inr_test >= raw_low) & (y_inr_test <= raw_high))
+    )
+
+    # (b) Asymmetric residual-quantile calibrated [P10, P90]
+    cal_low = np.exp(log_pred_test + q10)
+    cal_high = np.exp(log_pred_test + q90)
+    cal_coverage_80 = float(
+        np.mean((y_inr_test >= cal_low) & (y_inr_test <= cal_high))
+    )
+    avg_interval_width_inr = float(np.mean(cal_high - cal_low))
+
+    # Keep calibrated quantiles (if Gaussian was off by > 2%, quantile calibration corrects asymmetry)
+    use_calibrated = abs(raw_coverage_80 - 0.80) > 0.02
+
+    # Baseline formula (basePrice x cityFactor x hospitalTypeFactor x roomFactor) on same test rows
+    with open(DATA_DIR / "treatments.json", "r", encoding="utf-8") as f:
+        base_prices = {t["id"]: float(t["basePrice"]) for t in json.load(f)}
+    with open(DATA_DIR / "factors.json", "r", encoding="utf-8") as f:
+        factors_json = json.load(f)
+
+    df_test = df.iloc[idx_test].copy()
+    baseline_preds = np.array(
+        [
+            base_prices[r.treatment_id]
+            * float(factors_json["cityFactors"][r.city])
+            * float(factors_json["hospitalTypeFactors"][r.hospital_type])
+            * float(factors_json["roomFactors"][r.room_type])
+            for r in df_test.itertuples(index=False)
+        ],
+        dtype=np.float64,
+    )
+    baseline_mae_inr = float(mean_absolute_error(y_inr_test, baseline_preds))
+    baseline_rmse_inr = float(
+        np.sqrt(mean_squared_error(y_inr_test, baseline_preds))
+    )
+    baseline_r2_inr = float(r2_score(y_inr_test, baseline_preds))
+    mae_improvement_pct = (
+        ((baseline_mae_inr - mae_inr) / baseline_mae_inr) * 100.0
+        if baseline_mae_inr > 0
+        else 0.0
+    )
+
+    # Honest segment-by-segment comparison
+    stay_arr = df_test["stay_days"].to_numpy()
+    segments_def = [
+        ("Outpatient / Scans (0 days)", stay_arr == 0),
+        ("Routine Inpatient (1-3 days)", (stay_arr >= 1) & (stay_arr <= 3)),
+        ("Extended / Complex Stay (4+ days)", stay_arr >= 4),
+    ]
+    segment_comparison = []
+    for seg_name, mask in segments_def:
+        if int(np.sum(mask)) == 0:
+            continue
+        seg_base_mae = float(mean_absolute_error(y_inr_test[mask], baseline_preds[mask]))
+        seg_ml_mae = float(mean_absolute_error(y_inr_test[mask], inr_pred_test[mask]))
+        winner = "ML" if seg_ml_mae < seg_base_mae else "Formula"
+        segment_comparison.append(
+            {
+                "segment": seg_name,
+                "count": int(np.sum(mask)),
+                "baselineMaeInr": round(seg_base_mae, 2),
+                "mlMaeInr": round(seg_ml_mae, 2),
+                "winner": winner,
+            }
+        )
+
     init_prediction = float(model.init_.predict(X_train[:1])[0])
 
-    # Aggregate raw one-hot importances back to human-readable feature groups
     raw_importances = model.feature_importances_
     grouped_importances: dict[str, float] = {
         col: 0.0 for col in CATEGORICAL_COLS + NUMERIC_COLS
@@ -159,7 +259,6 @@ def main() -> None:
         group = fname.split("=")[0]
         grouped_importances[group] = grouped_importances.get(group, 0.0) + float(imp)
 
-    # Compute empirical combination frequencies for data-driven confidence scoring
     combo_counts = (
         df.groupby(["treatment_id", "city", "hospital_type", "room_type"])
         .size()
@@ -167,7 +266,6 @@ def main() -> None:
     )
     combo_freq = {f"{k[0]}|{k[1]}|{k[2]}|{k[3]}": int(v) for k, v in combo_counts.items()}
 
-    # Compute sample row predictions for verification parity checks
     sample_rows = df.head(20).to_dict(orient="records")
     sample_X, _, _ = build_feature_matrix(df.head(20), encoding_map)
     sample_log_preds = model.predict(sample_X)
@@ -190,13 +288,21 @@ def main() -> None:
 
     artifact = {
         "modelType": "GradientBoostingRegressor_log_target",
-        "version": "1.0.0",
+        "version": "1.1.0",
         "learningRate": float(model.learning_rate),
         "initPrediction": round(init_prediction, 8),
         "featureNames": feature_names,
         "encodingMap": encoding_map,
         "trees": export_trees(model),
         "holdoutResidualStd": round(holdout_residual_std, 6),
+        "intervalCalibration": {
+            "q10": round(q10, 6),
+            "q90": round(q90, 6),
+            "rawGaussianCoverage80": round(raw_coverage_80, 4),
+            "calibratedCoverage80": round(cal_coverage_80, 4),
+            "avgIntervalWidthInr": round(avg_interval_width_inr, 2),
+            "method": "split_residual_quantiles" if use_calibrated else "gaussian",
+        },
         "featureImportances": {
             k: round(v, 6)
             for k, v in sorted(
@@ -215,6 +321,7 @@ def main() -> None:
             "trainRows": int(len(X_train)),
             "testRows": int(len(X_test)),
             "maeInr": round(mae_inr, 2),
+            "rmseInr": round(rmse_inr, 2),
             "r2Inr": round(r2_inr, 4),
             "r2Log": round(r2_log, 4),
         },
@@ -226,14 +333,79 @@ def main() -> None:
     with open(EXPORT_PATH, "w", encoding="utf-8") as f:
         json.dump(artifact, f, separators=(",", ":"))
 
+    top8_features = [
+        {"feature": fname, "importance": round(float(imp), 6)}
+        for fname, imp in sorted(
+            zip(feature_names, raw_importances),
+            key=lambda x: x[1],
+            reverse=True,
+        )[:8]
+    ]
+
+    metrics_payload = {
+        "modelType": "GradientBoostingRegressor",
+        "targetTransform": "log(total_cost)",
+        "hyperparameters": {
+            "n_estimators": int(model.n_estimators),
+            "max_depth": int(model.max_depth),
+            "learning_rate": float(model.learning_rate),
+            "subsample": float(model.subsample),
+            "random_state": int(model.random_state),
+        },
+        "totalRows": int(len(df)),
+        "trainRows": int(len(X_train)),
+        "testRows": int(len(X_test)),
+        "maeInr": round(mae_inr, 2),
+        "rmseInr": round(rmse_inr, 2),
+        "r2Inr": round(r2_inr, 4),
+        "r2Log": round(r2_log, 4),
+        "holdoutResidualStd": round(holdout_residual_std, 6),
+        "intervalCalibration": artifact["intervalCalibration"],
+        "baselineComparison": {
+            "formula": "basePrice x cityFactor x hospitalTypeFactor x roomFactor",
+            "baselineMaeInr": round(baseline_mae_inr, 2),
+            "baselineRmseInr": round(baseline_rmse_inr, 2),
+            "baselineR2Inr": round(baseline_r2_inr, 4),
+            "mlMaeInr": round(mae_inr, 2),
+            "maeImprovementPct": round(mae_improvement_pct, 2),
+        },
+        "segmentComparison": segment_comparison,
+        "topFeatureImportances": top8_features,
+        "groupedFeatureImportances": artifact["featureImportances"],
+        "simulationAssumptions": SIMULATION_ASSUMPTIONS,
+        "syntheticNote": "Trained on a synthetic dataset; indicative only.",
+    }
+
+    with open(METRICS_PATH, "w", encoding="utf-8") as f:
+        json.dump(metrics_payload, f, indent=2)
+
     size_kb = EXPORT_PATH.stat().st_size / 1024
-    print(f"Trained GBR ({len(artifact['trees'])} trees, max_depth=3)")
-    print(f"MAE (INR): Rs {mae_inr:,.2f}")
-    print(f"R2  (INR): {r2_inr:.4f}")
-    print(f"R2  (Log): {r2_log:.4f}")
-    print(f"Holdout Residual Std (log): {holdout_residual_std:.6f}")
+    print(f"Trained GBR ({len(artifact['trees'])} trees, max_depth=3, lr=0.1, subsample=0.9)")
+    print(f"Split: train={len(X_train)} rows, test={len(X_test)} rows (total={len(df)})")
+    print(f"ML MAE  (INR): Rs {mae_inr:,.2f}")
+    print(f"ML RMSE (INR): Rs {rmse_inr:,.2f}")
+    print(f"ML R2   (INR): {r2_inr:.4f}")
+    print(f"ML R2   (Log): {r2_log:.4f}")
+    print(
+        f"Baseline Formula MAE (INR): Rs {baseline_mae_inr:,.2f} | "
+        f"RMSE: Rs {baseline_rmse_inr:,.2f} | R2: {baseline_r2_inr:.4f} | "
+        f"ML MAE improvement: {mae_improvement_pct:+.2f}%"
+    )
+    print(
+        f"80% Interval Coverage: Raw Gaussian={raw_coverage_80*100:.1f}% | "
+        f"Calibrated Quantile [q10={q10:.4f}, q90={q90:.4f}]={cal_coverage_80*100:.1f}% | "
+        f"Avg Width=Rs {avg_interval_width_inr:,.2f}"
+    )
+    print("Segment Comparison:")
+    for seg in segment_comparison:
+        print(
+            f"  - {seg['segment']} (n={seg['count']}): Formula MAE=Rs {seg['baselineMaeInr']:,.2f} vs "
+            f"ML MAE=Rs {seg['mlMaeInr']:,.2f} [{seg['winner']}]"
+        )
+    print("Top 8 Encoded Feature Importances:", top8_features)
     print("Grouped Feature Importances:", artifact["featureImportances"])
-    print(f"Exported model -> {EXPORT_PATH} ({size_kb:.1f} KB)")
+    print(f"Exported model   -> {EXPORT_PATH} ({size_kb:.1f} KB)")
+    print(f"Exported metrics -> {METRICS_PATH}")
 
 
 if __name__ == "__main__":

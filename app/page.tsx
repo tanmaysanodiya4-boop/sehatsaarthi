@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { UpcomingRemindersBanner } from "@/components/UpcomingRemindersBanner";
+import { AsliKharchaCompactCard } from "@/components/AsliKharchaCompactCard";
 
 export default function HomePage() {
   const { t } = useLang();
@@ -143,6 +144,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Featured Signature Module: Asli Kharcha */}
+      <AsliKharchaCompactCard />
 
       {/* 5 Feature Module Cards */}
       <section className="space-y-5">

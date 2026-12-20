@@ -7,19 +7,31 @@ import {
   Activity,
   Building2,
   ClipboardList,
+  FileHeart,
   GitCompare,
   HeartPulse,
   Home,
   IndianRupee,
   Languages,
   PhoneCall,
+  ReceiptText,
+  Sparkles,
   Stethoscope,
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 
 interface NavItem {
   href: string;
-  key: "home" | "assistant" | "cost" | "hospitals" | "compare" | "plan";
+  key:
+    | "home"
+    | "assistant"
+    | "cost"
+    | "asliKharcha"
+    | "billCheck"
+    | "report"
+    | "hospitals"
+    | "compare"
+    | "plan";
   icon: React.ComponentType<{ className?: string }>;
 }
 
@@ -27,6 +39,9 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/", key: "home", icon: Home },
   { href: "/assistant", key: "assistant", icon: Stethoscope },
   { href: "/cost", key: "cost", icon: IndianRupee },
+  { href: "/asli-kharcha", key: "asliKharcha", icon: Sparkles },
+  { href: "/bill-check", key: "billCheck", icon: ReceiptText },
+  { href: "/report", key: "report", icon: FileHeart },
   { href: "/hospitals", key: "hospitals", icon: Building2 },
   { href: "/compare", key: "compare", icon: GitCompare },
   { href: "/plan", key: "plan", icon: ClipboardList },
@@ -123,9 +138,16 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Footer (hidden behind bottom bar padding cleanly on mobile) */}
       <footer className="border-t border-slate-200 bg-white pb-20 md:pb-0">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-2 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:px-6">
-          <div className="flex items-center gap-2 font-medium text-slate-600">
+          <div className="flex items-center gap-3 font-medium text-slate-600">
             <Activity className="h-4 w-4 text-[#0F766E]" />
             <span>{t.brandName}</span>
+            <span className="text-slate-300">·</span>
+            <Link
+              href="/trust"
+              className="text-xs font-semibold text-[#0F766E] hover:underline"
+            >
+              {t.trustPage.trustLinkLabel}
+            </Link>
           </div>
           <p>{t.footerNote}</p>
         </div>
@@ -136,7 +158,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Mobile Navigation"
         className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 backdrop-blur-md md:hidden"
       >
-        <div className="grid grid-cols-6 gap-0.5 px-1 py-1.5">
+        <div className="flex items-center gap-1 overflow-x-auto px-2 py-1.5">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive =
@@ -148,13 +170,13 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[11px] font-medium transition-colors ${
+                className={`flex min-h-[52px] min-w-[66px] shrink-0 flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-1 text-[10px] font-medium transition-colors ${
                   isActive
                     ? "bg-teal-50 text-[#0F766E] font-semibold"
                     : "text-slate-500 hover:text-slate-800"
                 }`}
               >
-                <Icon className="h-5 w-5" />
+                <Icon className="h-4 w-4" />
                 <span className="truncate max-w-full">{t.nav[item.key]}</span>
               </Link>
             );

@@ -1,0 +1,110 @@
+{
+  "modelType": "GradientBoostingRegressor",
+  "targetTransform": "log(total_cost)",
+  "hyperparameters": {
+    "n_estimators": 120,
+    "max_depth": 3,
+    "learning_rate": 0.1,
+    "subsample": 0.9,
+    "random_state": 42
+  },
+  "totalRows": 3000,
+  "trainRows": 2400,
+  "testRows": 600,
+  "maeInr": 4971.65,
+  "rmseInr": 10313.53,
+  "r2Inr": 0.97,
+  "r2Log": 0.9928,
+  "holdoutResidualStd": 0.134065,
+  "intervalCalibration": {
+    "q10": -0.183642,
+    "q90": 0.167921,
+    "rawGaussianCoverage80": 0.81,
+    "calibratedCoverage80": 0.81,
+    "avgIntervalWidthInr": 15045.78,
+    "method": "gaussian"
+  },
+  "baselineComparison": {
+    "formula": "basePrice x cityFactor x hospitalTypeFactor x roomFactor",
+    "baselineMaeInr": 6210.32,
+    "baselineRmseInr": 12616.87,
+    "baselineR2Inr": 0.9552,
+    "mlMaeInr": 4971.65,
+    "maeImprovementPct": 19.95
+  },
+  "segmentComparison": [
+    {
+      "segment": "Outpatient / Scans (0 days)",
+      "count": 213,
+      "baselineMaeInr": 895.57,
+      "mlMaeInr": 557.37,
+      "winner": "ML"
+    },
+    {
+      "segment": "Routine Inpatient (1-3 days)",
+      "count": 119,
+      "baselineMaeInr": 4998.61,
+      "mlMaeInr": 4046.53,
+      "winner": "ML"
+    },
+    {
+      "segment": "Extended / Complex Stay (4+ days)",
+      "count": 268,
+      "baselineMaeInr": 10972.4,
+      "mlMaeInr": 8890.79,
+      "winner": "ML"
+    }
+  ],
+  "topFeatureImportances": [
+    {
+      "feature": "stay_days",
+      "importance": 0.670722
+    },
+    {
+      "feature": "treatment_id=trt-01",
+      "importance": 0.093305
+    },
+    {
+      "feature": "hospital_type=private",
+      "importance": 0.044922
+    },
+    {
+      "feature": "hospital_type=government",
+      "importance": 0.042775
+    },
+    {
+      "feature": "treatment_id=trt-08",
+      "importance": 0.033732
+    },
+    {
+      "feature": "treatment_id=trt-09",
+      "importance": 0.029348
+    },
+    {
+      "feature": "treatment_id=trt-07",
+      "importance": 0.026117
+    },
+    {
+      "feature": "treatment_id=trt-15",
+      "importance": 0.016192
+    }
+  ],
+  "groupedFeatureImportances": {
+    "stay_days": 0.670722,
+    "treatment_id": 0.230205,
+    "hospital_type": 0.087699,
+    "city": 0.006991,
+    "room_type": 0.003023,
+    "patient_age_band": 0.000874,
+    "city_tier": 0.000486
+  },
+  "simulationAssumptions": [
+    "Stay days are drawn from a treatment- and age-dependent distribution (older age bands shift longer).",
+    "Inpatient procedures carry age- and acuity-dependent complication probabilities (+1 to +4 days and heavy-tailed lognormal extra cost).",
+    "High-acuity procedures include treatment-specific private-hospital premiums; government hospitals remain near fixed subsidized rates.",
+    "City-tier x hospital-type interaction reflects slightly lower private/trust pricing in Tier 3 vs Tier 2.",
+    "Room category cost grows with stay_days rather than acting solely as a flat multiplier.",
+    "Meaningful city multipliers (Indore 1.15, Bhopal 1.00, Jabalpur 0.85) + ~9% case-to-case variability."
+  ],
+  "syntheticNote": "Trained on a synthetic dataset; indicative only."
+}

@@ -1,0 +1,22 @@
+[
+  { "id": "twn-bhp-city", "name": "Bhopal City", "district": "Bhopal", "kind": "city", "lat": 23.2599, "lng": 77.4126 },
+  { "id": "twn-sehore", "name": "Sehore", "district": "Bhopal", "kind": "town", "lat": 23.2030, "lng": 77.0844 },
+  { "id": "twn-raisen", "name": "Raisen", "district": "Bhopal", "kind": "town", "lat": 23.3315, "lng": 77.7826 },
+  { "id": "twn-vidisha", "name": "Vidisha", "district": "Bhopal", "kind": "town", "lat": 23.5251, "lng": 77.8081 },
+  { "id": "twn-obaidullaganj", "name": "Obaidullaganj", "district": "Bhopal", "kind": "village", "lat": 22.9906, "lng": 77.5621 },
+  { "id": "twn-berasia", "name": "Berasia", "district": "Bhopal", "kind": "village", "lat": 23.6331, "lng": 77.4342 },
+
+  { "id": "twn-ind-city", "name": "Indore City", "district": "Indore", "kind": "city", "lat": 22.7196, "lng": 75.8577 },
+  { "id": "twn-dewas", "name": "Dewas", "district": "Indore", "kind": "town", "lat": 22.9676, "lng": 76.0534 },
+  { "id": "twn-ujjain", "name": "Ujjain", "district": "Indore", "kind": "town", "lat": 23.1765, "lng": 75.7885 },
+  { "id": "twn-mhow", "name": "Mhow (Dr. Ambedkar Nagar)", "district": "Indore", "kind": "town", "lat": 22.5525, "lng": 75.7565 },
+  { "id": "twn-pithampur", "name": "Pithampur", "district": "Indore", "kind": "town", "lat": 22.6130, "lng": 75.6766 },
+  { "id": "twn-sanwer", "name": "Sanwer", "district": "Indore", "kind": "village", "lat": 22.9718, "lng": 75.8266 },
+
+  { "id": "twn-jbp-city", "name": "Jabalpur City", "district": "Jabalpur", "kind": "city", "lat": 23.1686, "lng": 79.9339 },
+  { "id": "twn-katni", "name": "Katni", "district": "Jabalpur", "kind": "town", "lat": 23.8343, "lng": 80.3894 },
+  { "id": "twn-mandla", "name": "Mandla", "district": "Jabalpur", "kind": "town", "lat": 22.5986, "lng": 80.3714 },
+  { "id": "twn-narsinghpur", "name": "Narsinghpur", "district": "Jabalpur", "kind": "town", "lat": 22.9489, "lng": 79.1930 },
+  { "id": "twn-sihora", "name": "Sihora", "district": "Jabalpur", "kind": "village", "lat": 23.4872, "lng": 80.1112 },
+  { "id": "twn-patan", "name": "Patan", "district": "Jabalpur", "kind": "village", "lat": 23.2877, "lng": 79.6873 }
+]

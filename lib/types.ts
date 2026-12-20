@@ -22,6 +22,17 @@ export interface Hospital {
   hasEmergency: boolean;
   phone: string;
   costFactor: number;
+  /** SYNTHETIC: representative PM-JAY empanelment flag for demo simulation. */
+  pmjayEmpanelled?: boolean;
+}
+
+export interface HomeTown {
+  id: string;
+  name: string;
+  district: City;
+  kind: "city" | "town" | "village";
+  lat: number;
+  lng: number;
 }
 
 export interface TreatmentBreakdown {
@@ -39,6 +50,10 @@ export interface Treatment {
   basePrice: number;
   breakdown: TreatmentBreakdown;
   typicalStayDays: number;
+  /** SYNTHETIC: whether procedure is covered under inpatient scheme packages. */
+  pmjayCovered?: boolean;
+  /** SYNTHETIC: share (0-1) of total bill eligible for inpatient package coverage. */
+  coveredShare?: number;
 }
 
 export interface CostFactors {

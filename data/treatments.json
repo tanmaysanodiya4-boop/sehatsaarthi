@@ -4,159 +4,319 @@
     "name": "Specialist OPD Consultation",
     "specialty": "General Medicine",
     "basePrice": 600,
-    "breakdown": { "consultation": 65, "diagnostics": 15, "procedure": 0, "medicines": 15, "followUp": 5 },
-    "typicalStayDays": 0
+    "breakdown": {
+      "consultation": 65,
+      "diagnostics": 15,
+      "procedure": 0,
+      "medicines": 15,
+      "followUp": 5
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0
   },
   {
     "id": "trt-02",
     "name": "MRI Brain / Spine Scan",
     "specialty": "Radiology & Diagnostics",
     "basePrice": 6500,
-    "breakdown": { "consultation": 10, "diagnostics": 78, "procedure": 0, "medicines": 7, "followUp": 5 },
-    "typicalStayDays": 0
+    "breakdown": {
+      "consultation": 10,
+      "diagnostics": 78,
+      "procedure": 0,
+      "medicines": 7,
+      "followUp": 5
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0
   },
   {
     "id": "trt-03",
     "name": "CT Scan (Chest / Abdomen)",
     "specialty": "Radiology & Diagnostics",
     "basePrice": 3800,
-    "breakdown": { "consultation": 12, "diagnostics": 76, "procedure": 0, "medicines": 7, "followUp": 5 },
-    "typicalStayDays": 0
+    "breakdown": {
+      "consultation": 12,
+      "diagnostics": 76,
+      "procedure": 0,
+      "medicines": 7,
+      "followUp": 5
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0
   },
   {
     "id": "trt-04",
     "name": "Laparoscopic Appendectomy",
     "specialty": "General Surgery",
     "basePrice": 36000,
-    "breakdown": { "consultation": 8, "diagnostics": 14, "procedure": 58, "medicines": 14, "followUp": 6 },
-    "typicalStayDays": 3
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 14,
+      "procedure": 58,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 3,
+    "pmjayCovered": true,
+    "coveredShare": 0.75
   },
   {
     "id": "trt-05",
     "name": "Normal Delivery (Maternity)",
     "specialty": "Gynecology & Obstetrics",
     "basePrice": 22000,
-    "breakdown": { "consultation": 12, "diagnostics": 15, "procedure": 50, "medicines": 15, "followUp": 8 },
-    "typicalStayDays": 2
+    "breakdown": {
+      "consultation": 12,
+      "diagnostics": 15,
+      "procedure": 50,
+      "medicines": 15,
+      "followUp": 8
+    },
+    "typicalStayDays": 2,
+    "pmjayCovered": true,
+    "coveredShare": 0.68
   },
   {
     "id": "trt-06",
     "name": "Caesarean Section (C-Section)",
     "specialty": "Gynecology & Obstetrics",
     "basePrice": 42000,
-    "breakdown": { "consultation": 10, "diagnostics": 14, "procedure": 54, "medicines": 16, "followUp": 6 },
-    "typicalStayDays": 4
+    "breakdown": {
+      "consultation": 10,
+      "diagnostics": 14,
+      "procedure": 54,
+      "medicines": 16,
+      "followUp": 6
+    },
+    "typicalStayDays": 4,
+    "pmjayCovered": true,
+    "coveredShare": 0.72
   },
   {
     "id": "trt-07",
     "name": "Total Knee Replacement (Unilateral)",
     "specialty": "Orthopedics",
     "basePrice": 135000,
-    "breakdown": { "consultation": 6, "diagnostics": 10, "procedure": 64, "medicines": 12, "followUp": 8 },
-    "typicalStayDays": 6
+    "breakdown": {
+      "consultation": 6,
+      "diagnostics": 10,
+      "procedure": 64,
+      "medicines": 12,
+      "followUp": 8
+    },
+    "typicalStayDays": 6,
+    "pmjayCovered": true,
+    "coveredShare": 0.77
   },
   {
     "id": "trt-08",
     "name": "Cataract Surgery (Phaco + IOL)",
     "specialty": "Ophthalmology",
     "basePrice": 18000,
-    "breakdown": { "consultation": 10, "diagnostics": 12, "procedure": 62, "medicines": 10, "followUp": 6 },
-    "typicalStayDays": 0
+    "breakdown": {
+      "consultation": 10,
+      "diagnostics": 12,
+      "procedure": 62,
+      "medicines": 10,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": true,
+    "coveredShare": 0.76
   },
   {
     "id": "trt-09",
     "name": "Coronary Angioplasty (PTCA + Stent)",
     "specialty": "Cardiology",
     "basePrice": 145000,
-    "breakdown": { "consultation": 6, "diagnostics": 14, "procedure": 62, "medicines": 12, "followUp": 6 },
-    "typicalStayDays": 4
+    "breakdown": {
+      "consultation": 6,
+      "diagnostics": 14,
+      "procedure": 62,
+      "medicines": 12,
+      "followUp": 6
+    },
+    "typicalStayDays": 4,
+    "pmjayCovered": true,
+    "coveredShare": 0.78
   },
   {
     "id": "trt-10",
     "name": "Hemodialysis (Per Session)",
     "specialty": "Nephrology",
     "basePrice": 2200,
-    "breakdown": { "consultation": 12, "diagnostics": 14, "procedure": 56, "medicines": 14, "followUp": 4 },
-    "typicalStayDays": 0
+    "breakdown": {
+      "consultation": 12,
+      "diagnostics": 14,
+      "procedure": 56,
+      "medicines": 14,
+      "followUp": 4
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": true,
+    "coveredShare": 0.73
   },
   {
     "id": "trt-11",
     "name": "Fracture Fixation (ORIF Plating)",
     "specialty": "Orthopedics",
     "basePrice": 52000,
-    "breakdown": { "consultation": 8, "diagnostics": 14, "procedure": 58, "medicines": 13, "followUp": 7 },
-    "typicalStayDays": 4
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 14,
+      "procedure": 58,
+      "medicines": 13,
+      "followUp": 7
+    },
+    "typicalStayDays": 4,
+    "pmjayCovered": true,
+    "coveredShare": 0.74
   },
   {
     "id": "trt-12",
     "name": "Laparoscopic Gallbladder Removal",
     "specialty": "General Surgery",
     "basePrice": 44000,
-    "breakdown": { "consultation": 8, "diagnostics": 14, "procedure": 58, "medicines": 14, "followUp": 6 },
-    "typicalStayDays": 3
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 14,
+      "procedure": 58,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 3,
+    "pmjayCovered": true,
+    "coveredShare": 0.75
   },
   {
     "id": "trt-13",
     "name": "Inguinal Hernia Repair",
     "specialty": "General Surgery",
     "basePrice": 34000,
-    "breakdown": { "consultation": 8, "diagnostics": 12, "procedure": 60, "medicines": 14, "followUp": 6 },
-    "typicalStayDays": 2
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 12,
+      "procedure": 60,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 2,
+    "pmjayCovered": true,
+    "coveredShare": 0.75
   },
   {
     "id": "trt-14",
     "name": "Kidney Stone Removal (URSL / Laser)",
     "specialty": "Urology",
     "basePrice": 39000,
-    "breakdown": { "consultation": 8, "diagnostics": 16, "procedure": 58, "medicines": 12, "followUp": 6 },
-    "typicalStayDays": 2
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 16,
+      "procedure": 58,
+      "medicines": 12,
+      "followUp": 6
+    },
+    "typicalStayDays": 2,
+    "pmjayCovered": true,
+    "coveredShare": 0.76
   },
   {
     "id": "trt-15",
     "name": "Dengue / Severe Fever Ward Care",
     "specialty": "General Medicine",
     "basePrice": 16000,
-    "breakdown": { "consultation": 14, "diagnostics": 28, "procedure": 22, "medicines": 30, "followUp": 6 },
-    "typicalStayDays": 4
+    "breakdown": {
+      "consultation": 14,
+      "diagnostics": 28,
+      "procedure": 22,
+      "medicines": 30,
+      "followUp": 6
+    },
+    "typicalStayDays": 4,
+    "pmjayCovered": true,
+    "coveredShare": 0.65
   },
   {
     "id": "trt-16",
     "name": "Tonsillectomy (ENT Surgery)",
     "specialty": "ENT",
     "basePrice": 24000,
-    "breakdown": { "consultation": 10, "diagnostics": 14, "procedure": 56, "medicines": 14, "followUp": 6 },
-    "typicalStayDays": 2
+    "breakdown": {
+      "consultation": 10,
+      "diagnostics": 14,
+      "procedure": 56,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 2,
+    "pmjayCovered": true,
+    "coveredShare": 0.73
   },
   {
     "id": "trt-17",
     "name": "Root Canal Treatment & Crown",
     "specialty": "Dental",
     "basePrice": 5500,
-    "breakdown": { "consultation": 12, "diagnostics": 14, "procedure": 58, "medicines": 10, "followUp": 6 },
-    "typicalStayDays": 0
+    "breakdown": {
+      "consultation": 12,
+      "diagnostics": 14,
+      "procedure": 58,
+      "medicines": 10,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0
   },
   {
     "id": "trt-18",
     "name": "Neonatal ICU (NICU) 3-Day Care",
     "specialty": "Pediatrics",
     "basePrice": 32000,
-    "breakdown": { "consultation": 12, "diagnostics": 20, "procedure": 42, "medicines": 20, "followUp": 6 },
-    "typicalStayDays": 3
+    "breakdown": {
+      "consultation": 12,
+      "diagnostics": 20,
+      "procedure": 42,
+      "medicines": 20,
+      "followUp": 6
+    },
+    "typicalStayDays": 3,
+    "pmjayCovered": true,
+    "coveredShare": 0.66
   },
   {
     "id": "trt-19",
     "name": "Acute Stroke Emergency Stabilization",
     "specialty": "Neurology",
     "basePrice": 68000,
-    "breakdown": { "consultation": 10, "diagnostics": 24, "procedure": 36, "medicines": 24, "followUp": 6 },
-    "typicalStayDays": 5
+    "breakdown": {
+      "consultation": 10,
+      "diagnostics": 24,
+      "procedure": 36,
+      "medicines": 24,
+      "followUp": 6
+    },
+    "typicalStayDays": 5,
+    "pmjayCovered": true,
+    "coveredShare": 0.65
   },
   {
     "id": "trt-20",
     "name": "Cardiac & Pulmonary Diagnostic Workup",
     "specialty": "Cardiology",
     "basePrice": 4500,
-    "breakdown": { "consultation": 22, "diagnostics": 62, "procedure": 0, "medicines": 10, "followUp": 6 },
-    "typicalStayDays": 0
+    "breakdown": {
+      "consultation": 22,
+      "diagnostics": 62,
+      "procedure": 0,
+      "medicines": 10,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0
   }
 ]

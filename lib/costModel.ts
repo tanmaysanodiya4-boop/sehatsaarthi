@@ -54,6 +54,14 @@ export interface CostModelArtifact {
   };
   trees: ExportedTree[];
   holdoutResidualStd: number;
+  intervalCalibration?: {
+    q10: number;
+    q90: number;
+    rawGaussianCoverage80: number;
+    calibratedCoverage80: number;
+    avgIntervalWidthInr: number;
+    method: string;
+  };
   featureImportances: Record<string, number>;
   metrics: {
     trainRows: number;
@@ -142,6 +150,7 @@ export function predictCost(input: ModelInput) {
     predictedInr,
     predictedLog,
     holdoutResidualStd: model.holdoutResidualStd,
+    intervalCalibration: model.intervalCalibration,
     featureImportances: model.featureImportances,
     comboSupport,
     metrics: model.metrics,

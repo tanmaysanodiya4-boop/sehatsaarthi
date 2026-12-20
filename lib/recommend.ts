@@ -28,6 +28,12 @@ export interface CompareCandidate {
     medicines: number;
     followUp: number;
   };
+  realOutOfPocket?: number;
+  realOutOfPocketLow?: number;
+  realOutOfPocketHigh?: number;
+  schemeCoverage?: number;
+  travelCost?: number;
+  pmjayEmpanelled?: boolean;
 }
 
 export interface NormalizedCriteria {
@@ -173,25 +179,58 @@ function formatInrPlain(amount: number): string {
   return `₹${Math.round(amount).toLocaleString("en-IN")}`;
 }
 
+function getEffectiveCost(c: CompareCandidate, useRealCost: boolean): number {
+  return useRealCost && c.realOutOfPocket !== undefined
+    ? c.realOutOfPocket
+    : c.estimatedCost;
+}
+
 function buildTopExplanation(
   top: RankedHospital,
-  all: RankedHospital[]
+  all: RankedHospital[],
+  useRealCost: boolean
 ): { en: string; hi: string } {
-  const maxCost = Math.max(...all.map((r) => r.candidate.estimatedCost));
+  const maxCost = Math.max(
+    ...all.map((r) => getEffectiveCost(r.candidate, useRealCost))
+  );
   const maxDist = Math.max(...all.map((r) => r.candidate.distanceKm));
 
-  const savings = Math.round(maxCost - top.candidate.estimatedCost);
+  const topCost = getEffectiveCost(top.candidate, useRealCost);
+  const savings = Math.round(maxCost - topCost);
   const distGain = Math.round((maxDist - top.candidate.distanceKm) * 10) / 10;
 
   const enParts: string[] = [];
   const hiParts: string[] = [];
 
   if (savings >= 200) {
+    if (useRealCost && (top.candidate.schemeCoverage ?? 0) > 0) {
+      enParts.push(
+        `saves about ${formatInrPlain(savings)} in real out-of-pocket cost (with ~${formatInrPlain(top.candidate.schemeCoverage ?? 0)} PM-JAY cover)`
+      );
+      hiParts.push(
+        `असली जेब खर्च में लगभग ${formatInrPlain(savings)} की बचत करता है (~${formatInrPlain(top.candidate.schemeCoverage ?? 0)} आयुष्मान कवर सहित)`
+      );
+    } else if (useRealCost) {
+      enParts.push(
+        `saves about ${formatInrPlain(savings)} in real out-of-pocket cost compared with the highest-cost option`
+      );
+      hiParts.push(
+        `सबसे महंगे विकल्प की तुलना में असली जेब खर्च में लगभग ${formatInrPlain(savings)} की बचत करता है`
+      );
+    } else {
+      enParts.push(
+        `saves about ${formatInrPlain(savings)} compared with the highest-cost option`
+      );
+      hiParts.push(
+        `सबसे महंगे विकल्प की तुलना में लगभग ${formatInrPlain(savings)} की बचत करता है`
+      );
+    }
+  } else if (useRealCost && (top.candidate.schemeCoverage ?? 0) > 0) {
     enParts.push(
-      `saves about ${formatInrPlain(savings)} compared with the highest-cost option`
+      `offers ~${formatInrPlain(top.candidate.schemeCoverage ?? 0)} PM-JAY scheme cover`
     );
     hiParts.push(
-      `सबसे महंगे विकल्प की तुलना में लगभग ${formatInrPlain(savings)} की बचत करता है`
+      `~${formatInrPlain(top.candidate.schemeCoverage ?? 0)} का आयुष्मान कवर उपलब्ध कराता है`
     );
   }
 
@@ -234,9 +273,12 @@ function buildTopExplanation(
 
 function buildTradeOffExplanation(
   item: RankedHospital,
-  top: RankedHospital
+  top: RankedHospital,
+  useRealCost: boolean
 ): { en: string; hi: string } {
-  const costDiff = item.candidate.estimatedCost - top.candidate.estimatedCost;
+  const costDiff =
+    getEffectiveCost(item.candidate, useRealCost) -
+    getEffectiveCost(top.candidate, useRealCost);
   const distDiff =
     Math.round((item.candidate.distanceKm - top.candidate.distanceKm) * 10) / 10;
   const ratingDiff =
@@ -317,14 +359,19 @@ function buildTradeOffExplanation(
 export function rankHospitals(
   candidates: CompareCandidate[],
   treatment: Treatment,
-  preferences: PreferenceSliders = DEFAULT_PREFERENCES
+  preferences: PreferenceSliders = DEFAULT_PREFERENCES,
+  options?: { useRealCost?: boolean }
 ): RankedHospital[] {
   if (candidates.length === 0) return [];
+
+  const useRealCost =
+    options?.useRealCost ??
+    candidates.some((c) => c.realOutOfPocket !== undefined);
 
   const weights = computeNormalizedWeights(preferences);
   const requiredFacilities = getRequiredFacilitiesForTreatment(treatment);
 
-  const costs = candidates.map((c) => c.estimatedCost);
+  const costs = candidates.map((c) => getEffectiveCost(c, useRealCost));
   const dists = candidates.map((c) => c.distanceKm);
   const ratings = candidates.map((c) => c.hospital.rating);
 
@@ -336,6 +383,7 @@ export function rankHospitals(
   const maxRating = Math.max(...ratings);
 
   const scored: RankedHospital[] = candidates.map((candidate) => {
+    const effectiveCost = getEffectiveCost(candidate, useRealCost);
     const facilityChecks: FacilityCheck[] = requiredFacilities.map((req) => ({
       label: req,
       available: hospitalHasFacility(candidate.hospital, req),
@@ -352,7 +400,7 @@ export function rankHospitals(
     );
 
     const normalized: NormalizedCriteria = {
-      cost: minMaxNormalize(candidate.estimatedCost, minCost, maxCost, true),
+      cost: minMaxNormalize(effectiveCost, minCost, maxCost, true),
       distance: minMaxNormalize(candidate.distanceKm, minDist, maxDist, true),
       rating: minMaxNormalize(
         candidate.hospital.rating,
@@ -403,7 +451,7 @@ export function rankHospitals(
       hasSpecialty,
       badges: {
         bestValue: false,
-        lowestCost: candidate.estimatedCost === minCost,
+        lowestCost: effectiveCost === minCost,
         nearest: candidate.distanceKm === minDist,
       },
       explanation: { en: "", hi: "" },
@@ -414,7 +462,8 @@ export function rankHospitals(
   scored.sort(
     (a, b) =>
       b.totalScore - a.totalScore ||
-      a.candidate.estimatedCost - b.candidate.estimatedCost ||
+      getEffectiveCost(a.candidate, useRealCost) -
+        getEffectiveCost(b.candidate, useRealCost) ||
       a.candidate.distanceKm - b.candidate.distanceKm
   );
 
@@ -426,9 +475,13 @@ export function rankHospitals(
   });
 
   const top = scored[0];
-  top.explanation = buildTopExplanation(top, scored);
+  top.explanation = buildTopExplanation(top, scored, useRealCost);
   for (let i = 1; i < scored.length; i++) {
-    scored[i].explanation = buildTradeOffExplanation(scored[i], top);
+    scored[i].explanation = buildTradeOffExplanation(
+      scored[i],
+      top,
+      useRealCost
+    );
   }
 
   return scored;

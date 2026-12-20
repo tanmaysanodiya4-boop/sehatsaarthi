@@ -25,10 +25,12 @@ import {
 import {
   getAllTreatments,
   getCostFactors,
+  getHomeTowns,
   getHospitalById,
   getTreatmentById,
 } from "@/lib/data";
 import { estimate } from "@/lib/costEstimator";
+import { calculateRealCost } from "@/lib/realCost";
 import {
   CITY_CENTERS,
   getNearestCity,
@@ -52,6 +54,7 @@ import {
   CompareCriteriaRadarChart,
 } from "@/components/CompareCharts";
 import { formatInr } from "@/components/CostCharts";
+import { AsliKharchaCompactCard } from "@/components/AsliKharchaCompactCard";
 
 const CITIES: City[] = ["Bhopal", "Indore", "Jabalpur"];
 const ROOM_TYPES: RoomType[] = ["general", "semi-private", "private"];
@@ -73,6 +76,13 @@ function CompareContent() {
   const { selectedIds, removeCompare } = useCompare();
   const treatments = useMemo(() => getAllTreatments(), []);
   const factors = useMemo(() => getCostFactors(), []);
+  const towns = useMemo(() => getHomeTowns(), []);
+
+  // Asli Kharcha comparison context
+  const [homeTownId, setHomeTownId] = useState<string>("twn-bhp-city");
+  const [hasAyushman, setHasAyushman] = useState<boolean>(true);
+  const [age70Plus, setAge70Plus] = useState<boolean>(false);
+  const [useRealCostRanking, setUseRealCostRanking] = useState<boolean>(true);
 
   // Support URL overrides ?ids=h1,h2,h3&treatment=<id>
   const urlIds = useMemo(() => {
@@ -203,6 +213,20 @@ function CompareContent() {
         estimatedCost - (consultation + diagnostics + procedure + medicines)
       );
 
+      const realRes = calculateRealCost({
+        treatmentId: selectedTreatment.id,
+        hospitalId: hospital.id,
+        roomType,
+        homeTownId,
+        attendants: 1,
+        dailyWageLost: 400,
+        eligibility: {
+          hasAyushmanCard: hasAyushman ? "yes" : "no",
+          age70Plus,
+          incomeBand: "low",
+        },
+      });
+
       return {
         hospital,
         distanceKm,
@@ -216,26 +240,46 @@ function CompareContent() {
           medicines,
           followUp,
         },
+        realOutOfPocket: realRes?.realOutOfPocket.expected,
+        realOutOfPocketLow: realRes?.realOutOfPocket.low,
+        realOutOfPocketHigh: realRes?.realOutOfPocket.high,
+        schemeCoverage: realRes?.schemeCoverage.expected ?? 0,
+        travelCost: realRes?.indirectCosts.travel ?? 0,
+        pmjayEmpanelled: realRes?.pmjayEmpanelled ?? false,
       };
     });
-  }, [comparedHospitals, selectedTreatment, roomType, referenceCoords, factors]);
+  }, [
+    comparedHospitals,
+    selectedTreatment,
+    roomType,
+    referenceCoords,
+    factors,
+    homeTownId,
+    hasAyushman,
+    age70Plus,
+  ]);
 
   const ranked = useMemo<RankedHospital[]>(() => {
     if (!selectedTreatment || candidates.length === 0) return [];
-    return rankHospitals(candidates, selectedTreatment, preferences);
-  }, [candidates, selectedTreatment, preferences]);
+    return rankHospitals(candidates, selectedTreatment, preferences, {
+      useRealCost: useRealCostRanking,
+    });
+  }, [candidates, selectedTreatment, preferences, useRealCostRanking]);
 
   const topPick = ranked[0];
 
   const handleSaveToPlan = () => {
     if (!topPick || !selectedTreatment) return;
+    const budgetEstimate = useRealCostRanking
+      ? topPick.candidate.realOutOfPocketHigh ?? topPick.candidate.estimatedCost
+      : topPick.candidate.costHigh;
     try {
       window.localStorage.setItem(
         PENDING_PLAN_KEY,
         JSON.stringify({
           treatmentId: selectedTreatment.id,
           hospitalId: topPick.candidate.hospital.id,
-          estimatedCost: topPick.candidate.estimatedCost,
+          estimatedCost: budgetEstimate,
           roomType,
           savedAt: new Date().toISOString(),
         })
@@ -427,6 +471,58 @@ function CompareContent() {
               <p className="text-xs text-amber-700">{geoWarning}</p>
             )}
           </div>
+
+          {/* Asli Kharcha Real-Cost Context */}
+          <div className="space-y-2.5 border-t border-slate-100 pt-3">
+            <div className="space-y-1">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                {cmp.homeTownLabel}
+              </label>
+              <select
+                value={homeTownId}
+                onChange={(e) => setHomeTownId(e.target.value)}
+                className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-900"
+              >
+                {towns.map((tw) => (
+                  <option key={tw.id} value={tw.id}>
+                    {tw.name} ({tw.district})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <label className="flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800">
+                <input
+                  type="checkbox"
+                  checked={hasAyushman}
+                  onChange={(e) => setHasAyushman(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded text-[#0F766E]"
+                />
+                <span>{cmp.ayushmanToggle}</span>
+              </label>
+
+              <label className="flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800">
+                <input
+                  type="checkbox"
+                  checked={age70Plus}
+                  onChange={(e) => setAge70Plus(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded text-[#0F766E]"
+                />
+                <span>{cmp.age70Toggle}</span>
+              </label>
+            </div>
+
+            <label className="flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl border border-teal-200 bg-teal-50/60 px-3 text-xs font-bold text-[#0F766E]">
+              <input
+                type="checkbox"
+                checked={useRealCostRanking}
+                onChange={(e) => setUseRealCostRanking(e.target.checked)}
+                className="h-4 w-4 rounded text-[#0F766E]"
+              />
+              <span>{cmp.rankByRealCost}</span>
+            </label>
+          </div>
         </section>
 
         {/* Live Priority Sliders */}
@@ -533,7 +629,11 @@ function CompareContent() {
                 <span className="text-base font-bold text-slate-400">/100</span>
               </span>
               <span className="text-xs font-semibold text-slate-700">
-                {formatInr(topPick.candidate.estimatedCost)}
+                {useRealCostRanking && topPick.candidate.realOutOfPocket !== undefined
+                  ? `${cmp.rows.realCost}: ${formatInr(
+                      topPick.candidate.realOutOfPocket
+                    )}`
+                  : formatInr(topPick.candidate.estimatedCost)}
               </span>
 
               <button
@@ -577,6 +677,16 @@ function CompareContent() {
           />
         </section>
       </div>
+
+      {/* Embedded Compact Asli Kharcha Card */}
+      {topPick && selectedTreatment && (
+        <AsliKharchaCompactCard
+          treatmentId={selectedTreatment.id}
+          hospitalId={topPick.candidate.hospital.id}
+          stickerSample={topPick.candidate.estimatedCost}
+          realSample={topPick.candidate.realOutOfPocket}
+        />
+      )}
 
       {/* Side-by-Side Comparison: Horizontal Swipe Cards on Mobile + Full Table on Desktop */}
       <section className="space-y-4">
@@ -649,6 +759,17 @@ function CompareContent() {
                       {formatInr(item.candidate.costHigh)}
                     </span>
                   </div>
+                  {item.candidate.realOutOfPocket !== undefined && (
+                    <div className="flex justify-between rounded-lg bg-teal-50 px-2 py-1">
+                      <span className="font-semibold text-[#0F766E]">
+                        {cmp.rows.realCost}
+                      </span>
+                      <span className="font-extrabold text-[#0F766E]">
+                        {formatInr(item.candidate.realOutOfPocketLow ?? 0)} –{" "}
+                        {formatInr(item.candidate.realOutOfPocketHigh ?? 0)}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex justify-between">
                     <span className="text-slate-500">{cmp.rows.distance}</span>
                     <span className="font-semibold text-[#0F766E]">
@@ -792,9 +913,33 @@ function CompareContent() {
                       {formatInr(item.candidate.costLow)} –{" "}
                       {formatInr(item.candidate.costHigh)}
                     </div>
-                    <div className="text-xs text-[#0F766E] font-semibold">
+                    <div className="text-xs text-slate-500 font-semibold">
                       {cmp.rows.mlPoint}:{" "}
                       {formatInr(item.candidate.estimatedCost)}
+                    </div>
+                  </td>
+                ))}
+              </tr>
+
+              {/* Real Cost (Asli Kharcha) Row */}
+              <tr className="bg-teal-50/40">
+                <td className="p-4 text-xs font-bold text-[#0F766E]">
+                  {cmp.rows.realCost}
+                </td>
+                {ranked.map((item) => (
+                  <td key={item.candidate.hospital.id} className="p-4">
+                    <div className="text-base font-extrabold text-[#0F766E]">
+                      {item.candidate.realOutOfPocket !== undefined
+                        ? `${formatInr(
+                            item.candidate.realOutOfPocketLow ?? 0
+                          )} – ${formatInr(
+                            item.candidate.realOutOfPocketHigh ?? 0
+                          )}`
+                        : "—"}
+                    </div>
+                    <div className="mt-0.5 text-[11px] font-medium text-slate-600">
+                      {cmp.rows.pmjayCover}:{" "}
+                      {formatInr(item.candidate.schemeCoverage ?? 0)}
                     </div>
                   </td>
                 ))}

@@ -1,7 +1,44 @@
 """
-Generate a realistic synthetic medical treatment-cost dataset (~3,000 rows)
+Generate a realistic synthetic medical treatment-cost dataset (3,000 rows)
 calibrated to Tier 2/3 India benchmarks from /data/treatments.json,
 /data/factors.json, and /data/hospitals.json.
+
+============================================================================
+SIMULATION ASSUMPTIONS (synthetic)
+============================================================================
+1. Stay Days Distribution:
+   - Outpatient/diagnostic items (typicalStayDays == 0) remain 0 days.
+   - Inpatient treatments draw stay_days from a treatment- and age-dependent
+     discrete distribution: older bands (36-55, 56+) shift toward longer stays.
+   - Complication events add +1 to +4 extra stay days.
+
+2. Complication Events (Right-Skewed Heavy Tail):
+   - Probability depends on patient age band and procedure complexity:
+       * Outpatient (typicalStayDays == 0): 0% complication risk.
+       * Base procedure risk: 4% (low stay) up to 14% (cardiac/ortho/neuro/ICU).
+       * Age multiplier: 0-17 (0.7x), 18-35 (0.85x), 36-55 (1.2x), 56+ (1.75x).
+   - When triggered, adds extra stay days (+1 to +4) AND a right-skewed
+     lognormal extra cost (heavy tail, sigma = 0.55) representing ICU escalation,
+     repeat diagnostics, or specialist consumables.
+
+3. Interaction Effects (Beyond Simple Multiplicative Formula):
+   - Treatment-specific private-hospital premiums: high-acuity procedures
+     (angioplasty, knee replacement, stroke, laparoscopy, urology) carry an
+     extra +12% to +22% specialist/consumable premium in private hospitals,
+     whereas government hospitals remain near fixed subsidized rates.
+   - City-tier x hospital-type interaction: Tier 3 private facilities price
+     slightly lower (0.86x relative to Tier 2) than Tier 3 government centers (0.98x).
+   - Stay-dependent room surcharge: higher room categories (semi-private, private)
+     scale both procedure overhead and daily room-bed charges across stay_days.
+
+4. City Cost Differentiation:
+   - Uses meaningful city indices from /data/factors.json (Indore 1.15, Bhopal 1.00,
+     Jabalpur 0.85) plus realistic commercial-hub private variance in Indore.
+
+5. Unexplained Noise:
+   - Multiplicative Gaussian noise (~9% std dev) represents case-to-case clinical
+     and billing variability.
+============================================================================
 
 Output: /ml/data.csv
 """
@@ -25,11 +62,36 @@ AGE_WEIGHTS = [0.12, 0.30, 0.35, 0.23]
 AGE_UPLIFT = {
     "0-17": 0.94,
     "18-35": 1.00,
-    "36-55": 1.06,
+    "36-55": 1.07,
+    "56+": 1.16,
+}
+AGE_COMP_MULT = {
+    "0-17": 0.70,
+    "18-35": 0.85,
+    "36-55": 1.20,
+    "56+": 1.75,
+}
+AGE_EXTRA_STAY_MEAN = {
+    "0-17": 0.0,
+    "18-35": 0.15,
+    "36-55": 0.55,
     "56+": 1.15,
 }
 
 ROOM_TYPES = ["general", "semi-private", "private"]
+
+# High-acuity procedures that carry specialist/implant premiums in private hospitals
+PRIVATE_TREATMENT_PREMIUM = {
+    "trt-09": 0.22,  # Angioplasty + stent
+    "trt-07": 0.20,  # Knee replacement
+    "trt-19": 0.18,  # Acute stroke stabilization
+    "trt-18": 0.16,  # NICU 3-day care
+    "trt-11": 0.14,  # Fracture fixation
+    "trt-04": 0.12,  # Laparoscopic appendectomy
+    "trt-12": 0.12,  # Laparoscopic gallbladder
+    "trt-14": 0.12,  # Kidney stone laser
+    "trt-06": 0.10,  # C-section
+}
 
 
 def load_seed_data() -> tuple[list[dict], dict, list[dict]]:
@@ -47,15 +109,12 @@ def main() -> None:
     treatments, factors, hospitals = load_seed_data()
 
     city_factors: dict[str, float] = factors["cityFactors"]
-    tier_factors: dict[str, float] = factors["tierFactors"]
     hospital_type_factors: dict[str, float] = factors["hospitalTypeFactors"]
     room_factors: dict[str, float] = factors["roomFactors"]
 
-    # Build empirical sampling weights from hospitals.json
     cities = ["Bhopal", "Indore", "Jabalpur"]
-    city_weights = [0.35, 0.38, 0.27]
+    city_weights = [0.34, 0.36, 0.30]
 
-    # Pre-index hospital types and tiers per city
     city_hospitals: dict[str, list[dict]] = {c: [] for c in cities}
     for h in hospitals:
         if h["city"] in city_hospitals:
@@ -67,13 +126,11 @@ def main() -> None:
         treatment = treatments[int(rng.integers(0, len(treatments)))]
         city = str(rng.choice(cities, p=city_weights))
 
-        # Sample a representative hospital profile in that city
         hosp_pool = city_hospitals[city]
         hosp = hosp_pool[int(rng.integers(0, len(hosp_pool)))]
         city_tier = hosp["tier"]
         hospital_type = hosp["type"]
 
-        # Room distribution depends realistically on hospital type
         if hospital_type == "government":
             room_type = str(rng.choice(ROOM_TYPES, p=[0.74, 0.20, 0.06]))
         elif hospital_type == "trust":
@@ -82,48 +139,92 @@ def main() -> None:
             room_type = str(rng.choice(ROOM_TYPES, p=[0.24, 0.44, 0.32]))
 
         age_band = str(rng.choice(AGE_BANDS, p=AGE_WEIGHTS))
-
         base_stay = int(treatment["typicalStayDays"])
+        trt_id = str(treatment["id"])
+
+        # 1. Treatment- and age-dependent stay_days + complication simulation
+        complication_occurred = False
+        extra_comp_stay = 0
         if base_stay == 0:
             stay_days = 0
         else:
-            # Older patients have slightly higher odds of +1/+2 stay days
-            stay_shift_probs = (
-                [0.18, 0.56, 0.20, 0.06]
-                if age_band in ("0-17", "18-35")
-                else [0.10, 0.46, 0.30, 0.14]
-            )
-            delta = int(rng.choice([-1, 0, 1, 2], p=stay_shift_probs))
-            stay_days = max(1, base_stay + delta)
+            # Base stay variation around typicalStayDays + age shift
+            base_jitter = int(rng.choice([-1, 0, 0, 1, 2]))
+            age_shift = int(rng.poisson(AGE_EXTRA_STAY_MEAN[age_band]))
+            stay_days = max(1, base_stay + base_jitter + age_shift)
 
-        c_factor = city_factors[city]
-        t_factor = tier_factors.get(city_tier, 1.0)
-        h_factor = hospital_type_factors[hospital_type]
-        r_factor = room_factors[room_type]
+            # Complication probability depends on treatment acuity and age band
+            base_comp_prob = 0.13 if trt_id in PRIVATE_TREATMENT_PREMIUM else 0.05
+            p_comp = min(0.32, base_comp_prob * AGE_COMP_MULT[age_band])
+            if float(rng.random()) < p_comp:
+                complication_occurred = True
+                extra_comp_stay = 1 + int(rng.integers(0, 4))  # +1 to +4 days
+                stay_days += extra_comp_stay
+
+        # 2. Base multipliers
+        c_factor = float(city_factors[city])
+        h_factor = float(hospital_type_factors[hospital_type])
+        r_factor = float(room_factors[room_type])
         age_factor = AGE_UPLIFT[age_band]
 
-        # Base multiplicative pricing model
+        # 3. Interaction effects:
+        # (a) City-tier x hospital-type interaction
+        if city_tier == "Tier 3":
+            tier_hosp_mult = (
+                0.86 if hospital_type == "private" else 0.90 if hospital_type == "trust" else 0.98
+            )
+        else:
+            tier_hosp_mult = 1.0
+
+        # (b) Treatment-specific private-hospital specialist/consumable premium
+        priv_premium = (
+            1.0 + PRIVATE_TREATMENT_PREMIUM.get(trt_id, 0.04)
+            if hospital_type == "private"
+            else 1.0
+        )
+
+        # (c) Room effect: moderate procedure overhead + stay-days-scaled daily room charge
+        proc_room_mult = 1.0 + 0.35 * (r_factor - 1.0)
         core_cost = (
             float(treatment["basePrice"])
             * c_factor
-            * t_factor
             * h_factor
-            * r_factor
+            * tier_hosp_mult
+            * priv_premium
+            * proc_room_mult
             * age_factor
         )
 
-        # Modest stay-day variance cost for inpatient admissions
-        extra_stay_days = stay_days - base_stay
-        per_diem_adjustment = extra_stay_days * (1600.0 * c_factor * h_factor * r_factor)
+        # Per-day ward/room differential growing with stay_days
+        per_day_room_cost = (
+            stay_days * 1650.0 * c_factor * h_factor * (r_factor - 0.55)
+            if stay_days > 0
+            else 0.0
+        )
 
-        # Realistic 8-12% noise (sigma = 0.095 -> ~9.5% std dev)
-        noise_multiplier = float(np.clip(rng.normal(1.0, 0.095), 0.76, 1.28))
+        # 4. Complication right-skewed heavy-tail cost surge
+        comp_cost = 0.0
+        if complication_occurred:
+            mean_comp = max(4500.0, float(treatment["basePrice"]) * 0.22 * h_factor * c_factor)
+            comp_cost = float(
+                np.clip(
+                    rng.lognormal(mean=np.log(mean_comp), sigma=0.55),
+                    2500.0,
+                    180000.0,
+                )
+            )
 
-        total_cost = max(250, round((core_cost + per_diem_adjustment) * noise_multiplier))
+        # 5. Case-to-case noise (~9%)
+        noise_mult = float(np.clip(rng.normal(1.0, 0.09), 0.78, 1.25))
+
+        total_cost = max(
+            250,
+            round((core_cost + per_day_room_cost + comp_cost) * noise_mult),
+        )
 
         rows.append(
             {
-                "treatment_id": treatment["id"],
+                "treatment_id": trt_id,
                 "city": city,
                 "city_tier": city_tier,
                 "hospital_type": hospital_type,
@@ -136,7 +237,7 @@ def main() -> None:
 
     df = pd.DataFrame(rows)
     df.to_csv(OUTPUT_CSV, index=False)
-    print(f"Generated {len(df)} synthetic rows -> {OUTPUT_CSV}")
+    print(f"Generated {len(df)} realistic synthetic rows -> {OUTPUT_CSV}")
     print(df.head(5).to_string(index=False))
 
 

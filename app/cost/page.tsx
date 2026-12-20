@@ -25,6 +25,7 @@ import {
   CostBreakdownDonut,
   formatInr,
 } from "@/components/CostCharts";
+import { AsliKharchaCompactCard } from "@/components/AsliKharchaCompactCard";
 
 const CITIES: City[] = ["Bhopal", "Indore", "Jabalpur"];
 const HOSPITAL_TYPES: HospitalType[] = ["government", "trust", "private"];
@@ -533,6 +534,9 @@ function CostEstimatorContent() {
                   <span>{cp.sourceNote}</span>
                 </p>
               </section>
+
+              {/* Embedded Asli Kharcha Compact Card */}
+              <AsliKharchaCompactCard treatmentId={result.treatment.id} />
 
               {/* Itemized Breakdown Table + Recharts Donut */}
               <section className="grid gap-6 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm md:grid-cols-2">

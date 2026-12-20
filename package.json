@@ -13,10 +13,12 @@
     "leaflet": "^1.9.4",
     "lucide-react": "^0.475.0",
     "next": "^15.2.4",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-leaflet": "^5.0.0",
-    "recharts": "^3.11.3"
+    "recharts": "^3.11.3",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.13.0",

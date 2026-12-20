@@ -1,10 +1,12 @@
 import hospitalsRaw from "../data/hospitals.json";
 import treatmentsRaw from "../data/treatments.json";
 import factorsRaw from "../data/factors.json";
+import townsRaw from "../data/towns.json";
 import type {
   City,
   CostEstimate,
   CostFactors,
+  HomeTown,
   Hospital,
   HospitalQuery,
   HospitalType,
@@ -15,6 +17,7 @@ import type {
 const hospitals = hospitalsRaw as Hospital[];
 const treatments = treatmentsRaw as Treatment[];
 const factors = factorsRaw as CostFactors;
+const towns = townsRaw as HomeTown[];
 
 /**
  * Returns all seeded hospitals across Bhopal, Indore, and Jabalpur.
@@ -171,5 +174,47 @@ export function estimateTreatmentCost(
     itemized,
     confidencePercent,
     sourceNote: factors.sourceNote,
+  };
+}
+
+/**
+ * SYNTHETIC: returns seeded Tier 2/3 home towns and villages around Bhopal, Indore, and Jabalpur.
+ */
+export function getHomeTowns(): HomeTown[] {
+  return towns;
+}
+
+/**
+ * Finds a single home town/village by ID.
+ */
+export function getHomeTownById(id: string): HomeTown | undefined {
+  return towns.find((t) => t.id === id);
+}
+
+/**
+ * SYNTHETIC: returns hospitals flagged as PM-JAY empanelled in the seeded dataset.
+ */
+export function getPmjayEmpanelledHospitals(): Hospital[] {
+  return hospitals.filter((h) => Boolean(h.pmjayEmpanelled));
+}
+
+/**
+ * SYNTHETIC: checks whether a hospital is PM-JAY empanelled.
+ */
+export function isHospitalPmjayEmpanelled(hospital: Hospital): boolean {
+  return Boolean(hospital.pmjayEmpanelled);
+}
+
+/**
+ * SYNTHETIC: returns PM-JAY coverage metadata for a treatment.
+ */
+export function getTreatmentPmjayInfo(treatment: Treatment): {
+  pmjayCovered: boolean;
+  coveredShare: number;
+} {
+  return {
+    pmjayCovered: Boolean(treatment.pmjayCovered),
+    coveredShare:
+      typeof treatment.coveredShare === "number" ? treatment.coveredShare : 0,
   };
 }
