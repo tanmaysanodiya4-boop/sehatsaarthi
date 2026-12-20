@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { getAllTreatments } from "@/lib/data";
 import { useLang } from "@/lib/i18n";
-import type { CostEstimationOutput } from "@/lib/costEstimator";
+import { estimate, type CostEstimationOutput } from "@/lib/costEstimator";
 import type { AgeBand } from "@/lib/costModel";
 import type { City, HospitalType, RoomType, Treatment } from "@/lib/types";
 import {
@@ -39,6 +39,9 @@ function CostEstimatorContent() {
   const treatments = useMemo(() => getAllTreatments(), []);
 
   const urlTreatmentId = searchParams.get("treatment");
+  const urlCity = searchParams.get("city") as City | null;
+  const urlHospitalType = searchParams.get("hospitalType") as HospitalType | null;
+  const urlRoomType = searchParams.get("roomType") as RoomType | null;
 
   // Form State
   const [treatmentId, setTreatmentId] = useState<string>(
@@ -47,15 +50,35 @@ function CostEstimatorContent() {
       : treatments[3]?.id ?? "trt-04"
   ); // Default: Laparoscopic Appendectomy
 
+  const [city, setCity] = useState<City>(
+    urlCity && CITIES.includes(urlCity) ? urlCity : "Bhopal"
+  );
+  const [hospitalType, setHospitalType] = useState<HospitalType>(
+    urlHospitalType && HOSPITAL_TYPES.includes(urlHospitalType)
+      ? urlHospitalType
+      : "private"
+  );
+  const [roomType, setRoomType] = useState<RoomType>(
+    urlRoomType && ROOM_TYPES.includes(urlRoomType)
+      ? urlRoomType
+      : "semi-private"
+  );
+  const [ageBand, setAgeBand] = useState<AgeBand>("18-35");
+
   useEffect(() => {
     if (urlTreatmentId && treatments.some((tr) => tr.id === urlTreatmentId)) {
       setTreatmentId(urlTreatmentId);
     }
-  }, [urlTreatmentId, treatments]);
-  const [city, setCity] = useState<City>("Bhopal");
-  const [hospitalType, setHospitalType] = useState<HospitalType>("private");
-  const [roomType, setRoomType] = useState<RoomType>("semi-private");
-  const [ageBand, setAgeBand] = useState<AgeBand>("18-35");
+    if (urlCity && CITIES.includes(urlCity)) {
+      setCity(urlCity);
+    }
+    if (urlHospitalType && HOSPITAL_TYPES.includes(urlHospitalType)) {
+      setHospitalType(urlHospitalType);
+    }
+    if (urlRoomType && ROOM_TYPES.includes(urlRoomType)) {
+      setRoomType(urlRoomType);
+    }
+  }, [urlTreatmentId, urlCity, urlHospitalType, urlRoomType, treatments]);
 
   // Searchable treatment dropdown state
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -119,7 +142,13 @@ function CostEstimatorContent() {
       const data = (await res.json()) as CostEstimationOutput;
       setResult(data);
     } catch {
-      setError("Could not calculate estimate. Please try again.");
+      // Offline / slow-network fallback: run pure TypeScript ML inference directly in the browser
+      try {
+        const localData = estimate(params);
+        setResult(localData);
+      } catch {
+        setError("Could not calculate estimate. Please try again.");
+      }
     } finally {
       setLoading(false);
     }

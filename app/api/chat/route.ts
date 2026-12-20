@@ -1,7 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getTreatmentById } from "@/lib/data";
+import {
+  getAllConditions,
+  getConditionsBySpecialty,
+  getTreatmentById,
+} from "@/lib/data";
 import type { Lang } from "@/lib/i18n";
 import { analyze, type SymptomAnalysis } from "@/lib/symptomEngine";
+
+function pickRelatedCondition(message: string, specialty: string) {
+  const lower = message.toLowerCase();
+  const all = getAllConditions();
+  const direct = all.find(
+    (c) =>
+      lower.includes(c.slug.replace(/-/g, " ")) ||
+      lower.includes(c.name.en.toLowerCase()) ||
+      lower.includes(c.name.hi.toLowerCase()) ||
+      c.name.en
+        .toLowerCase()
+        .split(/[\s,/()-]+/)
+        .some((word) => word.length >= 4 && lower.includes(word))
+  );
+  const chosen = direct ?? getConditionsBySpecialty(specialty)[0];
+  return chosen ? { slug: chosen.slug, name: chosen.name } : undefined;
+}
 
 const RATE_LIMIT_MAX = 20;
 const RATE_LIMIT_WINDOW_MS = 60_000;
@@ -214,6 +235,10 @@ export async function POST(request: NextRequest) {
     const treatment = analysis.suggestedTreatmentId
       ? getTreatmentById(analysis.suggestedTreatmentId)
       : undefined;
+    const relatedCondition = pickRelatedCondition(
+      message,
+      analysis.primarySpecialty
+    );
 
     // 2. Emergency or self-harm: return immediately with NO LLM call
     if (analysis.urgency === "emergency" || analysis.isSelfHarm) {
@@ -226,6 +251,7 @@ export async function POST(request: NextRequest) {
         source: "rules" as const,
         matchedKeywords: analysis.matchedKeywords,
         suggestedTreatmentId: analysis.suggestedTreatmentId,
+        relatedCondition: analysis.isSelfHarm ? undefined : relatedCondition,
         isSelfHarm: analysis.isSelfHarm,
       });
     }
@@ -255,6 +281,7 @@ export async function POST(request: NextRequest) {
           source: "gemini" as const,
           matchedKeywords: analysis.matchedKeywords,
           suggestedTreatmentId: analysis.suggestedTreatmentId,
+          relatedCondition,
           isSelfHarm: false,
         });
       }
@@ -270,6 +297,7 @@ export async function POST(request: NextRequest) {
       source: "rules" as const,
       matchedKeywords: analysis.matchedKeywords,
       suggestedTreatmentId: analysis.suggestedTreatmentId,
+      relatedCondition,
       isSelfHarm: false,
     });
   } catch {

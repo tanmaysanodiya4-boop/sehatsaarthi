@@ -33,6 +33,7 @@ export const dictionaries = {
       hospitals: "Hospitals",
       compare: "Compare",
       plan: "My Plan",
+      health: "Health Library",
     },
     stats: {
       hospitals: "30 Seeded Hospitals",
@@ -68,6 +69,10 @@ export const dictionaries = {
       plan: {
         title: "My Health Plan",
         desc: "Save your treatment budget, consultation checklist, expenses, and follow-up reminders locally.",
+      },
+      health: {
+        title: "Health Library (A–Z)",
+        desc: "Plain-language EN/Hindi condition guides, red-flag signs, common tests, and local care links.",
       },
     },
     costPage: {
@@ -633,6 +638,85 @@ export const dictionaries = {
         "Built-in adult reference ranges are general and indicative; always rely on the lab's printed range and your clinician.",
       ],
     },
+    healthPage: {
+      badge: "A–Z Plain-Language Health Guide",
+      title: "Health Library",
+      subtitle:
+        "Understand common conditions in clear English & Hindi — symptoms, causes, typical tests, red-flag signs, and where to seek local care.",
+      searchPlaceholder: "Search condition, symptom, or specialty (e.g. Diabetes, मधुमेह, Asthma)...",
+      clearSearch: "Clear",
+      allCategories: "All Categories",
+      commonTitle: "Common in India",
+      commonSub: "Frequently searched conditions across Tier 2 & 3 cities and towns",
+      azTitle: "Browse Conditions A–Z",
+      jumpToLetter: "Jump to letter",
+      countShowing: "conditions shown",
+      toolsStripTitle: "Looking for interactive cost, report & bill calculators?",
+      toolsStripSub:
+        "Explore all SehatSaarthi decision-support tools in one place.",
+      openToolsBtn: "Open Health Tools",
+      emptyTitle: "No conditions match your search or selected category",
+      resetBtn: "Reset filters",
+      disclaimer:
+        "General information, not medical advice. Consult a qualified doctor.",
+      categories: {
+        Heart: "Heart",
+        "Diabetes & Hormones": "Diabetes & Hormones",
+        Infections: "Infections",
+        Lungs: "Lungs",
+        "Bones & Joints": "Bones & Joints",
+        "Women's Health": "Women's Health",
+        "Mental Health": "Mental Health",
+        "Skin & Eyes": "Skin & Eyes",
+        Digestion: "Digestion",
+        "Kidney & Urinary": "Kidney & Urinary",
+        "Brain & Sleep": "Brain & Sleep",
+      },
+      detail: {
+        backToLibrary: "Back to Health Library",
+        printBtn: "Print / Save PDF",
+        aiDraftBadge: "AI-drafted guide · Cross-check with doctor",
+        lastUpdated: "Updated",
+        sections: {
+          overview: "Overview",
+          symptoms: "Symptoms",
+          causes: "Causes & Risk Factors",
+          treatment: "Treatment Approaches",
+          whenToSeeDoctor: "When to See a Doctor",
+          prevention: "Prevention",
+        },
+        redFlagsTitle: "Emergency Signs — Seek Urgent Care Immediately",
+        redFlagsSub:
+          "If any of these signs appear, call 108 / 112 or visit the nearest emergency hospital immediately.",
+        call108: "Call 108",
+        call112: "Call 112",
+        supportTitle: "Mental Health Support Helpline (Tele-MANAS)",
+        actionPanelTitle: "Take Action in Your City",
+        findHospitalsPrefix: "Find",
+        findHospitalsSuffix: "Hospitals",
+        estimateCostBtn: "Estimate Treatment Cost",
+        realCostBtn: "See Your Real Cost (Asli Kharcha)",
+        askAssistantBtn: "Ask the Assistant",
+        referencesTitle: "References to Cross-Check",
+        referencesList: [
+          "Ministry of Health and Family Welfare (MoHFW), Government of India",
+          "National Health Portal (NHP India)",
+          "World Health Organization (WHO)",
+        ],
+        relatedTitle: "Related Conditions",
+        disclaimer:
+          "General information, not medical advice. Consult a qualified doctor.",
+      },
+    },
+    toolsPage: {
+      badge: "All SehatSaarthi Modules",
+      title: "Health Navigation & Decision Tools",
+      subtitle:
+        "Use transparent, privacy-first tools to check symptoms, compare hospital costs, audit bills, summarize lab reports, and organize your care plan.",
+      openTool: "Open Tool",
+      disclaimer:
+        "Indicative information only. Not a medical diagnosis or financial quote.",
+    },
     footerNote:
       "SehatSaarthi uses synthetic, indicative data for Tier 2/3 healthcare navigation. No login required.",
   },
@@ -656,6 +740,7 @@ export const dictionaries = {
       hospitals: "अस्पताल",
       compare: "तुलना",
       plan: "मेरा प्लान",
+      health: "स्वास्थ्य कोश",
     },
     stats: {
       hospitals: "30 सूचीबद्ध अस्पताल",
@@ -691,6 +776,10 @@ export const dictionaries = {
       plan: {
         title: "मेरा हेल्थ प्लान",
         desc: "अपना इलाज बजट, जांच चेकलिस्ट, खर्च और फॉलो-अप रिमाइंडर सुरक्षित रखें।",
+      },
+      health: {
+        title: "स्वास्थ्य कोश (A–Z)",
+        desc: "सरल हिंदी/अंग्रेज़ी में रोग जानकारी, खतरे के संकेत, सामान्य जांच और सही अस्पताल लिंक।",
       },
     },
     costPage: {
@@ -1254,6 +1343,84 @@ export const dictionaries = {
         "यह केवल मार्गदर्शन है — चिकित्सकीय निदान नहीं है। कृपया डॉक्टर से परामर्श लें।",
         "अंतर्निहित वयस्क संदर्भ सीमाएं सामान्य व सांकेतिक हैं; हमेशा रिपोर्ट पर छपी सीमा और डॉक्टर की सलाह मानें।",
       ],
+    },
+    healthPage: {
+      badge: "A–Z सरल भाषा स्वास्थ्य मार्गदर्शिका",
+      title: "स्वास्थ्य कोश (Health Library)",
+      subtitle:
+        "सरल हिंदी और अंग्रेज़ी में आम बीमारियों को समझें — लक्षण, कारण, सामान्य जांच, खतरे के संकेत और सही अस्पताल चुनने के लिंक।",
+      searchPlaceholder: "रोग, लक्षण या विशेषज्ञता खोजें (जैसे मधुमेह, Diabetes, Asthma)...",
+      clearSearch: "साफ करें",
+      allCategories: "सभी श्रेणियां",
+      commonTitle: "भारत में आम स्वास्थ्य स्थितियां",
+      commonSub: "टियर 2 और टियर 3 शहरों व कस्बों में सबसे अधिक खोजी जाने वाली समस्याएं",
+      azTitle: "सभी रोग देखें (A–Z)",
+      jumpToLetter: "अक्षर पर जाएं",
+      countShowing: "स्थितियां दिखाई जा रही हैं",
+      toolsStripTitle: "खर्च, लैब रिपोर्ट और अस्पताल बिल जांचने के इंटरैक्टिव टूल चाहिए?",
+      toolsStripSub: "सेहतसारथी के सभी निर्णय-सहायक टूल एक ही जगह देखें।",
+      openToolsBtn: "हेल्थ टूल्स खोलें",
+      emptyTitle: "आपकी खोज या श्रेणी से मेल खाने वाला कोई रोग नहीं मिला",
+      resetBtn: "फ़िल्टर रीसेट करें",
+      disclaimer:
+        "सामान्य जानकारी, चिकित्सकीय सलाह नहीं। कृपया योग्य डॉक्टर से परामर्श लें।",
+      categories: {
+        Heart: "हृदय (Heart)",
+        "Diabetes & Hormones": "डायबिटीज व हार्मोन",
+        Infections: "संक्रमण (Infections)",
+        Lungs: "फेफड़े (Lungs)",
+        "Bones & Joints": "हड्डी व जोड़",
+        "Women's Health": "महिला स्वास्थ्य",
+        "Mental Health": "मानसिक स्वास्थ्य",
+        "Skin & Eyes": "त्वचा व आंखें",
+        Digestion: "पाचन तंत्र",
+        "Kidney & Urinary": "किडनी व मूत्र मार्ग",
+        "Brain & Sleep": "मस्तिष्क व नींद",
+      },
+      detail: {
+        backToLibrary: "स्वास्थ्य कोश पर लौटें",
+        printBtn: "प्रिंट / PDF सेव करें",
+        aiDraftBadge: "AI-प्रारूपित गाइड · डॉक्टर से पुष्टि करें",
+        lastUpdated: "अद्यतन",
+        sections: {
+          overview: "सारांश एवं परिचय",
+          symptoms: "प्रमुख लक्षण",
+          causes: "कारण व जोखिम कारक",
+          treatment: "उपचार के तरीके",
+          whenToSeeDoctor: "डॉक्टर को कब दिखाएं",
+          prevention: "रोकथाम व बचाव",
+        },
+        redFlagsTitle: "आपातकालीन संकेत — तुरंत डॉक्टर से मिलें",
+        redFlagsSub:
+          "यदि इनमें से कोई भी लक्षण दिखे, तो तुरंत 108 / 112 पर कॉल करें या नजदीकी आपातकालीन अस्पताल जाएं।",
+        call108: "108 पर कॉल करें",
+        call112: "112 पर कॉल करें",
+        supportTitle: "मानसिक स्वास्थ्य सहायता हेल्पलाइन (Tele-MANAS)",
+        actionPanelTitle: "अपने शहर में सही कदम उठाएं",
+        findHospitalsPrefix: "खोजें:",
+        findHospitalsSuffix: "अस्पताल",
+        estimateCostBtn: "इलाज खर्च अनुमान देखें",
+        realCostBtn: "असली खर्च (Asli Kharcha) देखें",
+        askAssistantBtn: "AI सहायक से पूछें",
+        referencesTitle: "संदर्भ (क्रॉस-चेक हेतु संस्थान)",
+        referencesList: [
+          "स्वास्थ्य और परिवार कल्याण मंत्रालय (MoHFW), भारत सरकार",
+          "राष्ट्रीय स्वास्थ्य पोर्टल (National Health Portal - NHP India)",
+          "विश्व स्वास्थ्य संगठन (WHO)",
+        ],
+        relatedTitle: "संबंधित स्वास्थ्य स्थितियां",
+        disclaimer:
+          "सामान्य जानकारी, चिकित्सकीय सलाह नहीं। कृपया योग्य डॉक्टर से परामर्श लें।",
+      },
+    },
+    toolsPage: {
+      badge: "सेहतसारथी के सभी मॉड्यूल",
+      title: "स्वास्थ्य नेविगेशन एवं निर्णय टूल",
+      subtitle:
+        "लक्षण समझने, अस्पताल खर्च की तुलना करने, बिल जांचने, लैब रिपोर्ट पढ़ने और अपना हेल्थ प्लान बनाने के लिए गोपनीयता-प्रथम टूल।",
+      openTool: "टूल खोलें",
+      disclaimer:
+        "केवल सांकेतिक जानकारी। यह चिकित्सकीय निदान या वित्तीय कोटेशन नहीं है।",
     },
     footerNote:
       "सेहतसारथी टियर 2/3 स्वास्थ्य मार्गदर्शन के लिए सांकेतिक डेटा का उपयोग करता है। लॉगिन आवश्यक नहीं।",

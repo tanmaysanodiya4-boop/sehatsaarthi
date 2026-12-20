@@ -1,11 +1,13 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   Ambulance,
   ArrowRight,
+  BookOpen,
   Bot,
   Building2,
   Cpu,
@@ -21,7 +23,8 @@ import {
   User,
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
-import type { UrgencyLevel } from "@/lib/symptomEngine";
+import { getConditionsBySpecialty } from "@/lib/data";
+import { analyze, type UrgencyLevel } from "@/lib/symptomEngine";
 
 interface ChatApiResponse {
   reply: string;
@@ -32,6 +35,10 @@ interface ChatApiResponse {
   source: "gemini" | "rules";
   matchedKeywords: string[];
   suggestedTreatmentId?: string;
+  relatedCondition?: {
+    slug: string;
+    name: { en: string; hi: string };
+  };
   isSelfHarm?: boolean;
 }
 
@@ -61,15 +68,23 @@ const URGENCY_STYLES: Record<UrgencyLevel, string> = {
   emergency: "bg-red-100 text-red-800 ring-red-300",
 };
 
-export default function AssistantPage() {
+function AssistantContent() {
   const { lang, t } = useLang();
   const ap = t.assistantPage;
+  const searchParams = useSearchParams();
+  const qParam = searchParams.get("q");
 
   // Chat history lives strictly in component state (no localStorage)
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (qParam) {
+      setInput(qParam);
+    }
+  }, [qParam]);
 
   // Progressive Web Speech API support
   const [speechSupported, setSpeechSupported] = useState(false);
@@ -127,12 +142,47 @@ export default function AssistantPage() {
           data,
         },
       ]);
-    } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : "Unable to process message right now."
-      );
+    } catch {
+      // Offline / slow-network fallback: run deterministic symptomEngine rules in the browser
+      const analysis = analyze(text, lang);
+      const related = getConditionsBySpecialty(analysis.primarySpecialty)[0];
+      const offlineReply =
+        analysis.isSelfHarm
+          ? lang === "hi"
+            ? "आपकी सुरक्षा सबसे महत्वपूर्ण है। कृपया अभी 14416 (Tele-MANAS) या आपातकाल के लिए 112 पर कॉल करें।"
+            : "Your safety matters most right now. Please call 14416 (Tele-MANAS) or 112 immediately to speak with someone who can support you."
+          : analysis.urgency === "emergency"
+          ? lang === "hi"
+            ? `तत्काल चिकित्सकीय सहायता लें (ऑफ़लाइन नियम इंजन)। आपातकाल के लिए 108 / 112 पर कॉल करें। संभावित विभाग: ${analysis.primarySpecialty}।`
+            : `Seek urgent medical attention immediately (offline rule engine). Call 108 / 112. Suggested department: ${analysis.primarySpecialty}.`
+          : lang === "hi"
+          ? `ऑफ़लाइन नियम मार्गदर्शन: लक्षणों के आधार पर ${analysis.primarySpecialty} विशेषज्ञ से परामर्श लें। यह निदान नहीं है; डॉक्टर से जांच कराएं।`
+          : `Offline rule-based guidance: Based on your message, consider consulting ${analysis.primarySpecialty}. This is not a diagnosis; confirm with a qualified doctor.`;
+
+      const fallbackData: ChatApiResponse = {
+        reply: offlineReply,
+        specialty: analysis.primarySpecialty,
+        urgency: analysis.urgency,
+        nextSteps: analysis.nextSteps,
+        redFlags: analysis.redFlags,
+        source: "rules",
+        matchedKeywords: analysis.matchedKeywords,
+        suggestedTreatmentId: analysis.suggestedTreatmentId,
+        relatedCondition:
+          related && !analysis.isSelfHarm
+            ? { slug: related.slug, name: related.name }
+            : undefined,
+        isSelfHarm: analysis.isSelfHarm,
+      };
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}`,
+          role: "assistant",
+          text: offlineReply,
+          data: fallbackData,
+        },
+      ]);
     } finally {
       setLoading(false);
     }
@@ -320,6 +370,20 @@ export default function AssistantPage() {
                             <span>{ap.estimateCostBtn}</span>
                           </Link>
                         )}
+
+                        {msg.data.relatedCondition && (
+                          <Link
+                            href={`/health/${msg.data.relatedCondition.slug}`}
+                            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3.5 py-2 text-xs font-bold text-[#0F766E] hover:bg-teal-100"
+                          >
+                            <BookOpen className="h-3.5 w-3.5 shrink-0" />
+                            <span>
+                              {lang === "hi"
+                                ? `${msg.data.relatedCondition.name.hi} के बारे में जानें`
+                                : `Learn about ${msg.data.relatedCondition.name.en}`}
+                            </span>
+                          </Link>
+                        )}
                       </div>
                     )}
 
@@ -472,5 +536,17 @@ export default function AssistantPage() {
         </form>
       </div>
     </div>
+  );
+}
+
+export default function AssistantPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-slate-100" />
+      }
+    >
+      <AssistantContent />
+    </Suspense>
   );
 }

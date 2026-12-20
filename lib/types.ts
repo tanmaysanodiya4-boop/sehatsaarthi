@@ -65,6 +65,50 @@ export interface CostFactors {
   sourceNote: string;
 }
 
+export type HealthCategory =
+  | "Heart"
+  | "Diabetes & Hormones"
+  | "Infections"
+  | "Lungs"
+  | "Bones & Joints"
+  | "Women's Health"
+  | "Mental Health"
+  | "Skin & Eyes"
+  | "Digestion"
+  | "Kidney & Urinary"
+  | "Brain & Sleep";
+
+export interface BilingualText {
+  en: string;
+  hi: string;
+}
+
+export interface BilingualList {
+  en: string[];
+  hi: string[];
+}
+
+export interface HealthCondition {
+  slug: string;
+  name: BilingualText;
+  category: HealthCategory;
+  specialty: string;
+  commonInIndia?: boolean;
+  summary: BilingualText;
+  overview: BilingualText;
+  symptoms: BilingualList;
+  causes: BilingualList;
+  treatmentApproaches: BilingualList;
+  whenToSeeDoctor: BilingualList;
+  redFlags: BilingualList;
+  prevention: BilingualList;
+  supportNote?: BilingualText;
+  relatedSlugs: string[];
+  treatmentIds: string[];
+  contentStatus: "ai_drafted";
+  lastUpdated: string;
+}
+
 export interface HospitalQuery {
   city?: City | "All";
   type?: HospitalType | "All";

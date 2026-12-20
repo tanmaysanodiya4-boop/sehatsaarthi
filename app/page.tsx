@@ -1,24 +1,52 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
   ArrowRight,
+  BookOpen,
   Building2,
   ClipboardList,
+  Cpu,
+  FileHeart,
   GitCompare,
   IndianRupee,
+  Lock,
   PhoneCall,
+  PlayCircle,
+  ReceiptText,
   ShieldCheck,
+  Sparkles,
   Stethoscope,
+  Wifi,
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
+import { calculateRealCost } from "@/lib/realCost";
+import { formatInr } from "@/components/CostCharts";
 import { UpcomingRemindersBanner } from "@/components/UpcomingRemindersBanner";
-import { AsliKharchaCompactCard } from "@/components/AsliKharchaCompactCard";
 
 export default function HomePage() {
-  const { t } = useLang();
+  const { lang, t } = useLang();
+
+  // Signature comparison preview computed live from Asli Kharcha engine (Synthetic Bhopal Knee Replacement from Sehore)
+  const signaturePreview = useMemo(() => {
+    return calculateRealCost({
+      treatmentId: "trt-07",
+      hospitalId: "bhp-05",
+      roomType: "general",
+      homeTownId: "twn-sehore",
+      attendants: 2,
+      dailyWageLost: 600,
+      savings: 45000,
+      eligibility: {
+        hasAyushmanCard: "yes",
+        age70Plus: false,
+        incomeBand: "low",
+      },
+      privateInsuranceCover: 0,
+    });
+  }, []);
 
   const featureCards = [
     {
@@ -26,6 +54,12 @@ export default function HomePage() {
       key: "assistant" as const,
       icon: Stethoscope,
       accent: "bg-teal-50 text-[#0F766E]",
+    },
+    {
+      href: "/health",
+      key: "health" as const,
+      icon: BookOpen,
+      accent: "bg-cyan-50 text-cyan-700",
     },
     {
       href: "/cost",
@@ -53,6 +87,71 @@ export default function HomePage() {
     },
   ];
 
+  const statStrip = [
+    {
+      icon: Building2,
+      value: lang === "hi" ? "30 अस्पताल" : "30 Hospitals",
+      label: lang === "hi" ? "भोपाल · इंदौर · जबलपुर" : "Bhopal · Indore · Jabalpur",
+    },
+    {
+      icon: Cpu,
+      value: lang === "hi" ? "120 ML ट्री" : "120 ML Trees",
+      label: lang === "hi" ? "P10–P90 लागत सीमा" : "Calibrated Cost Range",
+    },
+    {
+      icon: Lock,
+      value: lang === "hi" ? "100% ब्राउज़र OCR" : "100% Browser OCR",
+      label: lang === "hi" ? "बिना लॉगिन · डिवाइस पर" : "Zero Upload · Local Plan",
+    },
+    {
+      icon: Wifi,
+      value: lang === "hi" ? "EN + हिंदी PWA" : "EN + हिंदी PWA",
+      label: lang === "hi" ? "ऑफ़लाइन तैयार" : "Offline Capable",
+    },
+  ];
+
+  const threeSteps = [
+    {
+      num: "01",
+      title:
+        lang === "hi"
+          ? "लक्षण समझें और सही विभाग पाएं"
+          : "Check Symptoms & Right Department",
+      desc:
+        lang === "hi"
+          ? "अंग्रेज़ी, हिंदी या हिंग्लिश में लक्षण बताएं। आपातकाल होने पर सीधे 108/112 कार्ड और नज़दीकी ER अस्पताल दिखते हैं।"
+          : "Describe symptoms in EN, Hindi, or Hinglish. Rules detect urgency instantly, surface 108 emergency hospitals if urgent, and never invent a diagnosis.",
+      href: "/assistant",
+      cta: lang === "hi" ? "सहायक खोलें" : "Open Assistant",
+    },
+    {
+      num: "02",
+      title:
+        lang === "hi"
+          ? "स्टीकर बनाम असली खर्च देखें और तुलना करें"
+          : "See Real Cost & Compare Hospitals",
+      desc:
+        lang === "hi"
+          ? "अस्पताल बिल के अलावा आयुष्मान PM-JAY, जन औषधि जेनेरिक, गांव से यात्रा, परिजन खर्च और दिहाड़ी नुकसान जोड़कर सही अस्पताल चुनें।"
+          : "Go beyond hospital sticker price: include Ayushman PM-JAY, Jan Aushadhi generics, travel, attendant food/stay, and lost wages, then compare side by side.",
+      href: "/asli-kharcha",
+      cta: lang === "hi" ? "असली खर्च देखें" : "Open Asli Kharcha",
+    },
+    {
+      num: "03",
+      title:
+        lang === "hi"
+          ? "बिल/रिपोर्ट जांचें और प्लान सेव करें"
+          : "Audit Bills & Track Your Care Plan",
+      desc:
+        lang === "hi"
+          ? "बढ़ाए गए अस्पताल बिल या लैब रिपोर्ट को सीधे ब्राउज़र में पढ़ें और कैलेंडर रिमाइंडर (.ics) व बजट ट्रैकर के साथ सेव करें।"
+          : "Scan hospital bills and lab reports privately in-browser with Tesseract OCR, flag overcharges, and save checklists with .ics calendar reminders locally.",
+      href: "/bill-check",
+      cta: lang === "hi" ? "बिल जांच खोलें" : "Open Bill Checker",
+    },
+  ];
+
   return (
     <div className="space-y-8">
       {/* Visible Medical Disclaimer Banner */}
@@ -60,15 +159,15 @@ export default function HomePage() {
         role="note"
         className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-sm font-medium text-amber-900"
       >
-        <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600" />
+        <AlertTriangle className="h-5 w-5 shrink-0 text-amber-700" />
         <span>{t.disclaimer}</span>
       </div>
 
       {/* Upcoming Health Plan Reminders (shown when plans have today/tomorrow/overdue steps) */}
       <UpcomingRemindersBanner />
 
-      {/* Hero Section */}
-      <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-10">
+      {/* SIGNATURE FEATURE LEAD: Sticker Price vs Your Real Cost + Emergency 108 */}
+      <section className="rounded-2xl border border-teal-200/80 bg-white p-6 shadow-sm sm:p-8 lg:p-10">
         <div className="grid items-center gap-8 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-7">
             <div className="inline-flex items-center gap-2 rounded-full bg-teal-50 px-3.5 py-1.5 text-xs font-semibold text-[#0F766E] ring-1 ring-teal-200">
@@ -76,7 +175,7 @@ export default function HomePage() {
               <span>{t.brandName} · Tier 2 / Tier 3 India</span>
             </div>
 
-            <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
+            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
               {t.tagline}
             </h1>
 
@@ -84,30 +183,44 @@ export default function HomePage() {
               {t.subtitle}
             </p>
 
-            {/* Primary Navigation CTAs */}
+            {/* Primary Actions: Signature Asli Kharcha + Guided Demo + Assistant */}
             <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
               <Link
-                href="/assistant"
-                className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[#0F766E] px-6 py-3.5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-[#115E59]"
+                href="/asli-kharcha"
+                className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[#0F766E] px-6 py-3.5 text-base font-bold text-white shadow-sm transition-colors hover:bg-[#115E59]"
               >
-                <Stethoscope className="h-5 w-5" />
-                <span>{t.startAssistantBtn}</span>
+                <Sparkles className="h-5 w-5" />
+                <span>
+                  {lang === "hi"
+                    ? "अपना असली खर्च जांचें"
+                    : "Check Sticker vs Real Cost"}
+                </span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
 
               <Link
-                href="/hospitals"
-                className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-6 py-3.5 text-base font-semibold text-slate-800 transition-colors hover:border-[#0F766E]/40 hover:bg-teal-50/50 hover:text-[#0F766E]"
+                href="/demo"
+                className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border-2 border-[#0F766E]/30 bg-teal-50/70 px-5 py-3.5 text-base font-bold text-[#0F766E] transition-colors hover:bg-teal-100"
               >
-                <Building2 className="h-5 w-5 text-[#0F766E]" />
-                <span>{t.exploreHospitalsBtn}</span>
+                <PlayCircle className="h-5 w-5" />
+                <span>
+                  {lang === "hi" ? "5-चरण डेमो शुरू करें" : "Start 5-Step Demo"}
+                </span>
+              </Link>
+
+              <Link
+                href="/assistant"
+                className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-base font-semibold text-slate-800 transition-colors hover:border-[#0F766E]/40 hover:bg-teal-50/50 hover:text-[#0F766E]"
+              >
+                <Stethoscope className="h-5 w-5 text-[#0F766E]" />
+                <span>{t.startAssistantBtn}</span>
               </Link>
             </div>
           </div>
 
-          {/* Big Red Emergency 108 Card */}
+          {/* Big Red Emergency 108 Action Card */}
           <div className="lg:col-span-5">
-            <div className="rounded-2xl border border-red-200 bg-red-50/70 p-6">
+            <div className="rounded-2xl border-2 border-red-200 bg-red-50/80 p-6 shadow-xs">
               <p className="text-xs font-bold uppercase tracking-wider text-red-700">
                 {t.emergencySub}
               </p>
@@ -118,45 +231,217 @@ export default function HomePage() {
                 <PhoneCall className="h-6 w-6 shrink-0" />
                 <span>{t.emergencyBtn}</span>
               </Link>
-              <a
-                href="tel:108"
-                className="mt-2.5 flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100"
-              >
-                <PhoneCall className="h-3.5 w-3.5" />
-                <span>108 Direct Ambulance Dial</span>
-              </a>
-
-              <div className="mt-5 grid grid-cols-2 gap-3 text-xs font-medium text-slate-700">
-                <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200/80">
-                  {t.stats.hospitals}
-                </div>
-                <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200/80">
-                  {t.stats.cities}
-                </div>
-                <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200/80">
-                  {t.stats.treatments}
-                </div>
-                <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200/80">
-                  {t.stats.transparent}
-                </div>
+              <div className="mt-3 grid grid-cols-2 gap-2.5">
+                <a
+                  href="tel:108"
+                  className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100"
+                >
+                  <PhoneCall className="h-3.5 w-3.5" />
+                  <span>108 Ambulance</span>
+                </a>
+                <a
+                  href="tel:112"
+                  className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100"
+                >
+                  <PhoneCall className="h-3.5 w-3.5" />
+                  <span>112 Emergency</span>
+                </a>
               </div>
+              <p className="mt-3 text-center text-[11px] font-medium text-red-900/80">
+                {lang === "hi"
+                  ? "मानसिक स्वास्थ्य हेल्पलाइन: Tele-MANAS 14416"
+                  : "Mental health crisis support: Tele-MANAS 14416"}
+              </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Featured Signature Module: Asli Kharcha */}
-      <AsliKharchaCompactCard />
+      {/* Big "Sticker Price vs Your Real Cost" Signature Spotlight */}
+      <section
+        aria-labelledby="asli-spotlight-heading"
+        className="rounded-2xl border-2 border-[#0F766E]/30 bg-gradient-to-br from-teal-50/90 via-white to-emerald-50/70 p-6 shadow-sm sm:p-8"
+      >
+        <div className="grid items-center gap-6 lg:grid-cols-12">
+          <div className="space-y-3 lg:col-span-6">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0F766E] px-3 py-1 text-xs font-bold text-white">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>
+                {lang === "hi"
+                  ? "प्रमुख इंजन · असली खर्च"
+                  : "Signature Feature · Asli Kharcha"}
+              </span>
+            </span>
 
-      {/* 5 Feature Module Cards */}
-      <section className="space-y-5">
+            <h2
+              id="asli-spotlight-heading"
+              className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl"
+            >
+              {lang === "hi"
+                ? "स्टीकर कीमत बनाम आपका असली जेब खर्च"
+                : "Sticker Price vs Your Real Out-of-Pocket Cost"}
+            </h2>
+
+            <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
+              {lang === "hi"
+                ? "अस्पतालों के विज्ञापन में दिखने वाली कीमत अधूरी होती है। सेहतसारथी आयुष्मान PM-JAY, जन औषधि जेनेरिक, कस्बे/गांव से यात्रा, परिजन के ठहरने और दिहाड़ी नुकसान को जोड़कर वास्तविक खर्च दिखाता है।"
+                : "Hospital rate cards miss half the story. For a sample knee replacement in Bhopal from Sehore, our engine calculates scheme deductions, Jan Aushadhi medicine savings, plus family travel, lodging, and lost daily wages."}
+            </p>
+
+            <div className="flex flex-wrap gap-3 pt-1">
+              <Link
+                href="/asli-kharcha"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#115E59]"
+              >
+                <span>
+                  {lang === "hi"
+                    ? "अपना असली खर्च निकालें"
+                    : "Calculate Your Asli Kharcha"}
+                </span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/bill-check"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 hover:border-[#0F766E] hover:text-[#0F766E]"
+              >
+                <ReceiptText className="h-4 w-4 text-[#0F766E]" />
+                <span>
+                  {lang === "hi" ? "बिल जांचें" : "Check a Hospital Bill"}
+                </span>
+              </Link>
+            </div>
+          </div>
+
+          {/* Live Engine Waterfall Comparison Card */}
+          {signaturePreview && (
+            <div className="grid gap-3 sm:grid-cols-2 lg:col-span-6">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  {lang === "hi" ? "अस्पताल का स्टीकर खर्च" : "Hospital Sticker Price"}
+                </p>
+                <p className="mt-2 text-2xl font-black text-slate-900 sm:text-3xl">
+                  {formatInr(signaturePreview.stickerPrice.expected)}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  {signaturePreview.treatmentName} ({signaturePreview.hospitalName})
+                </p>
+              </div>
+
+              <div className="rounded-2xl border-2 border-[#0F766E] bg-white p-5 shadow-xs">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#0F766E]">
+                  {lang === "hi" ? "आपका संभावित असली खर्च" : "Your Likely Real Cost"}
+                </p>
+                <p className="mt-2 text-2xl font-black text-[#0F766E] sm:text-3xl">
+                  {formatInr(signaturePreview.realOutOfPocket.expected)}
+                </p>
+                <p className="mt-1 text-xs font-medium text-emerald-700">
+                  −{formatInr(signaturePreview.schemeCoverage.expected)} PM-JAY · −
+                  {formatInr(signaturePreview.medicinesSaving.expected)} Generics
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-white/90 p-4 sm:col-span-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
+                  <span className="font-semibold">
+                    {lang === "hi"
+                      ? "अदृश्य खर्च जोड़े गए (यात्रा + ठहरना + 6 दिन दिहाड़ी):"
+                      : "Hidden costs added (Sehore travel + food/stay + wages):"}
+                  </span>
+                  <span className="font-bold text-amber-800">
+                    +{formatInr(signaturePreview.indirectCosts.total)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Stat Strip */}
+      <section aria-label="Platform highlights" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {statStrip.map((item) => {
+          const Icon = item.icon;
+          return (
+            <div
+              key={item.value}
+              className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+            >
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-[#0F766E]">
+                <Icon className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-extrabold text-slate-900 sm:text-base">
+                  {item.value}
+                </p>
+                <p className="truncate text-xs text-slate-500">{item.label}</p>
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      {/* 3 Steps Care Journey */}
+      <section aria-labelledby="three-steps-heading" className="space-y-4">
         <div className="space-y-1">
-          <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-            {t.modulesHeading}
+          <h2
+            id="three-steps-heading"
+            className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl"
+          >
+            {lang === "hi"
+              ? "सेहतसारथी कैसे काम करता है — 3 आसान कदम"
+              : "How SehatSaarthi Works in 3 Simple Steps"}
           </h2>
-          <p className="text-sm text-slate-600 sm:text-base">
-            {t.modulesSubheading}
-          </p>
+        </div>
+
+        <div className="grid gap-5 md:grid-cols-3">
+          {threeSteps.map((st) => (
+            <div
+              key={st.num}
+              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+            >
+              <div>
+                <span className="inline-flex rounded-lg bg-teal-50 px-2.5 py-1 text-xs font-extrabold text-[#0F766E]">
+                  {lang === "hi" ? `कदम ${st.num}` : `STEP ${st.num}`}
+                </span>
+                <h3 className="mt-3 text-lg font-bold text-slate-900">
+                  {st.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                  {st.desc}
+                </p>
+              </div>
+              <Link
+                href={st.href}
+                className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-[#0F766E] hover:underline"
+              >
+                <span>{st.cta}</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* All Core Feature Module Cards */}
+      <section className="space-y-5">
+        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+          <div className="space-y-1">
+            <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+              {t.modulesHeading}
+            </h2>
+            <p className="text-sm text-slate-600 sm:text-base">
+              {t.modulesSubheading}
+            </p>
+          </div>
+          <Link
+            href="/report"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F766E] hover:underline"
+          >
+            <FileHeart className="h-4 w-4" />
+            <span>
+              {lang === "hi" ? "लैब रिपोर्ट सारांशक" : "Lab Report Summarizer"}
+            </span>
+          </Link>
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

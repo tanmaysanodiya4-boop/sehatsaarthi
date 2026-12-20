@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -49,10 +50,12 @@ const STATUS_BADGE_CLASSES: Record<LineFlagSeverity, string> = {
   red: "bg-red-50 text-red-700 ring-red-200",
 };
 
-export default function BillCheckPage() {
+function BillCheckContent() {
   const { lang, t } = useLang();
   const bc = t.billCheckPage;
   const cp = t.costPage;
+  const searchParams = useSearchParams();
+  const sampleParam = searchParams.get("sample");
 
   const treatments = useMemo(() => getAllTreatments(), []);
 
@@ -93,6 +96,22 @@ export default function BillCheckPage() {
   useEffect(() => {
     setPolishedSummary(null);
   }, [analysis?.fairPriceScore, analysis?.totalBilled, lang]);
+
+  useEffect(() => {
+    if (!sampleParam) return;
+    const match = SYNTHETIC_SAMPLE_BILLS.find((s) => s.id === sampleParam);
+    if (match) {
+      setOcrError(null);
+      setTreatmentId(match.treatmentId);
+      setCity(match.city);
+      setHospitalType(match.hospitalType);
+      setRoomType(match.roomType);
+      setRawText(match.rawText);
+      const parsed = parseBillText(match.rawText);
+      setItems(parsed.items);
+      setStatedTotal(parsed.statedTotal);
+    }
+  }, [sampleParam]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -726,5 +745,17 @@ export default function BillCheckPage() {
         </ul>
       </div>
     </div>
+  );
+}
+
+export default function BillCheckPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-slate-100" />
+      }
+    >
+      <BillCheckContent />
+    </Suspense>
   );
 }

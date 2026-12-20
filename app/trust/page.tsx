@@ -1,14 +1,22 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   BarChart3,
+  BrainCircuit,
   CheckCircle2,
   Cpu,
   Database,
+  FileWarning,
+  HardDrive,
+  Lock,
+  PhoneCall,
   Scale,
+  ShieldAlert,
   ShieldCheck,
+  Stethoscope,
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { formatInr } from "@/components/CostCharts";
@@ -117,6 +125,190 @@ export default function TrustPage() {
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base">
           {tp.subtitle}
         </p>
+      </div>
+
+      {/* Prominent Emergency Callout */}
+      <section
+        aria-labelledby="trust-emergency-heading"
+        className="rounded-2xl border-2 border-red-300 bg-red-50 p-5 shadow-sm"
+      >
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <ShieldAlert className="mt-0.5 h-6 w-6 shrink-0 text-red-600" />
+            <div>
+              <h2
+                id="trust-emergency-heading"
+                className="text-base font-bold text-red-900 sm:text-lg"
+              >
+                {lang === "hi"
+                  ? "आपातकालीन सूचना — AI उत्तर का इंतज़ार न करें"
+                  : "Emergency Notice — Never Wait for AI in a Crisis"}
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-red-800 sm:text-sm">
+                {lang === "hi"
+                  ? "सीने में दर्द, सांस लेने में तकलीफ़, भारी रक्तस्राव, बेहोशी या लकवे के संकेतों पर तुरंत 108 / 112 पर कॉल करें। मानसिक संकट के लिए Tele-MANAS 14416 पर कॉल करें।"
+                  : "For chest pain with sweating, trouble breathing, heavy bleeding, unconsciousness, or stroke signs, call 108 (Ambulance) or 112 immediately. For mental health crisis support, call Tele-MANAS 14416."}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <a
+              href="tel:108"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-red-700"
+            >
+              <PhoneCall className="h-3.5 w-3.5" />
+              <span>108</span>
+            </a>
+            <a
+              href="tel:112"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-red-300 bg-white px-3.5 py-2 text-xs font-bold text-red-700 hover:bg-red-100"
+            >
+              <span>112</span>
+            </a>
+            <Link
+              href="/hospitals?mode=emergency"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-red-300 bg-white px-3.5 py-2 text-xs font-bold text-red-700 hover:bg-red-100"
+            >
+              <span>{lang === "hi" ? "आपातकालीन अस्पताल" : "ER Hospitals"}</span>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Responsible AI Grid: Symptom Engine + Why No Diagnosis + Privacy + Synthetic Sources */}
+      <div className="grid gap-6 md:grid-cols-2">
+        {/* 1. Symptom Engine: Rules + LLM */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
+          <div className="flex items-center gap-2 text-[#0F766E]">
+            <BrainCircuit className="h-5 w-5" />
+            <h2 className="text-lg font-bold text-slate-900">
+              {lang === "hi"
+                ? "लक्षण इंजन कैसे काम करता है (नियम + LLM)"
+                : "How the Symptom Engine Works (Rules + LLM)"}
+            </h2>
+          </div>
+          <ul className="space-y-2 text-xs leading-relaxed text-slate-700 sm:text-sm">
+            <li>
+              <strong>
+                {lang === "hi" ? "1. पारदर्शी नियम पहले:" : "1. Deterministic Rules First:"}
+              </strong>{" "}
+              {lang === "hi"
+                ? "हमारा शुद्ध टाइपस्क्रिप्ट इंजन (EN/हिंदी/हिंग्लिश) पहले तात्कालिकता (emergency / urgent / routine), लाल संकेत और सही विभाग चुनता है।"
+                : "Our bilingual rule engine (EN/Hindi/Hinglish) runs first in code to score 14 hospital specialties, urgency level, and red-flag warning signs."}
+            </li>
+            <li>
+              <strong>
+                {lang === "hi" ? "2. शून्य-देरी आपातकाल बाईपास:" : "2. Zero-Latency Emergency Bypass:"}
+              </strong>{" "}
+              {lang === "hi"
+                ? "आपातकालीन या मानसिक संकट (14416) संदेश सीधे सुरक्षित कार्ड दिखाते हैं और कभी LLM तक नहीं भेजे जाते।"
+                : "Emergency symptoms and self-harm messages return verified helpline/108 action cards immediately and never wait for an LLM."}
+            </li>
+            <li>
+              <strong>
+                {lang === "hi" ? "3. वैकल्पिक सरल व्याख्या (Gemini):" : "3. Optional Simple Explanation (Gemini):"}
+              </strong>{" "}
+              {lang === "hi"
+                ? "गैर-आपातकालीन स्थितियों में Gemini केवल नियम-इंजन के परिणाम को 120 शब्दों से कम सरल भाषा में समझाता है। ऑफ़लाइन या बिना API कुंजी के भी सिस्टम 100% चलता है।"
+                : "For non-emergency queries, Gemini only explains the rule engine's specialty and next steps under 120 words and cannot override urgency. Offline or without an API key, rules take over cleanly."}
+            </li>
+          </ul>
+        </section>
+
+        {/* 2. Why No Diagnosis */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
+          <div className="flex items-center gap-2 text-[#0F766E]">
+            <Stethoscope className="h-5 w-5" />
+            <h2 className="text-lg font-bold text-slate-900">
+              {lang === "hi"
+                ? "कोई निदान (Diagnosis) क्यों नहीं?"
+                : "Why There Is No Medical Diagnosis"}
+            </h2>
+          </div>
+          <p className="text-xs leading-relaxed text-slate-700 sm:text-sm">
+            {lang === "hi"
+              ? "सेहतसारथी एक स्वास्थ्य नेविगेशन सहायक है, डॉक्टर का विकल्प नहीं। बिना शारीरिक जांच, लैब टेस्ट और चिकित्सकीय इतिहास के बीमारी का नाम या दवाई की खुराक बताना असुरक्षित है।"
+              : "SehatSaarthi is a healthcare navigation aid, not a clinician. Guessing a final disease or recommending prescription drugs/dosages without physical examination and lab confirmation is unsafe."}
+          </p>
+          <div className="rounded-xl bg-teal-50/70 p-3.5 text-xs text-slate-700 ring-1 ring-teal-200">
+            <span className="font-bold text-[#0F766E]">
+              {lang === "hi" ? "सुरक्षा सीमा:" : "Safety-by-Design Boundary:"}
+            </span>{" "}
+            {lang === "hi"
+              ? "हम केवल सही विशेषज्ञ विभाग, तात्कालिकता स्तर, सामान्य जांच और नजदीकी अस्पताल व पारदर्शी खर्च बताते हैं।"
+              : "We surface the likely specialty department, urgency level, red flags, fair cost ranges, and verified hospitals — never disease diagnoses or medication doses."}
+          </div>
+        </section>
+
+        {/* 3. Privacy Architecture */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
+          <div className="flex items-center gap-2 text-[#0F766E]">
+            <Lock className="h-5 w-5" />
+            <h2 className="text-lg font-bold text-slate-900">
+              {lang === "hi"
+                ? "गोपनीयता वास्तुकला (Privacy-First)"
+                : "Privacy Architecture (Device-First)"}
+            </h2>
+          </div>
+          <ul className="space-y-2 text-xs leading-relaxed text-slate-700 sm:text-sm">
+            <li className="flex items-start gap-2">
+              <HardDrive className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
+              <span>
+                {lang === "hi"
+                  ? "केवल लोकल स्टोरेज, कोई लॉगिन नहीं: मेरा प्लान, स्वास्थ्य प्रोफ़ाइल और तुलना सूची आपके ब्राउज़र (localStorage) में रहती है और एक क्लिक में हटाई जा सकती है।"
+                  : "Local-only storage & zero login: My Plan, Health Profile (saved only with explicit consent), and Compare lists live solely in browser localStorage with one-click full wipe."}
+              </span>
+            </li>
+            <li className="flex items-start gap-2">
+              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
+              <span>
+                {lang === "hi"
+                  ? "ब्राउज़र में 100% OCR: बिल जांच (/bill-check) और लैब रिपोर्ट (/report) फ़ोटो व PDF आपके डिवाइस पर Tesseract.js / PDF.js से पढ़े जाते हैं — सर्वर पर कोई फ़ाइल अपलोड नहीं होती।"
+                  : "100% in-browser OCR: Bill Checker (/bill-check) and Report Summarizer (/report) process images & PDFs locally via Tesseract.js + PDF.js — zero file uploads."}
+              </span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
+              <span>
+                {lang === "hi"
+                  ? "LLM कॉल से पहले PII हटाना: फ़ोन नंबर, ईमेल और पहचान संख्याएं किसी भी वैकल्पिक AI कॉल से पहले हटा दी जाती हैं (20 अनुरोध/मिनट सीमा के साथ)।"
+                  : "PII stripped before LLM calls: Phone numbers, email addresses, and personal identifiers are scrubbed before optional Gemini calls, protected by 20 req/min IP rate limits."}
+              </span>
+            </li>
+          </ul>
+        </section>
+
+        {/* 4. Synthetic Data Sources & Known Limitations */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
+          <div className="flex items-center gap-2 text-[#0F766E]">
+            <FileWarning className="h-5 w-5" />
+            <h2 className="text-lg font-bold text-slate-900">
+              {lang === "hi"
+                ? "सिंथेटिक डेटा स्रोत और ज्ञात सीमाएं"
+                : "Synthetic Data Sources & Known Limitations"}
+            </h2>
+          </div>
+          <ul className="space-y-2 text-xs leading-relaxed text-slate-700 sm:text-sm">
+            <li>
+              <strong>{lang === "hi" ? "डेटासेट:" : "Seeded Synthetic Data:"}</strong>{" "}
+              {lang === "hi"
+                ? "भोपाल, इंदौर व जबलपुर के 30 सिंथेटिक अस्पताल, 20 पैकेज, 15 कस्बे/गांव, 3,000 सिमुलेटेड खर्च केस और 41 स्वास्थ्य कोश गाइड।"
+                : "30 synthetic hospitals across Bhopal, Indore & Jabalpur (with synthetic PM-JAY flags), 20 treatments, 15 regional MP towns, 3,000 simulated billing episodes, and 41 AI-drafted Health Library guides."}
+            </li>
+            <li>
+              <strong>{lang === "hi" ? "सीमा 1 — वास्तविक कोटेशन नहीं:" : "Limitation 1 — Not Real Quotes:"}</strong>{" "}
+              {lang === "hi"
+                ? "खर्च अनुमान और PM-JAY पात्रता केवल शैक्षणिक/सांकेतिक हैं; भर्ती से पहले अस्पताल बिलिंग डेस्क और आधिकारिक आयुष्मान ऐप से पुष्टि करें।"
+                : "Prices and PM-JAY indicators are synthetic models for planning, not binding hospital quotes; verify coverage in the official Ayushman app or PM-JAY desk."}
+            </li>
+            <li>
+              <strong>{lang === "hi" ? "सीमा 2 — सामान्य लैब सीमाएं:" : "Limitation 2 — Indicative Lab & OCR Accuracy:"}</strong>{" "}
+              {lang === "hi"
+                ? "ब्राउज़र OCR में धुंधली फ़ोटो पर त्रुटि हो सकती है — संपादन योग्य तालिका से मान सुधारें। अंतर्निहित संदर्भ सीमाएं सामान्य वयस्क मान हैं।"
+                : "Mobile photos with glare can cause OCR misreads (editable tables allow instant fixes); fallback reference ranges are general adult norms rather than age/lab-specific intervals."}
+            </li>
+          </ul>
+        </section>
       </div>
 
       {/* Model Card Section */}

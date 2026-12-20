@@ -3,6 +3,7 @@ import { Inter, Noto_Sans_Devanagari } from "next/font/google";
 import { LanguageProvider } from "@/lib/i18n";
 import { CompareProvider } from "@/lib/compareStore";
 import { AppShell } from "@/components/AppShell";
+import { PwaProvider } from "@/components/PwaRegister";
 import "./globals.css";
 
 const inter = Inter({
@@ -23,6 +24,18 @@ export const metadata: Metadata = {
   description:
     "AI-powered smart healthcare navigator and transparent medical cost platform for Tier 2 & Tier 3 India.",
   manifest: "/manifest.json",
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: "/icons/icon-192.png",
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "SehatSaarthi",
+  },
 };
 
 export const viewport: Viewport = {
@@ -40,9 +53,11 @@ export default function RootLayout({
     <html lang="en" className={`${inter.variable} ${notoDevanagari.variable}`}>
       <body className="font-sans antialiased">
         <LanguageProvider>
-          <CompareProvider>
-            <AppShell>{children}</AppShell>
-          </CompareProvider>
+          <PwaProvider>
+            <CompareProvider>
+              <AppShell>{children}</AppShell>
+            </CompareProvider>
+          </PwaProvider>
         </LanguageProvider>
       </body>
     </html>

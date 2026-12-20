@@ -2,10 +2,13 @@ import hospitalsRaw from "../data/hospitals.json";
 import treatmentsRaw from "../data/treatments.json";
 import factorsRaw from "../data/factors.json";
 import townsRaw from "../data/towns.json";
+import conditionsRaw from "../data/conditions.json";
 import type {
   City,
   CostEstimate,
   CostFactors,
+  HealthCategory,
+  HealthCondition,
   HomeTown,
   Hospital,
   HospitalQuery,
@@ -18,6 +21,7 @@ const hospitals = hospitalsRaw as Hospital[];
 const treatments = treatmentsRaw as Treatment[];
 const factors = factorsRaw as CostFactors;
 const towns = townsRaw as HomeTown[];
+const conditions = conditionsRaw as HealthCondition[];
 
 /**
  * Returns all seeded hospitals across Bhopal, Indore, and Jabalpur.
@@ -217,4 +221,67 @@ export function getTreatmentPmjayInfo(treatment: Treatment): {
     coveredShare:
       typeof treatment.coveredShare === "number" ? treatment.coveredShare : 0,
   };
+}
+
+const HEALTH_CATEGORY_ORDER: HealthCategory[] = [
+  "Heart",
+  "Diabetes & Hormones",
+  "Infections",
+  "Lungs",
+  "Bones & Joints",
+  "Women's Health",
+  "Mental Health",
+  "Skin & Eyes",
+  "Digestion",
+  "Kidney & Urinary",
+  "Brain & Sleep",
+];
+
+/**
+ * Returns all A-Z Health Library conditions sorted alphabetically by English name.
+ */
+export function getAllConditions(): HealthCondition[] {
+  return [...conditions].sort((a, b) => a.name.en.localeCompare(b.name.en));
+}
+
+/**
+ * Finds a single Health Library condition by slug.
+ */
+export function getConditionBySlug(slug: string): HealthCondition | undefined {
+  return conditions.find((c) => c.slug === slug);
+}
+
+/**
+ * Returns Health Library conditions matching a specific category.
+ */
+export function getConditionsByCategory(
+  category: HealthCategory
+): HealthCondition[] {
+  return getAllConditions().filter((c) => c.category === category);
+}
+
+/**
+ * Returns Health Library conditions matching a hospital specialty.
+ */
+export function getConditionsBySpecialty(
+  specialty: string
+): HealthCondition[] {
+  const lower = specialty.trim().toLowerCase();
+  return getAllConditions().filter(
+    (c) => c.specialty.toLowerCase() === lower
+  );
+}
+
+/**
+ * Returns conditions marked common in Tier 2/3 India for quick discovery.
+ */
+export function getCommonConditions(): HealthCondition[] {
+  return getAllConditions().filter((c) => Boolean(c.commonInIndia));
+}
+
+/**
+ * Returns the ordered list of Health Library categories.
+ */
+export function getHealthCategories(): HealthCategory[] {
+  return HEALTH_CATEGORY_ORDER;
 }
