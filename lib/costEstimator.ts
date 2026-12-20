@@ -14,6 +14,8 @@ export interface EstimateRequest {
   roomType: RoomType;
   stayDays?: number;
   ageBand?: AgeBand;
+  /** Optional hydrated treatment (e.g. from live Supabase DB beyond the 20 offline JSON rows). */
+  treatmentOverride?: Treatment;
 }
 
 export interface HiddenCostItem {
@@ -133,7 +135,7 @@ function buildHiddenCosts(
  * itemized breakdown, hidden costs, feature importances, and city comparison.
  */
 export function estimate(req: EstimateRequest): CostEstimationOutput | null {
-  const treatment = getTreatmentById(req.treatmentId);
+  const treatment = req.treatmentOverride ?? getTreatmentById(req.treatmentId);
   if (!treatment) return null;
 
   const factors = getCostFactors();

@@ -11,7 +11,7 @@ import {
 import { estimate } from "./costEstimator";
 import { getCostModelArtifact } from "./costModel";
 import { haversineDistanceKm } from "./geo";
-import type { RoomType } from "./types";
+import type { HomeTown, Hospital, RoomType, Treatment } from "./types";
 
 export type AyushmanCardStatus = "yes" | "no" | "not_sure";
 export type IncomeBand = "low" | "lower_middle" | "middle";
@@ -34,6 +34,11 @@ export interface RealCostInput {
   eligibility: EligibilitySelfCheck;
   privateInsuranceCover?: number;
   earnersCount?: number; // default 1
+  /** Optional live Supabase entities when estimating beyond /data/*.json. */
+  treatmentOverride?: Treatment;
+  hospitalOverride?: Hospital;
+  homeTownOverride?: HomeTown;
+  allHospitalsOverride?: Hospital[];
 }
 
 export interface CostBand {
@@ -137,10 +142,10 @@ type CoreResult = Omit<RealCostResult, "levers">;
  * Jan Aushadhi generic discount, indirect travel/lodging/wage costs, and affordability.
  */
 export function computeRealCostCore(input: RealCostInput): CoreResult | null {
-  const treatment = getTreatmentById(input.treatmentId);
-  const hospital = getHospitalById(input.hospitalId);
+  const treatment = input.treatmentOverride ?? getTreatmentById(input.treatmentId);
+  const hospital = input.hospitalOverride ?? getHospitalById(input.hospitalId);
   const homeTown =
-    getHomeTownById(input.homeTownId) ?? getHomeTowns()[0];
+    input.homeTownOverride ?? getHomeTownById(input.homeTownId) ?? getHomeTowns()[0];
 
   if (!treatment || !hospital || !homeTown) return null;
 
@@ -152,6 +157,7 @@ export function computeRealCostCore(input: RealCostInput): CoreResult | null {
     cityTier: hospital.tier,
     hospitalType: hospital.type,
     roomType: input.roomType,
+    treatmentOverride: treatment,
   });
 
   if (!baseEst) return null;
@@ -386,11 +392,14 @@ export function calculateRealCost(input: RealCostInput): RealCostResult | null {
   const core = computeRealCostCore(input);
   if (!core) return null;
 
-  const treatment = getTreatmentById(input.treatmentId)!;
-  const currentHospital = getHospitalById(input.hospitalId)!;
+  const treatment = (input.treatmentOverride ?? getTreatmentById(input.treatmentId))!;
+  const currentHospital = (input.hospitalOverride ?? getHospitalById(input.hospitalId))!;
   const homeTown =
-    getHomeTownById(input.homeTownId) ?? getHomeTowns()[0];
-  const allHospitals = getAllHospitals();
+    input.homeTownOverride ?? getHomeTownById(input.homeTownId) ?? getHomeTowns()[0];
+  const allHospitals =
+    input.allHospitalsOverride && input.allHospitalsOverride.length > 0
+      ? input.allHospitalsOverride
+      : getAllHospitals();
 
   const levers: CostReductionLever[] = [];
 
@@ -405,7 +414,11 @@ export function calculateRealCost(input: RealCostInput): RealCostResult | null {
     let bestAlt: { hospitalId: string; name: string; expected: number } | null =
       null;
     for (const h of empanelledCandidates) {
-      const alt = computeRealCostCore({ ...input, hospitalId: h.id });
+      const alt = computeRealCostCore({
+        ...input,
+        hospitalId: h.id,
+        hospitalOverride: h,
+      });
       if (
         alt &&
         (!bestAlt || alt.realOutOfPocket.expected < bestAlt.expected)
@@ -467,7 +480,11 @@ export function calculateRealCost(input: RealCostInput): RealCostResult | null {
 
   if (closerCandidates.length > 0) {
     const nearest = closerCandidates[0];
-    const alt = computeRealCostCore({ ...input, hospitalId: nearest.h.id });
+    const alt = computeRealCostCore({
+      ...input,
+      hospitalId: nearest.h.id,
+      hospitalOverride: nearest.h,
+    });
     if (alt) {
       const travelSaved =
         core.indirectCosts.travel - alt.indirectCosts.travel;

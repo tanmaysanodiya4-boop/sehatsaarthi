@@ -321,6 +321,7 @@ function HospitalsDiscoveryContent() {
           cityTier: hospital.tier,
           hospitalType: hospital.type,
           roomType: "general",
+          treatmentOverride: activeTreatment,
         });
         baseTypeEstimate = res?.mlEstimate ?? 0;
         estimateCache.set(cacheKey, baseTypeEstimate);

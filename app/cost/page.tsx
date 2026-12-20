@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -36,9 +36,13 @@ const AGE_BANDS: AgeBand[] = ["0-17", "18-35", "36-55", "56+"];
 function CostEstimatorContent() {
   const { lang, t } = useLang();
   const cp = t.costPage;
-  const { facilities: liveFacilities } = useDataTrust();
+  const { facilities: liveFacilities, treatments: liveTreatments } =
+    useDataTrust();
   const searchParams = useSearchParams();
-  const treatments = useMemo(() => getAllTreatments(), []);
+  const treatments = useMemo(
+    () => (liveTreatments.length > 0 ? liveTreatments : getAllTreatments()),
+    [liveTreatments]
+  );
 
   const urlTreatmentId = searchParams.get("treatment");
   const urlCity = searchParams.get("city") as City | null;
@@ -122,44 +126,52 @@ function CostEstimatorContent() {
     return () => document.removeEventListener("mousedown", handleOutside);
   }, []);
 
-  async function runEstimate(params: {
-    treatmentId: string;
-    city: City;
-    hospitalType: HospitalType;
-    roomType: RoomType;
-    ageBand: AgeBand;
-  }) {
-    setLoading(true);
-    setError(null);
-    setSavedStub(false);
-    try {
-      const res = await fetch("/api/estimate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(params),
-      });
-      if (!res.ok) {
-        throw new Error("Failed to compute estimate");
-      }
-      const data = (await res.json()) as CostEstimationOutput;
-      setResult(data);
-    } catch {
-      // Offline / slow-network fallback: run pure TypeScript ML inference directly in the browser
+  const runEstimate = useCallback(
+    async (params: {
+      treatmentId: string;
+      city: City;
+      hospitalType: HospitalType;
+      roomType: RoomType;
+      ageBand: AgeBand;
+    }) => {
+      setLoading(true);
+      setError(null);
+      setSavedStub(false);
       try {
-        const localData = estimate(params);
-        setResult(localData);
+        const res = await fetch("/api/estimate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(params),
+        });
+        if (!res.ok) {
+          throw new Error("Failed to compute estimate");
+        }
+        const data = (await res.json()) as CostEstimationOutput;
+        setResult(data);
       } catch {
-        setError("Could not calculate estimate. Please try again.");
+        // Offline / slow-network fallback: run pure TypeScript ML inference directly in the browser
+        try {
+          const localData = estimate({
+            ...params,
+            treatmentOverride: treatments.find(
+              (tr) => tr.id === params.treatmentId
+            ),
+          });
+          setResult(localData);
+        } catch {
+          setError("Could not calculate estimate. Please try again.");
+        }
+      } finally {
+        setLoading(false);
       }
-    } finally {
-      setLoading(false);
-    }
-  }
+    },
+    [treatments]
+  );
 
   // Run initial estimate and re-run cleanly whenever inputs change
   useEffect(() => {
     runEstimate({ treatmentId, city, hospitalType, roomType, ageBand });
-  }, [treatmentId, city, hospitalType, roomType, ageBand]);
+  }, [runEstimate, treatmentId, city, hospitalType, roomType, ageBand]);
 
   const breakdownRows = useMemo(() => {
     if (!result) return [];

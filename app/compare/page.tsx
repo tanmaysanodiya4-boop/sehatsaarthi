@@ -246,6 +246,8 @@ function CompareContent() {
   // Build candidates with /lib/costEstimator.ts + haversine distance
   const candidates = useMemo<CompareCandidate[]>(() => {
     if (!selectedTreatment) return [];
+    const homeTownOverride = towns.find((tw) => tw.id === homeTownId);
+    const allHospitalsOverride = liveFacilities;
     return comparedHospitals.map((hospital) => {
       const distanceKm = haversineDistanceKm(
         referenceCoords.lat,
@@ -260,6 +262,7 @@ function CompareContent() {
         cityTier: hospital.tier,
         hospitalType: hospital.type,
         roomType,
+        treatmentOverride: selectedTreatment,
       });
 
       const categoryFactor = factors.hospitalTypeFactors[hospital.type] || 1;
@@ -298,6 +301,10 @@ function CompareContent() {
           age70Plus,
           incomeBand: "low",
         },
+        treatmentOverride: selectedTreatment,
+        hospitalOverride: hospital,
+        homeTownOverride,
+        allHospitalsOverride,
       });
 
       return {
@@ -330,6 +337,8 @@ function CompareContent() {
     homeTownId,
     hasAyushman,
     age70Plus,
+    towns,
+    liveFacilities,
   ]);
 
   const ranked = useMemo<RankedHospital[]>(() => {

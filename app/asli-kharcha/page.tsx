@@ -23,6 +23,7 @@ import {
 import {
   getAllHospitals,
   getAllTreatments,
+  getHomeTownById,
   getHomeTowns,
   getHospitalById,
   getTreatmentById,
@@ -34,6 +35,7 @@ import {
   type IncomeBand,
 } from "@/lib/realCost";
 import { useLang } from "@/lib/i18n";
+import { useDataTrust } from "@/lib/dataProvider";
 import { PENDING_PLAN_KEY } from "@/lib/planStore";
 import type { RoomType } from "@/lib/types";
 import { TreatmentPicker } from "@/components/TreatmentPicker";
@@ -47,10 +49,24 @@ function AsliKharchaContent() {
   const ak = t.asliKharchaPage;
   const cp = t.costPage;
   const searchParams = useSearchParams();
+  const {
+    facilities: liveFacilities,
+    treatments: liveTreatments,
+    towns: liveTowns,
+  } = useDataTrust();
 
-  const treatments = useMemo(() => getAllTreatments(), []);
-  const hospitals = useMemo(() => getAllHospitals(), []);
-  const towns = useMemo(() => getHomeTowns(), []);
+  const treatments = useMemo(
+    () => (liveTreatments.length > 0 ? liveTreatments : getAllTreatments()),
+    [liveTreatments]
+  );
+  const hospitals = useMemo(
+    () => (liveFacilities.length > 0 ? liveFacilities : getAllHospitals()),
+    [liveFacilities]
+  );
+  const towns = useMemo(
+    () => (liveTowns.length > 0 ? liveTowns : getHomeTowns()),
+    [liveTowns]
+  );
 
   const urlTreatment = searchParams.get("treatment");
   const urlHospital = searchParams.get("hospital");
@@ -85,21 +101,55 @@ function AsliKharchaContent() {
   const [savedNotice, setSavedNotice] = useState<boolean>(false);
 
   useEffect(() => {
-    if (urlTreatment && getTreatmentById(urlTreatment)) {
+    if (urlTreatment && treatments.some((tr) => tr.id === urlTreatment)) {
       setTreatmentId(urlTreatment);
     }
-    if (urlHospital && getHospitalById(urlHospital)) {
+    if (urlHospital && hospitals.some((h) => h.id === urlHospital)) {
       setHospitalId(urlHospital);
     }
-  }, [urlTreatment, urlHospital]);
+  }, [urlTreatment, urlHospital, treatments, hospitals]);
+
+  // Keep valid defaults if snapshot swapped in live DB hospitals/towns
+  useEffect(() => {
+    if (
+      hospitals.length > 0 &&
+      !hospitals.some((h) => h.id === hospitalId)
+    ) {
+      setHospitalId(hospitals[0].id);
+    }
+  }, [hospitals, hospitalId]);
+
+  const selectedTreatment = useMemo(
+    () =>
+      treatments.find((tr) => tr.id === treatmentId) ??
+      getTreatmentById(treatmentId) ??
+      treatments[0],
+    [treatments, treatmentId]
+  );
+
+  const selectedHospital = useMemo(
+    () =>
+      hospitals.find((h) => h.id === hospitalId) ??
+      getHospitalById(hospitalId) ??
+      hospitals[0],
+    [hospitals, hospitalId]
+  );
+
+  const selectedHomeTown = useMemo(
+    () =>
+      towns.find((tw) => tw.id === homeTownId) ??
+      getHomeTownById(homeTownId) ??
+      towns[0],
+    [towns, homeTownId]
+  );
 
   const result = useMemo(
     () =>
       calculateRealCost({
-        treatmentId,
-        hospitalId,
+        treatmentId: selectedTreatment?.id ?? treatmentId,
+        hospitalId: selectedHospital?.id ?? hospitalId,
         roomType,
-        homeTownId,
+        homeTownId: selectedHomeTown?.id ?? homeTownId,
         attendants,
         dailyWageLost: Math.max(0, Number(dailyWageLost) || 0),
         savings: Math.max(0, Number(savingsInput) || 0),
@@ -109,8 +159,16 @@ function AsliKharchaContent() {
           incomeBand,
         },
         privateInsuranceCover: Math.max(0, Number(privateInsurance) || 0),
+        treatmentOverride: selectedTreatment,
+        hospitalOverride: selectedHospital,
+        homeTownOverride: selectedHomeTown,
+        allHospitalsOverride: hospitals,
       }),
     [
+      selectedTreatment,
+      selectedHospital,
+      selectedHomeTown,
+      hospitals,
       treatmentId,
       hospitalId,
       roomType,
@@ -128,8 +186,6 @@ function AsliKharchaContent() {
   useEffect(() => {
     setSavedNotice(false);
   }, [treatmentId, hospitalId, roomType, worstCase]);
-
-  const selectedHospital = getHospitalById(hospitalId);
 
   const handleApplyLever = (lever: CostReductionLever) => {
     if (lever.targetHospitalId) {
@@ -243,7 +299,7 @@ function AsliKharchaContent() {
             >
               {hospitals.map((h) => (
                 <option key={h.id} value={h.id}>
-                  {h.name} ({h.city} · {cp.hospitalTypes[h.type]}
+                  {h.name} ({h.cityName ?? h.city} · {cp.hospitalTypes[h.type]}
                   {h.pmjayEmpanelled ? " · PM-JAY" : ""})
                 </option>
               ))}
