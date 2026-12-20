@@ -100,6 +100,9 @@ function buildUserContextPayload(params: {
     recentHistory: params.scrubbedHistory,
     targetReplyLang: params.plan.updatedState.preferredReplyLang,
     intent: params.plan.intent,
+    activeTopic: params.plan.updatedState.activeTopic ?? "casual",
+    emotionalTone: params.plan.updatedState.emotionalTone ?? "neutral",
+    openPromptKind: params.plan.updatedState.openPromptKind ?? null,
     internalFocus: {
       goal: params.plan.internalReasoning.communicatedGoal,
       isMedicalRequest: params.plan.internalReasoning.isMedicalRequest,

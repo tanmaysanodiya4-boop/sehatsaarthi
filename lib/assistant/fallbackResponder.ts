@@ -182,9 +182,14 @@ function buildNaturalFollowUp(
         };
       }
       if (lang === "hinglish") {
+        const durClean = facts.duration
+          ? /\bse$/i.test(facts.duration.trim())
+            ? facts.duration.trim()
+            : `${facts.duration.trim()} se`
+          : "";
         return {
-          ack: facts.duration
-            ? `Achha, sir mein ${facts.duration} se dard chal raha hai.`
+          ack: durClean
+            ? `Achha, sir mein ${durClean} dard chal raha hai.`
             : "Samajh gaya, sir mein dard ho raha hai.",
           question: "Yeh dard halka hai ya kaafi tez, aur kya chakkar ya roshni se chubhan jaisa bhi lag raha hai?",
         };
@@ -356,6 +361,39 @@ export function buildRuleFallbackResponse(params: {
     };
   }
 
+  // 1b. Sensitive concerning statement ("I will be dead tomorrow") -> empathetic safety check + Tele-MANAS 14416
+  if (safety.currentNormalized.intentSignals.isConcerningStatement) {
+    const reply =
+      lang === "hi"
+        ? "मुझे खुशी है कि आपने बात की — मैं बस यह सुनिश्चित करना चाहता हूँ कि क्या आप अभी सुरक्षित हैं? यदि आप किसी भारी परेशानी या खतरे में हैं, तो कृपया तुरंत Tele-MANAS 14416 (24x7 निःशुल्क) या 112 / 108 पर कॉल करें।"
+        : lang === "hinglish"
+        ? "Main bas yeh check karna chahta hoon—kya aap abhi safe hain? Agar aap kisi gehri pareshani ya khatre mein hain, to kripya turant Tele-MANAS 14416 (24x7 free & confidential) ya 112 / 108 par call karein. Aap akele nahi hain."
+        : "I'm glad you reached out, and I want to check in—are you safe right now? If you're going through something heavy or feel in danger, please call Tele-MANAS at 14416 (free, confidential 24x7 support) or 112 / 108 right away.";
+
+    return {
+      reply,
+      replyLang: lang,
+      intent: plan.intent,
+      assistantAction: "self_harm_bypass",
+      showClinicalCards: true,
+      reportedSummary: [],
+      unknownsAndAssumptions: [],
+      specialty: "General Medicine",
+      specialtyReasoning: "",
+      urgency: "emergency",
+      nextSteps: [
+        "Call Tele-MANAS 14416 (24x7 free mental health support)",
+        "Call 112 or 108 if you are in immediate danger",
+      ],
+      redFlags: ["Safety check — Tele-MANAS 14416"],
+      source: "rules",
+      fallbackReason: "self_harm_bypass",
+      matchedKeywords: safety.matchedKeywords,
+      isSelfHarm: true,
+      state: plan.updatedState,
+    };
+  }
+
   // 2. Emergency bypass (never delayed by conversational follow-ups)
   if (safety.urgency === "emergency") {
     const emergencyReply =
@@ -388,14 +426,29 @@ export function buildRuleFallbackResponse(params: {
     };
   }
 
-  // 3. Casual greeting
+  // 3. Casual greeting, casual follow-up, or happiness -> zero medical boilerplate
   if (plan.intent === "casual_greeting") {
-    const reply =
-      lang === "hi"
-        ? "नमस्ते! मैं बिल्कुल ठीक हूँ, पूछने के लिए धन्यवाद। बताइए—किसी स्वास्थ्य समस्या, सही डॉक्टर या इलाज के खर्च में मैं आपकी क्या मदद कर सकता हूँ?"
+    const sig = safety.currentNormalized.intentSignals;
+    const isHappy = sig.isPositiveEmotion;
+    const isFollowUp = sig.isCasualFollowUp;
+
+    const reply = isHappy
+      ? lang === "hi"
+        ? "यह सुनकर बहुत अच्छा लगा! आज ऐसा क्या अच्छा हुआ जिससे दिन इतना बढ़िया बन गया?"
         : lang === "hinglish"
-        ? "Namaste! Main bilkul theek hoon, poochhne ke liye shukriya. Bataiye—kisi health dikkat, sahi doctor, ya hospital kharch ke baare mein madad chahiye?"
-        : "Hey! I'm doing well, thanks for asking. I'm SehatSaarthi—here whenever you want to talk through symptoms, understand care options, or check hospitals and treatment costs. How can I help you today?";
+        ? "Yeh sunkar bahut achha laga! Aaj kya khaas hua jisse din itna badhiya ho gaya?"
+        : "That's lovely! What's made your day so good?"
+      : isFollowUp
+      ? lang === "hi"
+        ? "मैं बढ़िया हूँ! आप जब चाहें मुझसे लक्षण समझ सकते हैं, सही डॉक्टर या अस्पताल खोज सकते हैं, या इलाज का अनुमानित खर्च देख सकते हैं। बस अपने शब्दों में बात करें।"
+        : lang === "hinglish"
+        ? "Badhiya! Aap jab chahein mere saath apni health dikkat samajh sakte hain, nearby hospitals dhoondh sakte hain, ya treatment kharcha dekh sakte hain — bas normal baat ki tarah likh dein."
+        : "Nothing complicated—you can simply talk to me in plain English, Hindi, or Hinglish if you ever want to understand symptoms, compare nearby hospitals, or check treatment costs."
+      : lang === "hi"
+      ? "नमस्ते! कैसे हैं आप? आज किस बारे में बात करना चाहेंगे?"
+      : lang === "hinglish"
+      ? "Hey! Kaise ho? Aaj kis baare mein baat karni hai?"
+      : "Hey! How's it going? What would you like to talk about?";
 
     return {
       reply,
@@ -417,21 +470,67 @@ export function buildRuleFallbackResponse(params: {
     };
   }
 
-  // 4. Emotional stress expression
+  // 4. Emotional expression (fear, exhaustion, mixed job stress, or general tension)
   if (plan.intent === "emotional_expression") {
-    const question =
-      lang === "hi"
-        ? "क्या आप बताना चाहेंगे कि किस बात से इतनी परेशानी हो रही है — कोई स्वास्थ्य चिंता या कुछ और?"
-        : lang === "hinglish"
-        ? "Kya aap batana chahenge ki kis baat ko lekar itna pareshan hain — koi health chinta ya koi aur baat?"
-        : "Would you like to share what's weighing on you—is it a health worry or something else going on?";
+    const sig = safety.currentNormalized.intentSignals;
+    const activeTopic = plan.updatedState.activeTopic;
+    let reply: string;
+    let question: string | undefined;
 
-    const reply =
-      lang === "hi"
-        ? `मैं समझ सकता हूँ, जब मन पर बहुत तनाव होता है तो सब कुछ भारी लगने लगता है। ${question}`
-        : lang === "hinglish"
-        ? `Samajh sakta hoon, jab tension zyada hoti hai to bahut bhaari lagta hai. ${question}`
-        : `It sounds like you're dealing with a lot of stress right now. ${question}`;
+    if (activeTopic === "fear") {
+      question =
+        lang === "hi"
+          ? "क्या बात आपको सबसे ज़्यादा डरा रही है?"
+          : lang === "hinglish"
+          ? "Kya baat aapko sabse zyada dara rahi hai?"
+          : "What's worrying you?";
+      reply =
+        lang === "hi"
+          ? `मुझे अफसोस है कि अभी आपको इतना डर लग रहा है। ${question}`
+          : lang === "hinglish"
+          ? `Samajh sakta hoon, jab achanak darr lagta hai to bahut bhaari feel hota hai. ${question}`
+          : `I'm sorry things feel scary right now. ${question}`;
+    } else if (activeTopic === "exhaustion" && plan.updatedState.openPromptKind === "exhaustion_type") {
+      question =
+        lang === "hi"
+          ? "क्या यह शारीरिक थकान ज़्यादा लग रही है, मानसिक थकान, या दोनों?"
+          : lang === "hinglish"
+          ? "Kya sharirik thakan zyada lag rahi hai, mentally drained feel ho raha hai, ya dono?"
+          : "Do you mean physically exhausted, mentally drained, or a bit of both?";
+      reply =
+        lang === "hi"
+          ? `लगता है पिछला समय काफी थकाने वाला रहा है। ${question}`
+          : lang === "hinglish"
+          ? `Lagta hai kaafi thaka dene wala waqt chal raha hai. ${question}`
+          : `Sounds like it's been a tiring time. ${question}`;
+    } else if (activeTopic === "exhaustion") {
+      reply =
+        lang === "hi"
+          ? "मानसिक और शारीरिक थकान एक साथ भारी पड़ सकती है। अभी थोड़ा आराम करना और पानी/नींद पर ध्यान देना मददगार होता है—और अगर यह थकान कई हफ्तों से बनी है या चक्कर/बुखार हो तो डॉक्टर को दिखाना सही रहेगा।"
+          : lang === "hinglish"
+          ? "Mentally aur physically drained feel hona kaafi heavy ho sakta hai. Abhi thoda break, paani aur neend lena zaroori hai—par agar yeh thakan kaafi dino se chal rahi hai ya bukhar/chakkar ho to ek check-up kara lena achha rahega."
+          : "Feeling drained takes a real toll. Taking time to rest and unwind helps in the short term—and if the exhaustion lasts for weeks or affects your sleep and energy, a doctor can help check for underlying causes.";
+    } else if (sig.isPositiveEmotion && sig.isEmotionalDistress) {
+      reply =
+        lang === "hi"
+          ? "नई नौकरी के लिए बधाई! एक साथ उत्साह और बदलाव का तनाव महसूस होना बिल्कुल स्वाभाविक है। बदलाव के किस हिस्से को लेकर सबसे ज़्यादा चिंता हो रही है?"
+          : lang === "hinglish"
+          ? "Nayi job ke liye badhai! Excitement ke saath relocate hone ki tension aana bilkul normal hai. Kis cheez ko lekar sabse zyada stress ho raha hai?"
+          : "Congratulations on the new job! It's completely natural to feel excited and stressed at the same time when relocating. What part of the move feels heaviest right now?";
+    } else {
+      question =
+        lang === "hi"
+          ? "क्या आप बताना चाहेंगे कि किस बात से इतनी परेशानी हो रही है?"
+          : lang === "hinglish"
+          ? "Kya aap batana chahenge ki kis baat ko lekar itna pareshan hain?"
+          : "Would you like to share what's weighing on you right now?";
+      reply =
+        lang === "hi"
+          ? `मैं समझ सकता हूँ, जब मन पर बहुत तनाव होता है तो सब कुछ भारी लगने लगता है। ${question}`
+          : lang === "hinglish"
+          ? `Samajh sakta hoon, jab tension zyada hoti hai to bahut bhaari lagta hai. ${question}`
+          : `It sounds like you're dealing with a lot of stress right now. ${question}`;
+    }
 
     return {
       reply,
@@ -483,6 +582,76 @@ export function buildRuleFallbackResponse(params: {
       specialtyReasoning: "",
       urgency: "routine",
       nextSteps: [],
+      source: "rules",
+      fallbackReason,
+      matchedKeywords: safety.matchedKeywords,
+      isSelfHarm: false,
+      state: plan.updatedState,
+    };
+  }
+
+  // 5b. Playful / ambiguous ("I think I am Joker")
+  if (plan.intent === "ambiguous") {
+    const reply =
+      lang === "hi"
+        ? "लगता है आप मज़ाक कर रहे हैं या किसी संदर्भ की बात कर रहे हैं! अगर कोई स्वास्थ्य प्रश्न या मन की बात साझा करनी हो, तो बेझिझक बताएं।"
+        : lang === "hinglish"
+        ? "Haha, lagta hai aap mazaak kar rahe hain! Agar bas fun hai to badhiya—par agar koi health sawal ya kuch share karna ho, to bataiye main madad kar sakta hoon."
+        : "Haha, sounds like you might be joking or referencing the character! If you're just having fun, all good—or if there's a health question or something on your mind you'd like help with, feel free to share.";
+
+    return {
+      reply,
+      replyLang: lang,
+      intent: plan.intent,
+      assistantAction: "clarify_ambiguity",
+      showClinicalCards: false,
+      reportedSummary: [],
+      unknownsAndAssumptions: [],
+      specialty: "General Medicine",
+      specialtyReasoning: "",
+      urgency: "routine",
+      nextSteps: [],
+      source: "rules",
+      fallbackReason,
+      matchedKeywords: [],
+      isSelfHarm: false,
+      state: plan.updatedState,
+    };
+  }
+
+  // 5c. Mental health / ADHD concern — Turn 1 listens openly; Turn 2+ guides cleanly
+  if (plan.intent === "mental_health_concern") {
+    const showGuide = plan.showClinicalCards;
+    const reply = showGuide
+      ? lang === "hi"
+        ? "लंबे समय से ध्यान केंद्रित करने में कठिनाई या भूलने की आदत रोज़मर्रा के काम को प्रभावित कर सकती है। सटीक मूल्यांकन के लिए किसी योग्य मनोचिकित्सक (Psychiatrist) या क्लिनिकल साइकोलॉजिस्ट से मिलना सबसे सही रहता है—आप चाहें तो नीचे नज़दीकी जनरल मेडिसिन / अस्पताल विकल्प देख सकते हैं।"
+        : lang === "hinglish"
+        ? "Kaafi time se focus na kar paana aur cheezein bhoolna daily kaam par asar daal sakta hai. Iski sahi samajh aur evaluation ke liye ek qualified psychiatrist ya clinical psychologist se milna sabse behtar rahega—aap neeche nearby General Medicine / hospital options dekh sakte hain."
+        : "Ongoing trouble focusing and forgetting tasks over months can really wear on work and daily life. A qualified psychiatrist or clinical psychologist can properly evaluate whether ADHD or something else is behind it. You can use the hospital finder below to locate an evaluation clinic nearby."
+      : lang === "hi"
+      ? "आपने ऐसा क्या महसूस किया है जिससे आपको ADHD के बारे में लग रहा है? हम आराम से इस पर बात कर सकते हैं।"
+      : lang === "hinglish"
+      ? "Aapne aisa kya notice kiya hai jisse aapko ADHD ke baare mein lag raha hai? Hum aaram se is par baat kar sakte hain."
+      : "What have you been noticing that's making you think about ADHD? We can talk through it together.";
+
+    return {
+      reply,
+      replyLang: lang,
+      intent: plan.intent,
+      assistantAction: "answer_general",
+      showClinicalCards: showGuide,
+      reportedSummary: [],
+      unknownsAndAssumptions: [],
+      specialty: "General Medicine",
+      specialtyReasoning: showGuide
+        ? lang === "hi"
+          ? "मानसिक स्वास्थ्य मूल्यांकन के लिए जनरल मेडिसिन या मनोचिकित्सा विशेषज्ञ से शुरुआती परामर्श व रेफरल मिल सकता है।"
+          : lang === "hinglish"
+          ? "Evaluation aur specialist psychiatrist referral ke liye General Medicine ya mental health clinic se shuruat kar sakte hain."
+          : "A General Medicine clinic or mental health specialist can guide formal ADHD assessment."
+        : "",
+      urgency: "routine",
+      nextSteps: showGuide ? safety.nextSteps : [],
       source: "rules",
       fallbackReason,
       matchedKeywords: safety.matchedKeywords,
@@ -590,6 +759,37 @@ export function buildRuleFallbackResponse(params: {
   }
 
   // 8. Cost / Hospital / Full Guidance response
+  if (plan.intent === "hospital_lookup" && safety.matchedKeywords.includes("HIV/AIDS care")) {
+    const reply =
+      lang === "hi"
+        ? "भोपाल के आसपास HIV/AIDS से संबंधित गोपनीय परामर्श, जांच और इलाज (ART/ICTC केंद्र) के लिए जनरल मेडिसिन या संक्रामक रोग विशेषज्ञ उपयुक्त होते हैं। आप नीचे दिए गए लिंक से भोपाल के जनरल मेडिसिन अस्पताल देख सकते हैं।"
+        : lang === "hinglish"
+        ? "Bhopal ke aaspas HIV/AIDS se jude confidential consultation, testing aur ART/ICTC care ke liye General Medicine ya Infectious Disease doctors sahi hote hain. Neeche aap Bhopal ke General Medicine hospitals check kar sakte hain."
+        : "For confidential HIV/AIDS care, testing, and ART support near Bhopal, consulting a General Medicine / Infectious Disease specialist or a government ICTC/ART clinic is the right step. You can browse General Medicine hospitals below.";
+
+    return {
+      reply,
+      replyLang: lang,
+      intent: plan.intent,
+      assistantAction: "give_guidance",
+      showClinicalCards: true,
+      reportedSummary: plan.reportedSummary,
+      unknownsAndAssumptions: plan.unknownsAndAssumptions,
+      specialty,
+      specialtyReasoning: plan.specialtyReasoning,
+      urgency: safety.urgency,
+      nextSteps: safety.nextSteps,
+      redFlags: safety.redFlags,
+      source: "rules",
+      fallbackReason,
+      matchedKeywords: safety.matchedKeywords,
+      suggestedTreatmentId: safety.suggestedTreatmentId,
+      relatedCondition: plan.relatedCondition,
+      isSelfHarm: false,
+      state: plan.updatedState,
+    };
+  }
+
   if (plan.intent === "cost_navigation") {
     const reply =
       lang === "hi"
@@ -621,6 +821,15 @@ export function buildRuleFallbackResponse(params: {
     };
   }
 
+  const fearAck =
+    plan.updatedState.emotionalTone === "scared"
+      ? lang === "hi"
+        ? "मैं समझ सकता हूँ कि यह स्थिति डरावनी लग रही है। "
+        : lang === "hinglish"
+        ? "Samajh sakta hoon ki yeh dekhkar darr lagna bilkul swabhavik hai. "
+        : "It makes sense that this feels scary. "
+      : "";
+
   const leadIn = buildNaturalGuidanceSummary(plan, lang);
   const urgencyAdvice =
     safety.urgency === "urgent"
@@ -637,10 +846,10 @@ export function buildRuleFallbackResponse(params: {
 
   const reply =
     lang === "hi"
-      ? `${leadIn} ${plan.specialtyReasoning} इसलिए ${specialty} विभाग से परामर्श लेना सही रहेगा। ${urgencyAdvice} कृपया ध्यान दें कि यह नेविगेशन मार्गदर्शन है, चिकित्सकीय निदान नहीं।`
+      ? `${fearAck}${leadIn} ${plan.specialtyReasoning} इसलिए ${specialty} विभाग से परामर्श लेना सही रहेगा। ${urgencyAdvice} कृपया ध्यान दें कि यह नेविगेशन मार्गदर्शन है, चिकित्सकीय निदान नहीं।`
       : lang === "hinglish"
-      ? `${leadIn} ${plan.specialtyReasoning} Isliye ${specialty} doctor ko dikhana sahi rahega. ${urgencyAdvice} Yeh sirf madad ke liye guidance hai, medical diagnosis nahi.`
-      : `${leadIn} ${plan.specialtyReasoning} Consulting ${specialty} would be the right step. ${urgencyAdvice} This is navigation guidance only, not a medical diagnosis.`;
+      ? `${fearAck}${leadIn} ${plan.specialtyReasoning} Isliye ${specialty} doctor ko dikhana sahi rahega. ${urgencyAdvice} Yeh sirf madad ke liye guidance hai, medical diagnosis nahi.`
+      : `${fearAck}${leadIn} ${plan.specialtyReasoning} Consulting ${specialty} would be the right step. ${urgencyAdvice} This is navigation guidance only, not a medical diagnosis.`;
 
   return {
     reply: reply.trim(),

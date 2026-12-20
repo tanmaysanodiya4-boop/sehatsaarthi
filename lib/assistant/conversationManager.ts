@@ -266,7 +266,11 @@ function classifyIntent(
   const sig = safety.currentNormalized.intentSignals;
   const curFacts = safety.currentTurnFacts;
 
-  if (safety.isSelfHarm || safety.urgency === "emergency") {
+  if (
+    safety.isSelfHarm ||
+    safety.urgency === "emergency" ||
+    sig.isConcerningStatement
+  ) {
     return "emergency_or_crisis";
   }
 
@@ -274,21 +278,77 @@ function classifyIntent(
     return "slang_or_idiom_check";
   }
 
+  if (sig.isPlayfulOrMetaphorical && curFacts.symptoms.length === 0) {
+    return "ambiguous";
+  }
+
+  // Continue prior open conversational/emotional/ADHD thread when no physical symptoms are added
   if (
-    (sig.isGreeting || sig.isCasualChat) &&
+    priorState?.openPromptKind === "adhd_experiences" &&
+    curFacts.symptoms.length === 0 &&
+    !safety.topicSwitched
+  ) {
+    return "mental_health_concern";
+  }
+
+  if (
+    priorState?.openPromptKind === "exhaustion_type" &&
+    curFacts.symptoms.length === 0 &&
+    !safety.topicSwitched
+  ) {
+    return "emotional_expression";
+  }
+
+  if (
+    priorState?.openPromptKind === "happiness_share" &&
+    curFacts.symptoms.length === 0 &&
+    !curFacts.costQueryRequested &&
+    !curFacts.hospitalQueryRequested &&
+    !safety.topicSwitched
+  ) {
+    return sig.isEmotionalDistress ? "emotional_expression" : "casual_greeting";
+  }
+
+  if (
+    priorState?.openPromptKind === "fear_reason" &&
+    curFacts.symptoms.length === 0 &&
+    !curFacts.costQueryRequested &&
+    !safety.topicSwitched
+  ) {
+    return "emotional_expression";
+  }
+
+  if (
+    priorState?.stage === "casual" &&
+    sig.isCasualFollowUp &&
+    curFacts.symptoms.length === 0
+  ) {
+    return "casual_greeting";
+  }
+
+  if (
+    (sig.isGreeting || sig.isCasualChat || sig.isPositiveEmotion) &&
     curFacts.symptoms.length === 0 &&
     !curFacts.costQueryRequested &&
     !curFacts.hospitalQueryRequested &&
     !sig.askedAboutDoctorOrHelp &&
     !sig.isGeneralHealthQuestion &&
     !sig.isEmotionalDistress &&
+    !sig.isMentalHealthConcern &&
     priorState?.stage !== "intake_clarify"
   ) {
     return "casual_greeting";
   }
 
   if (
-    sig.isEmotionalDistress &&
+    (sig.isMentalHealthConcern || sig.adhdDetailMentioned) &&
+    curFacts.symptoms.length === 0
+  ) {
+    return "mental_health_concern";
+  }
+
+  if (
+    (sig.isEmotionalDistress || sig.isExhausted) &&
     curFacts.symptoms.length === 0 &&
     facts.symptoms.length === 0
   ) {
@@ -578,6 +638,40 @@ export function planConversationTurn(
     };
   }
 
+  // 1b. Sensitive concerning statement ("I will be dead tomorrow") -> immediate empathetic safety check-in
+  if (safety.currentNormalized.intentSignals.isConcerningStatement) {
+    return {
+      updatedState: {
+        sessionId,
+        preferredReplyLang: lang,
+        intent: "emergency_or_crisis",
+        stage: "self_harm",
+        facts,
+        askedTopics: priorAsked,
+        answeredTopics,
+        turnCount,
+        lastSuggestedSpecialty: safety.primarySpecialty,
+        summaryReportedFacts: reportedSummary,
+        summaryUnknownsAndAssumptions: unknownsAndAssumptions,
+      },
+      intent: "emergency_or_crisis",
+      assistantAction: "self_harm_bypass",
+      showClinicalCards: true,
+      reportedSummary,
+      unknownsAndAssumptions,
+      specialtyReasoning,
+      internalReasoning: {
+        communicatedGoal: "Potentially concerning statement about not being alive.",
+        isMedicalRequest: true,
+        knownContext: [],
+        missingInformation: ["immediate_safety"],
+        questionNeeded: true,
+        naturalStrategy: "Respond empathetically, check immediate safety, and share Tele-MANAS 14416 / 112.",
+        safetyAlert: "concerning_statement_safety_check",
+      },
+    };
+  }
+
   // 2. Immediate emergency bypass
   if (safety.urgency === "emergency") {
     return {
@@ -613,14 +707,21 @@ export function planConversationTurn(
     };
   }
 
-  // 3. Casual greeting / small talk -> respond warmly, NO medical intake
+  // 3. Casual greeting, happiness, or small talk -> respond naturally without medical pitch
   if (intent === "casual_greeting") {
+    const sig = safety.currentNormalized.intentSignals;
+    const isHappy = sig.isPositiveEmotion;
+    const activeTopic = isHappy ? "happiness" : "casual";
+    const openPromptKind = isHappy ? "happiness_share" : undefined;
     return {
       updatedState: {
         sessionId,
         preferredReplyLang: lang,
         intent,
         stage: "casual",
+        activeTopic,
+        emotionalTone: sig.emotionalTone,
+        openPromptKind,
         facts,
         askedTopics: priorAsked,
         answeredTopics,
@@ -635,25 +736,48 @@ export function planConversationTurn(
       unknownsAndAssumptions: [],
       specialtyReasoning: "",
       internalReasoning: {
-        communicatedGoal: "Casual greeting or small talk.",
+        communicatedGoal: isHappy
+          ? "User is sharing positive happiness."
+          : "Casual greeting or small talk.",
         isMedicalRequest: false,
         knownContext: [],
         missingInformation: [],
-        questionNeeded: false,
-        naturalStrategy: "Respond naturally and warmly without forcing symptom intake.",
+        questionNeeded: isHappy,
+        naturalStrategy: isHappy
+          ? "Celebrate warmly and ask what made their day good."
+          : "Respond warmly and naturally without medical introduction.",
         safetyAlert: null,
       },
     };
   }
 
-  // 4. Emotional expression ("Mere ko bahut tension ho rahi hai") -> empathetic check-in
+  // 4. Emotional expression (fear, exhaustion, stress, or follow-up to happiness)
   if (intent === "emotional_expression") {
+    const sig = safety.currentNormalized.intentSignals;
+    const isFollowUpFromExhaustion =
+      priorState?.openPromptKind === "exhaustion_type";
+    const isFear = sig.isFearOrWorry;
+    const isExhausted = sig.isExhausted || isFollowUpFromExhaustion;
+    const activeTopic = isFear
+      ? "fear"
+      : isExhausted
+      ? "exhaustion"
+      : "stress";
+    const openPromptKind = isFear
+      ? "fear_reason"
+      : isExhausted && !isFollowUpFromExhaustion
+      ? "exhaustion_type"
+      : "stress_reason";
+
     return {
       updatedState: {
         sessionId,
         preferredReplyLang: lang,
         intent,
-        stage: "casual",
+        stage: isFollowUpFromExhaustion ? "guidance_ready" : "casual",
+        activeTopic,
+        emotionalTone: sig.emotionalTone,
+        openPromptKind: isFollowUpFromExhaustion ? undefined : openPromptKind,
         facts,
         askedTopics: priorAsked,
         answeredTopics,
@@ -668,12 +792,15 @@ export function planConversationTurn(
       unknownsAndAssumptions: [],
       specialtyReasoning: "",
       internalReasoning: {
-        communicatedGoal: "User expressed stress or emotional tension.",
+        communicatedGoal: `User expressed ${activeTopic} / emotional context.`,
         isMedicalRequest: false,
-        knownContext: [],
-        missingInformation: ["source_of_worry"],
-        questionNeeded: true,
-        naturalStrategy: "Acknowledge tension gently and ask what is worrying them.",
+        knownContext: priorState?.openPromptKind
+          ? [`prior:${priorState.openPromptKind}`]
+          : [],
+        missingInformation: [activeTopic],
+        questionNeeded: !isFollowUpFromExhaustion,
+        naturalStrategy:
+          "Validate emotion naturally (fear/exhaustion/stress/mixed job news) without medical jargon.",
         safetyAlert: null,
       },
     };
@@ -708,6 +835,84 @@ export function planConversationTurn(
         questionNeeded: true,
         naturalStrategy:
           "Respond warmly to likely exhaustion slang while gently offering help if something feels seriously wrong.",
+        safetyAlert: null,
+      },
+    };
+  }
+
+  // 5b. Playful / metaphorical / ambiguous statement ("I think I am Joker")
+  if (intent === "ambiguous") {
+    return {
+      updatedState: {
+        sessionId,
+        preferredReplyLang: lang,
+        intent,
+        stage: "casual",
+        facts,
+        askedTopics: priorAsked,
+        answeredTopics,
+        turnCount,
+        summaryReportedFacts: [],
+        summaryUnknownsAndAssumptions: [],
+      },
+      intent,
+      assistantAction: "clarify_ambiguity",
+      showClinicalCards: false,
+      reportedSummary: [],
+      unknownsAndAssumptions: [],
+      specialtyReasoning: "",
+      internalReasoning: {
+        communicatedGoal: "Playful or ambiguous statement ('I think I am Joker').",
+        isMedicalRequest: false,
+        knownContext: [],
+        missingInformation: ["user_intent"],
+        questionNeeded: true,
+        naturalStrategy: "Clarify lightly without assuming a medical condition.",
+        safetyAlert: null,
+      },
+    };
+  }
+
+  // 5c. Mental health / ADHD concern — listen first on Turn 1 ("What have you been noticing?"), guide on Turn 2+
+  if (intent === "mental_health_concern") {
+    const isFollowUpAfterAdhdAsk =
+      priorState?.openPromptKind === "adhd_experiences" ||
+      safety.currentNormalized.intentSignals.adhdDetailMentioned;
+
+    return {
+      updatedState: {
+        sessionId,
+        preferredReplyLang: lang,
+        intent,
+        stage: isFollowUpAfterAdhdAsk ? "guidance_ready" : "intake_clarify",
+        activeTopic: "adhd_mental_health",
+        emotionalTone: safety.currentNormalized.intentSignals.emotionalTone,
+        openPromptKind: isFollowUpAfterAdhdAsk ? undefined : "adhd_experiences",
+        facts,
+        askedTopics: priorAsked,
+        answeredTopics,
+        turnCount,
+        lastSuggestedSpecialty: "General Medicine",
+        summaryReportedFacts: reportedSummary,
+        summaryUnknownsAndAssumptions: unknownsAndAssumptions,
+      },
+      intent,
+      assistantAction: "answer_general",
+      showClinicalCards: isFollowUpAfterAdhdAsk,
+      reportedSummary: [],
+      unknownsAndAssumptions: [],
+      specialtyReasoning,
+      internalReasoning: {
+        communicatedGoal: isFollowUpAfterAdhdAsk
+          ? "User described ADHD/concentration experiences across turns."
+          : "User brought up ADHD/mental-health concern; explore gently before advising.",
+        isMedicalRequest: true,
+        knownContext: isFollowUpAfterAdhdAsk ? ["adhd_concern"] : [],
+        missingInformation: isFollowUpAfterAdhdAsk ? [] : ["noticed_patterns"],
+        questionNeeded: !isFollowUpAfterAdhdAsk,
+        naturalStrategy: isFollowUpAfterAdhdAsk
+          ? "Summarize patterns empathetically and share evaluation options."
+          : "Ask what they've been noticing so we can talk through it together.",
         safetyAlert: null,
       },
     };
@@ -865,6 +1070,11 @@ export function planConversationTurn(
     turnCount < 4 &&
     (needsUrgentClarificationFirst || detailScore < 3);
 
+  const activeEmotion =
+    safety.currentNormalized.intentSignals.emotionalTone !== "neutral"
+      ? safety.currentNormalized.intentSignals.emotionalTone
+      : priorState?.emotionalTone ?? "neutral";
+
   if (shouldAskFollowUp && candidateTopic) {
     return {
       updatedState: {
@@ -872,6 +1082,9 @@ export function planConversationTurn(
         preferredReplyLang: lang,
         intent,
         stage: "intake_clarify",
+        activeTopic: "symptom_discussion",
+        emotionalTone: activeEmotion,
+        openPromptKind: candidateTopic,
         facts,
         askedTopics: [...priorAsked, candidateTopic],
         answeredTopics,
@@ -908,6 +1121,8 @@ export function planConversationTurn(
       preferredReplyLang: lang,
       intent,
       stage: "guidance_ready",
+      activeTopic: "symptom_discussion",
+      emotionalTone: activeEmotion,
       facts,
       askedTopics: priorAsked,
       answeredTopics,

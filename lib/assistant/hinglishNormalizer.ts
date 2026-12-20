@@ -1,5 +1,6 @@
 import type {
   AssistantLang,
+  EmotionalTone,
   ExtractedFacts,
   NormalizedMessage,
   PatientAgeGroup,
@@ -660,8 +661,14 @@ function detectIntentSignals(
     (hasGreetingWord && canonicalTokens.length <= 6) ||
     (hasWellbeingCheck && canonicalTokens.length <= 7);
 
+  const isCasualFollowUp =
+    /\b(?:nothing\s+much|not\s+much|just\s+checking|how\s+do\s+you\s+work|what\s+do\s+you\s+do|how\s+can\s+you\s+help|just\s+chatting|just\s+saying\s+hi|kuch\s+khaas\s+nahi|bas\s+aise\s+hi|kaise\s+kaam\s+karte\s+ho)\b/i.test(
+      canonicalRomanText
+    );
+
   const isCasualChat =
     isGreeting ||
+    isCasualFollowUp ||
     (/\b(?:who\s+are\s+you|what\s+can\s+you\s+do|kya\s+kar\s+sakte\s+ho|aap\s+kaun|tum\s+kaun|ok|okay|got\s+it|alright|theek\s+hai|samajh\s+gaya|badiya|badhiya|good|nice)\b/i.test(
       canonicalRomanText
     ) &&
@@ -687,13 +694,84 @@ function detectIntentSignals(
           tokSet.has("lol") ||
           tokSet.has("haha"))));
 
+  const isFearOrWorry =
+    !hasExplicitSelfHarmCue &&
+    (/\b(?:scared|afraid|fear|terrified|frightened|panicking|dar\s+lag|darr\s+lag)\b/i.test(
+      canonicalRomanText
+    ) ||
+      /(?:डर\s*लग|बहुत\s*डर|घबराहट)/.test(normalizedText));
+
+  const isExhausted =
+    !hasExplicitSelfHarmCue &&
+    (/\b(?:exhausted|burnt\s*out|burnout|drained|worn\s+out|mentally\s+(?:tired|drained)|physically\s+(?:exhausted|tired)|thak\s+(?:gaya|gayi)|bahut\s+thak)\b/i.test(
+      canonicalRomanText
+    ) ||
+      /(?:बहुत\s*थक|थकान\s*हो\s*रही|मानसिक\s*थकान)/.test(normalizedText));
+
   const isEmotionalDistress =
     !hasExplicitSelfHarmCue &&
     !isSlangOrHyperbole &&
-    (/\b(?:tension|stress|stressed|worried|worry|anxious|overwhelmed|pareshaan|chinta|ghabra|udas|udaas|dukhi|dimag\s+kharab)\b/i.test(
+    (isFearOrWorry ||
+      /\b(?:tension|stress|stressed|worried|worry|anxious|overwhelmed|pareshaan|chinta|ghabra|udas|udaas|dukhi|dimag\s+kharab)\b/i.test(
+        canonicalRomanText
+      ) ||
+      /(?:टेंशन|तनाव|परेशान|चिंता|उदास|दुखी)/.test(normalizedText));
+
+  const isPositiveEmotion =
+    /\b(?:very\s+happy|so\s+happy|really\s+happy|feeling\s+(?:happy|great|good|awesome|wonderful)|got\s+a\s+new\s+job|good\s+news|bahut\s+khush|khush\s+hoon|maza\s+aa\s+gaya|badiya\s+lag\s+raha)\b/i.test(
+      canonicalRomanText
+    ) || /(?:बहुत\s*खुश|अच्छा\s*लग\s*रहा)/.test(normalizedText);
+
+  const isConcerningStatement =
+    !hasExplicitSelfHarmCue &&
+    !isSlangOrHyperbole &&
+    (/\b(?:will\s+be\s+dead|be\s+dead\s+tomorrow|won'?t\s+be\s+alive|not\s+wake\s+up\s+tomorrow|zinda\s+nahi\s+rahunga|zinda\s+nahi\s+rahungi|sab\s+khatam\s+ho\s+jayega)\b/i.test(
       canonicalRomanText
     ) ||
-      /(?:टेंशन|तनाव|परेशान|चिंता|उदास|दुखी)/.test(normalizedText));
+      /(?:कल\s*मर\s*जाऊं|जिंदा\s*नहीं\s*रहूं)/.test(normalizedText));
+
+  const isMentalHealthConcern =
+    /\b(?:adhd|add|autism|ocd|bipolar|ptsd|depression|depressed|anxiety|panic\s+attack|insomnia|mental\s+health|psychiatrist|psychologist|counselor|counsellor|therapy|neend\s+nahi\s+aati)\b/i.test(
+      canonicalRomanText
+    ) || /(?:डिप्रेशन|तनाव|अनिद्रा|मानसिक\s*स्वास्थ्य)/.test(normalizedText);
+
+  const adhdDetailMentioned =
+    /\b(?:concentrate|concentration|focus|forgetting|forget|forgetful|distracted|restless|attention|impulsive|fidget|procrastinat|dhyan\s+nahi|bhool\s+jat)\b/i.test(
+      canonicalRomanText
+    );
+
+  const isWorsening =
+    /\b(?:getting\s+worse|worsening|worse\s+(?:today|now|than)|badh\s+(?:gaya|gayi|raha|rahi)|zyada\s+ho\s+raha|aur\s+tez)\b/i.test(
+      canonicalRomanText
+    ) || /(?:बढ़\s*(?:गया|रहा)|ज्यादा\s*हो\s*रहा)/.test(normalizedText);
+
+  const isContinuingPrior =
+    /\b(?:same\s+problem|same\s+as\s+yesterday|same\s+issue|still\s+having|wahi\s+dikkat|kal\s+jaisa|pehle\s+jaisa|still\s+there)\b/i.test(
+      canonicalRomanText
+    ) || /(?:वही\s*समस्या|कल\s*जैसा)/.test(normalizedText);
+
+  const emotionalTone: EmotionalTone =
+    hasExplicitSelfHarmCue || isConcerningStatement
+      ? "urgent_distress"
+      : isFearOrWorry
+      ? "scared"
+      : isExhausted
+      ? "exhausted"
+      : isEmotionalDistress
+      ? "stressed"
+      : isPositiveEmotion
+      ? "happy"
+      : "neutral";
+
+  const isPlayfulOrMetaphorical =
+    /\b(?:i\s+(?:think\s+i\s+am|am)\s+(?:joker|batman|superman|spiderman|ironman|thanos|ghost|alien|robot)|main\s+(?:joker|shaktimaan|bhoot)\s+hoon)\b/i.test(
+      canonicalRomanText
+    );
+
+  const isAppointmentRequest =
+    /\b(?:book\s+(?:an?\s+)?appointment|schedule\s+(?:a\s+)?visit|appointment\s+(?:chahiye|book|lena)|opd\s+booking)\b/i.test(
+      canonicalRomanText
+    );
 
   const isGeneralHealthQuestion =
     /\b(?:what\s+(?:is|are)|why\s+does|why\s+do|causes\s+of|symptoms\s+of|explain|tell\s+me\s+about|meaning\s+of|how\s+does|prevent|prevention\s+of)\b/i.test(
@@ -749,10 +827,22 @@ function detectIntentSignals(
   return {
     isGreeting,
     isCasualChat,
+    isCasualFollowUp,
     isEmotionalDistress,
+    isFearOrWorry,
+    isExhausted,
+    isPositiveEmotion,
     isSlangOrHyperbole,
+    isConcerningStatement,
+    isMentalHealthConcern,
+    adhdDetailMentioned,
+    isPlayfulOrMetaphorical,
+    isAppointmentRequest,
     isGeneralHealthQuestion,
     isTopicReset,
+    isWorsening,
+    isContinuingPrior,
+    emotionalTone,
     replaceLateral,
     retractedSymptoms: [],
     shortReplyPolarity,

@@ -8,16 +8,28 @@ import type { UrgencyLevel } from "../symptomEngine";
 export type AssistantLang = "en" | "hi" | "hinglish";
 
 export type ConsultationIntent =
+  | "greeting"
+  | "casual_conversation"
   | "casual_greeting"
   | "emotional_expression"
   | "slang_or_idiom_check"
   | "general_health_question"
+  | "mental_health_concern"
+  | "symptom_report"
   | "symptom_triage"
   | "followup_clarification"
+  | "follow_up"
   | "cost_navigation"
+  | "treatment_cost"
   | "hospital_lookup"
+  | "hospital_discovery"
+  | "doctor_discovery"
+  | "appointment_request"
   | "condition_info"
+  | "ambiguous"
   | "ambiguous_navigation"
+  | "topic_change"
+  | "emergency_concern"
   | "emergency_or_crisis";
 
 export type AssistantAction =
@@ -37,13 +49,55 @@ export type ConsultationStage =
   | "emergency"
   | "self_harm";
 
+export type EmotionalTone =
+  | "neutral"
+  | "happy"
+  | "scared"
+  | "stressed"
+  | "exhausted"
+  | "urgent_distress";
+
+export type ActiveConversationTopic =
+  | "casual"
+  | "happiness"
+  | "fear"
+  | "exhaustion"
+  | "stress"
+  | "adhd_mental_health"
+  | "general_info"
+  | "doctor_hospital_search"
+  | "cost_inquiry"
+  | "symptom_discussion"
+  | "safety_crisis";
+
+export type OpenPromptKind =
+  | "happiness_share"
+  | "fear_reason"
+  | "exhaustion_type"
+  | "stress_reason"
+  | "adhd_experiences"
+  | "clarify_meaning"
+  | ClarificationTopic;
+
 export interface TurnIntentSignals {
   isGreeting: boolean;
   isCasualChat: boolean;
+  isCasualFollowUp: boolean;
   isEmotionalDistress: boolean;
+  isFearOrWorry: boolean;
+  isExhausted: boolean;
+  isPositiveEmotion: boolean;
   isSlangOrHyperbole: boolean;
+  isConcerningStatement: boolean;
+  isMentalHealthConcern: boolean;
+  adhdDetailMentioned: boolean;
+  isPlayfulOrMetaphorical: boolean;
+  isAppointmentRequest: boolean;
   isGeneralHealthQuestion: boolean;
   isTopicReset: boolean;
+  isWorsening: boolean;
+  isContinuingPrior: boolean;
+  emotionalTone: EmotionalTone;
   replaceLateral?: "left" | "right";
   retractedSymptoms: string[];
   shortReplyPolarity?: "yes" | "no";
@@ -128,6 +182,9 @@ export interface ConversationState {
   preferredReplyLang: AssistantLang;
   intent: ConsultationIntent;
   stage: ConsultationStage;
+  activeTopic?: ActiveConversationTopic;
+  emotionalTone?: EmotionalTone;
+  openPromptKind?: OpenPromptKind;
   facts: ExtractedFacts;
   askedTopics: ClarificationTopic[];
   answeredTopics: ClarificationTopic[];

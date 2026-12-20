@@ -958,6 +958,15 @@ function pickLocalizedRedFlag(
   return en;
 }
 
+function matchesTermSafely(text: string, term: string): boolean {
+  if (!text || !term) return false;
+  if (/[\u0900-\u097F]/.test(term)) {
+    return text.includes(term);
+  }
+  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?:^|[^a-z0-9])${escaped}(?:$|[^a-z0-9])`, "i").test(text);
+}
+
 /**
  * Deterministic multi-turn safety, emergency, and specialty analyzer.
  * Always evaluates both the latest user turn and cumulative session symptoms
@@ -1010,7 +1019,6 @@ export function analyzeConversation(
     currentTurnFacts.topicReset || currentIsStandaloneNonSymptomSwitch
   );
 
-  // Resolve short yes/no reply polarity against the assistant's immediately preceding question
   if (
     contextOpts?.lastQuestionTopic === "red_flag_check" &&
     currentNormalized.intentSignals.shortReplyPolarity === "yes" &&
@@ -1033,6 +1041,21 @@ export function analyzeConversation(
     priorFacts && !topicSwitched ? [priorFacts, ...perTurnFacts] : perTurnFacts,
     topicSwitched
   );
+
+  // Apply worsening progression qualifiers when user reports "it is getting worse"
+  if (
+    currentNormalized.intentSignals.isWorsening &&
+    cumulativeFacts.symptoms.length > 0
+  ) {
+    if (!cumulativeFacts.qualifiers.includes("worsening progression")) {
+      cumulativeFacts.qualifiers.push("worsening progression");
+    }
+    if (cumulativeFacts.severity === "unknown" || cumulativeFacts.severity === "mild") {
+      cumulativeFacts.severity = "moderate";
+    } else if (cumulativeFacts.severity === "moderate") {
+      cumulativeFacts.severity = "severe";
+    }
+  }
   const currentNegatedSet = new Set(currentTurnFacts.negatedRedFlags);
 
   const availableSpecialties = new Set(getAllSpecialties());
@@ -1220,8 +1243,8 @@ export function analyzeConversation(
       if (
         activeNormalizedTurns.some(
           (n) =>
-            n.normalizedText.includes(kw.term) ||
-            n.canonicalRomanText.includes(kw.term)
+            matchesTermSafely(n.normalizedText, kw.term) ||
+            matchesTermSafely(n.canonicalRomanText, kw.term)
         )
       ) {
         total += kw.weight;
@@ -1280,6 +1303,24 @@ export function analyzeConversation(
     scores.set("Pediatrics", cur);
   }
 
+  // Route HIV/AIDS queries cleanly to General Medicine (never ENT/unrelated specialties)
+  if (
+    activeNormalizedTurns.some(
+      (n) =>
+        matchesTermSafely(n.normalizedText, "hiv") ||
+        matchesTermSafely(n.normalizedText, "aids")
+    ) &&
+    availableSpecialties.has("General Medicine")
+  ) {
+    const cur = scores.get("General Medicine") ?? {
+      score: 0,
+      keywords: new Set<string>(),
+    };
+    cur.score += 5;
+    cur.keywords.add("HIV/AIDS care");
+    scores.set("General Medicine", cur);
+  }
+
   for (const spec of emergencySpecialties) {
     if (!availableSpecialties.has(spec)) continue;
     const cur = scores.get(spec) ?? { score: 0, keywords: new Set<string>() };
@@ -1331,7 +1372,9 @@ export function analyzeConversation(
       );
     }) ||
     cumulativeFacts.symptoms.includes("chest_pain") ||
-    hasAcuteSevereCue
+    hasAcuteSevereCue ||
+    (currentNormalized.intentSignals.isWorsening &&
+      cumulativeFacts.symptoms.length > 0)
   ) {
     urgency = "urgent";
   }
