@@ -3,13 +3,10 @@ import type { AssistantFallbackReason, AssistantLang } from "./types";
 
 export interface AssistantExtraStrings {
   hinglishChips: string[];
-  replyModeLabel: string;
-  replyModes: {
-    auto: string;
-    en: string;
-    hi: string;
-    hinglish: string;
-  };
+  autoLangBadge: string;
+  casualBadge: string;
+  empathyBadge: string;
+  generalInfoBadge: string;
   privacyBarTitle: string;
   localMemoryToggleLabel: string;
   localMemoryToggleHint: string;
@@ -47,13 +44,10 @@ const EN_STRINGS: AssistantExtraStrings = {
     "Saans lene mein thodi dikkat ho rahi hai",
     "Mujhe kis doctor ko dikhana chahiye?",
   ],
-  replyModeLabel: "Reply style",
-  replyModes: {
-    auto: "Auto (Match me)",
-    en: "English",
-    hi: "हिंदी",
-    hinglish: "Hinglish",
-  },
+  autoLangBadge: "Language detected automatically (EN / हिंदी / Hinglish)",
+  casualBadge: "Conversation",
+  empathyBadge: "Listening & Checking In",
+  generalInfoBadge: "Health Information",
   privacyBarTitle: "Privacy & Memory Controls",
   localMemoryToggleLabel: "Save chat memory on this device",
   localMemoryToggleHint:
@@ -107,13 +101,10 @@ const HI_STRINGS: AssistantExtraStrings = {
     "Saans lene mein thodi dikkat ho rahi hai",
     "Mujhe kis doctor ko dikhana chahiye?",
   ],
-  replyModeLabel: "जवाब की भाषा",
-  replyModes: {
-    auto: "ऑटो (मेरे जैसी)",
-    en: "English",
-    hi: "हिंदी",
-    hinglish: "Hinglish",
-  },
+  autoLangBadge: "भाषा अपने आप पहचानी जाती है (EN / हिंदी / Hinglish)",
+  casualBadge: "सामान्य बातचीत",
+  empathyBadge: "सहायता एवं जांच",
+  generalInfoBadge: "स्वास्थ्य जानकारी",
   privacyBarTitle: "गोपनीयता और मेमोरी नियंत्रण",
   localMemoryToggleLabel: "इस डिवाइस पर चैट मेमोरी सहेजें",
   localMemoryToggleHint:

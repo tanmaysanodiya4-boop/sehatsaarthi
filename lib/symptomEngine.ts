@@ -2,6 +2,7 @@ import { getAllSpecialties, getAllTreatments } from "./data";
 import type { Lang } from "./i18n";
 import type {
   AssistantLang,
+  ClarificationTopic,
   ExtractedFacts,
   NormalizedMessage,
 } from "./assistant/types";
@@ -34,8 +35,11 @@ export interface SymptomAnalysis {
 
 export interface ConversationSafetyAnalysis extends SymptomAnalysis {
   currentNormalized: NormalizedMessage;
+  currentTurnFacts: ExtractedFacts;
   cumulativeFacts: ExtractedFacts;
   effectiveReplyLang: AssistantLang;
+  topicSwitched: boolean;
+  lastQuestionTopic?: ClarificationTopic;
 }
 
 interface SpecialtyRule {
@@ -812,7 +816,10 @@ function buildNextSteps(
   ];
 }
 
-function mergeFactsAcrossTurns(factsList: ExtractedFacts[]): ExtractedFacts {
+function mergeFactsAcrossTurns(
+  factsList: ExtractedFacts[],
+  currentTopicSwitched = false
+): ExtractedFacts {
   const symptoms = new Set<string>();
   const bodyLocations = new Set<string>();
   const qualifiers = new Set<string>();
@@ -831,12 +838,65 @@ function mergeFactsAcrossTurns(factsList: ExtractedFacts[]): ExtractedFacts {
     severe: 3,
   };
 
-  for (const f of factsList) {
+  for (let idx = 0; idx < factsList.length; idx++) {
+    const f = factsList[idx];
+    const isLatestTurn = idx === factsList.length - 1;
+
+    // On topic reset (or explicit unrelated switch on latest turn), drop stale non-age clinical context
+    if (f.topicReset || (isLatestTurn && currentTopicSwitched)) {
+      symptoms.clear();
+      bodyLocations.clear();
+      qualifiers.clear();
+      negatedRedFlags.clear();
+      duration = undefined;
+      severity = "unknown";
+      pregnantMentioned = false;
+      costQueryRequested = false;
+      hospitalQueryRequested = false;
+    }
+
+    // Apply explicit symptom retractions ("ab fever nahi hai")
+    if (f.retractedSymptoms && f.retractedSymptoms.length > 0) {
+      for (const ret of f.retractedSymptoms) {
+        symptoms.delete(ret);
+      }
+    }
+
     f.symptoms.forEach((s) => symptoms.add(s));
     f.bodyLocations.forEach((loc) => bodyLocations.add(loc));
     f.qualifiers.forEach((q) => qualifiers.add(q));
     f.negatedRedFlags.forEach((neg) => negatedRedFlags.add(neg));
+
+    // Apply lateral corrections ("not right, left") or cross-turn refinement ("pet" + later "Right side.")
+    if (f.replaceLateral === "left") {
+      if (bodyLocations.has("abdomen_right") || bodyLocations.has("abdomen")) {
+        bodyLocations.delete("abdomen_right");
+        bodyLocations.delete("abdomen");
+        bodyLocations.add("abdomen_left");
+      }
+      qualifiers.delete("right side");
+      qualifiers.add("left side");
+    } else if (f.replaceLateral === "right") {
+      if (bodyLocations.has("abdomen_left") || bodyLocations.has("abdomen")) {
+        bodyLocations.delete("abdomen_left");
+        bodyLocations.delete("abdomen");
+        bodyLocations.add("abdomen_right");
+      }
+      qualifiers.delete("left side");
+      qualifiers.add("right side");
+    } else {
+      if (qualifiers.has("right side") && bodyLocations.has("abdomen")) {
+        bodyLocations.delete("abdomen");
+        bodyLocations.add("abdomen_right");
+      }
+      if (qualifiers.has("left side") && bodyLocations.has("abdomen")) {
+        bodyLocations.delete("abdomen");
+        bodyLocations.add("abdomen_left");
+      }
+    }
+
     if (f.duration) duration = f.duration;
+    // Allow explicit mild clarification on latest turn only when mild wasn't overridden by severe unless retracted
     if (sevRank[f.severity] > sevRank[severity]) severity = f.severity;
     if (f.ageGroup !== "unknown") ageGroup = f.ageGroup;
     if (f.pregnantMentioned) pregnantMentioned = true;
@@ -856,6 +916,35 @@ function mergeFactsAcrossTurns(factsList: ExtractedFacts[]): ExtractedFacts {
     costQueryRequested,
     hospitalQueryRequested,
   };
+}
+
+function resolveReplyLang(
+  normalizedTurns: NormalizedMessage[],
+  currentNormalized: NormalizedMessage,
+  uiLang: Lang,
+  replyLangOverride?: AssistantLang,
+  priorPreferredLang?: AssistantLang
+): AssistantLang {
+  if (replyLangOverride) return replyLangOverride;
+
+  if (currentNormalized.scriptConfidence === "strong") {
+    return currentNormalized.detectedScript;
+  }
+
+  // Neutral short replies ("Right side.", "2 days", "Mild", "Yes") inherit the conversation's active script
+  if (priorPreferredLang) {
+    return priorPreferredLang;
+  }
+
+  for (let i = normalizedTurns.length - 2; i >= 0; i--) {
+    if (normalizedTurns[i].scriptConfidence === "strong") {
+      return normalizedTurns[i].detectedScript;
+    }
+  }
+
+  if (currentNormalized.detectedScript === "hinglish") return "hinglish";
+  if (currentNormalized.detectedScript === "hi") return "hi";
+  return uiLang === "hi" ? "hi" : "en";
 }
 
 function pickLocalizedRedFlag(
@@ -879,7 +968,11 @@ export function analyzeConversation(
   currentMessage: string,
   uiLang: Lang = "en",
   replyLangOverride?: AssistantLang,
-  priorFacts?: ExtractedFacts
+  priorFacts?: ExtractedFacts,
+  contextOpts?: {
+    preferredReplyLang?: AssistantLang;
+    lastQuestionTopic?: ClarificationTopic;
+  }
 ): ConversationSafetyAnalysis {
   const cleanCurrent = currentMessage.trim();
   const normalizedTurns = [...priorUserMessages, cleanCurrent]
@@ -890,29 +983,63 @@ export function analyzeConversation(
   const currentNormalized =
     normalizedTurns[normalizedTurns.length - 1] ?? normalizeMessage(cleanCurrent);
 
-  const effectiveReplyLang: AssistantLang =
-    replyLangOverride ??
-    (currentNormalized.detectedScript === "hinglish"
-      ? "hinglish"
-      : currentNormalized.detectedScript === "hi" || uiLang === "hi"
-      ? currentNormalized.detectedScript === "en" && uiLang === "en"
-        ? "en"
-        : currentNormalized.detectedScript
-      : "en");
+  const effectiveReplyLang = resolveReplyLang(
+    normalizedTurns,
+    currentNormalized,
+    uiLang,
+    replyLangOverride,
+    contextOpts?.preferredReplyLang
+  );
 
   const perTurnFacts = normalizedTurns.map((n) => extractFactsFromNormalized(n));
-  const cumulativeFacts = mergeFactsAcrossTurns(
-    priorFacts ? [priorFacts, ...perTurnFacts] : perTurnFacts
-  );
-  const currentNegatedSet = new Set(
-    (perTurnFacts[perTurnFacts.length - 1] ?? cumulativeFacts).negatedRedFlags
+  const currentTurnFacts =
+    perTurnFacts[perTurnFacts.length - 1] ?? extractFactsFromNormalized(currentNormalized);
+
+  // Detect topic switch when explicit reset phrase OR new general-info / unrelated treatment cost request arrives
+  const priorHasSymptoms =
+    (priorFacts?.symptoms.length ?? 0) > 0 ||
+    perTurnFacts.slice(0, -1).some((f) => f.symptoms.length > 0);
+  const currentIsStandaloneNonSymptomSwitch =
+    priorHasSymptoms &&
+    currentTurnFacts.symptoms.length === 0 &&
+    (currentNormalized.intentSignals.isGeneralHealthQuestion ||
+      currentTurnFacts.costQueryRequested) &&
+    currentNormalized.intentSignals.shortReplyPolarity === undefined;
+
+  const topicSwitched = Boolean(
+    currentTurnFacts.topicReset || currentIsStandaloneNonSymptomSwitch
   );
 
+  // Resolve short yes/no reply polarity against the assistant's immediately preceding question
+  if (
+    contextOpts?.lastQuestionTopic === "red_flag_check" &&
+    currentNormalized.intentSignals.shortReplyPolarity === "yes" &&
+    currentTurnFacts.severity === "unknown"
+  ) {
+    currentTurnFacts.severity = "severe";
+  }
+
+  // Filter out turns prior to the latest topic switch for specialty scoring while STILL scanning emergencies below
+  let startIdxForSymptoms = 0;
+  for (let i = perTurnFacts.length - 1; i >= 0; i--) {
+    if (perTurnFacts[i].topicReset || (i === perTurnFacts.length - 1 && topicSwitched)) {
+      startIdxForSymptoms = i;
+      break;
+    }
+  }
+  const activeNormalizedTurns = normalizedTurns.slice(startIdxForSymptoms);
+
+  const cumulativeFacts = mergeFactsAcrossTurns(
+    priorFacts && !topicSwitched ? [priorFacts, ...perTurnFacts] : perTurnFacts,
+    topicSwitched
+  );
+  const currentNegatedSet = new Set(currentTurnFacts.negatedRedFlags);
+
   const availableSpecialties = new Set(getAllSpecialties());
-  const combinedNormalizedText = normalizedTurns
+  const combinedNormalizedText = activeNormalizedTurns
     .map((n) => n.normalizedText)
     .join(" . ");
-  const combinedCanonicalText = normalizedTurns
+  const combinedCanonicalText = activeNormalizedTurns
     .map((n) => n.canonicalRomanText)
     .join(" . ");
 
@@ -979,8 +1106,11 @@ export function analyzeConversation(
       isSelfHarm: true,
       compassionateMessage: compass,
       currentNormalized,
+      currentTurnFacts,
       cumulativeFacts,
       effectiveReplyLang,
+      topicSwitched,
+      lastQuestionTopic: contextOpts?.lastQuestionTopic,
     };
   }
 
@@ -989,31 +1119,7 @@ export function analyzeConversation(
   const emergencySpecialties = new Set<string>();
   const emergencyKeywords = new Set<string>();
 
-  for (const rule of EMERGENCY_RULES) {
-    const hits: string[] = [];
-    for (const pat of rule.patterns) {
-      const guardedConcept = LITERAL_TO_CONCEPT_GUARD[pat];
-      if (guardedConcept && currentNegatedSet.has(guardedConcept)) continue;
-      if (
-        normalizedTurns.some(
-          (n) =>
-            n.normalizedText.includes(pat) ||
-            n.canonicalRomanText.includes(pat)
-        )
-      ) {
-        hits.push(pat);
-      }
-    }
-    if (hits.length > 0) {
-      redFlagSet.add(
-        effectiveReplyLang === "hi" ? rule.labelHi : rule.labelEn
-      );
-      emergencySpecialties.add(rule.specialty);
-      hits.forEach((h) => emergencyKeywords.add(h));
-    }
-  }
-
-  // Cross-turn & typo-resilient cardiac emergency (chest pain + sweating OR chest pain + breathing trouble)
+  // Check cross-turn cardiac emergency first so cardiac warning leads when chest pain combines with sweating/breathlessness
   const hasChestPain = cumulativeFacts.symptoms.includes("chest_pain");
   const hasSweating = cumulativeFacts.symptoms.includes("sweating");
   const hasBreathingDifficulty =
@@ -1032,6 +1138,32 @@ export function analyzeConversation(
     emergencyKeywords.add("chest pain");
     if (hasSweating) emergencyKeywords.add("sweating");
     if (hasBreathingDifficulty) emergencyKeywords.add("breathing difficulty");
+  }
+
+  for (const rule of EMERGENCY_RULES) {
+    const hits: string[] = [];
+    for (const pat of rule.patterns) {
+      const guardedConcept = LITERAL_TO_CONCEPT_GUARD[pat];
+      if (guardedConcept && currentNegatedSet.has(guardedConcept)) continue;
+      if (
+        normalizedTurns.some(
+          (n) =>
+            n.normalizedText.includes(pat) ||
+            n.canonicalRomanText.includes(pat)
+        )
+      ) {
+        hits.push(pat);
+      }
+    }
+    if (hits.length > 0) {
+      if (!(hasChestPain && rule.specialty === "Pulmonology")) {
+        redFlagSet.add(
+          effectiveReplyLang === "hi" ? rule.labelHi : rule.labelEn
+        );
+        emergencySpecialties.add(rule.specialty);
+      }
+      hits.forEach((h) => emergencyKeywords.add(h));
+    }
   }
 
   // Hinglish / typo-resilient breathing emergency (never weakens safety relative to English)
@@ -1069,7 +1201,7 @@ export function analyzeConversation(
     }
   }
 
-  // 3. Score all specialty keyword rules + normalized Hinglish concept scores
+  // 3. Score all specialty keyword rules + normalized Hinglish concept scores (using active topic turns)
   const scores = new Map<string, { score: number; keywords: Set<string> }>();
 
   for (const rule of SPECIALTY_RULES) {
@@ -1086,7 +1218,7 @@ export function analyzeConversation(
         continue;
       }
       if (
-        normalizedTurns.some(
+        activeNormalizedTurns.some(
           (n) =>
             n.normalizedText.includes(kw.term) ||
             n.canonicalRomanText.includes(kw.term)
@@ -1229,8 +1361,11 @@ export function analyzeConversation(
     ),
     isSelfHarm: false,
     currentNormalized,
+    currentTurnFacts,
     cumulativeFacts,
     effectiveReplyLang,
+    topicSwitched,
+    lastQuestionTopic: contextOpts?.lastQuestionTopic,
   };
 }
 

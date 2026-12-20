@@ -43,7 +43,6 @@ import {
 } from "@/lib/assistant/memoryStore";
 import type {
   AssistantConsentPrefs,
-  AssistantLang,
   ConversationState,
   ConversationTurn,
   StructuredAssistantResponse,
@@ -88,7 +87,6 @@ function AssistantContent() {
   const [conversationState, setConversationState] = useState<
     ConversationState | undefined
   >(undefined);
-  const [replyMode, setReplyMode] = useState<"auto" | AssistantLang>("auto");
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -260,8 +258,6 @@ function AssistantContent() {
           }))
         : [];
 
-    const replyLangOverride = replyMode === "auto" ? undefined : replyMode;
-
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
@@ -269,7 +265,6 @@ function AssistantContent() {
         body: JSON.stringify({
           message: text,
           uiLang: lang,
-          replyLangOverride,
           cloudAiConsent: prefs.cloudAiConsent,
           sendHistoryToCloudConsent: prefs.sendHistoryToCloudConsent,
           history: wireHistory,
@@ -297,8 +292,12 @@ function AssistantContent() {
         priorUserTexts,
         text,
         lang,
-        replyLangOverride,
-        conversationState?.facts
+        undefined,
+        conversationState?.facts,
+        {
+          preferredReplyLang: conversationState?.preferredReplyLang,
+          lastQuestionTopic: conversationState?.lastQuestionTopic,
+        }
       );
       const plan = planConversationTurn(safety, conversationState);
       const fallbackData = buildRuleFallbackResponse({
@@ -337,11 +336,12 @@ function AssistantContent() {
     if (!Ctor) return;
 
     const rec = new Ctor();
-    // hi-IN recognizes Hindi and common Hinglish speech well; en-IN for explicit English mode
+    // hi-IN captures spoken Hindi & Hinglish cleanly; match active detected language or UI language
+    const activeReplyLang = conversationState?.preferredReplyLang;
     rec.lang =
-      replyMode === "en"
+      activeReplyLang === "en"
         ? "en-IN"
-        : replyMode === "hi" || replyMode === "hinglish" || lang === "hi"
+        : activeReplyLang === "hi" || activeReplyLang === "hinglish" || lang === "hi"
         ? "hi-IN"
         : "en-IN";
     rec.interimResults = false;
@@ -404,26 +404,17 @@ function AssistantContent() {
           )}
         </div>
 
-        {/* Conversational Language Selector (Auto / EN / Hindi / Hinglish) */}
-        <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600">
+        {/* Automatic Language Detection Indicator (No manual reply-language buttons) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-600">
+          <span className="inline-flex items-center gap-1.5 font-medium">
             <Languages className="h-3.5 w-3.5 text-[#0F766E]" />
-            {extra.replyModeLabel}:
+            <span>{extra.autoLangBadge}</span>
           </span>
-          {(["auto", "hinglish", "en", "hi"] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              onClick={() => setReplyMode(mode)}
-              className={`min-h-[34px] rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                replyMode === mode
-                  ? "bg-[#0F766E] text-white"
-                  : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-teal-50 hover:text-[#0F766E]"
-              }`}
-            >
-              {extra.replyModes[mode]}
-            </button>
-          ))}
+          {conversationState?.preferredReplyLang && (
+            <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#0F766E] ring-1 ring-teal-200/70">
+              {extra.replyLangBadges[conversationState.preferredReplyLang]}
+            </span>
+          )}
         </div>
       </div>
 
@@ -441,8 +432,10 @@ function AssistantContent() {
         onRefreshInspection={refreshInspection}
       />
 
-      {/* Active Case Context Strip (when conversation has captured facts) */}
-      {conversationState && conversationState.summaryReportedFacts.length > 0 && (
+      {/* Active Case Context Strip (only when clinical details have been captured) */}
+      {conversationState &&
+        conversationState.stage !== "casual" &&
+        conversationState.summaryReportedFacts.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-teal-200/80 bg-teal-50/50 px-4 py-2.5 text-xs text-slate-700">
           <span className="font-bold text-[#0F766E]">
             {extra.activeContextLabel}:
@@ -506,26 +499,32 @@ function AssistantContent() {
 
                 <div className="min-w-0 max-w-[90%] flex-1 space-y-3">
                   <div className="space-y-3 rounded-2xl rounded-tl-xs bg-slate-50 p-4 text-sm leading-relaxed text-slate-800 ring-1 ring-slate-200/80">
-                    {/* Status & Action Badges */}
-                    {msg.data && (
+                    {/* Clinical Badges (only shown when giving guidance, general info, or urgent/emergency triage) */}
+                    {msg.data &&
+                      (msg.data.showClinicalCards ||
+                        msg.data.urgency !== "routine") && (
                       <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ring-1 ${
-                            URGENCY_STYLES[msg.data.urgency]
-                          }`}
-                        >
-                          {msg.data.urgency === "emergency" && (
-                            <ShieldAlert className="h-3.5 w-3.5" />
-                          )}
-                          {ap.urgencyLabels[msg.data.urgency]}
-                        </span>
+                        {msg.data.assistantAction !== "answer_general" && (
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ring-1 ${
+                              URGENCY_STYLES[msg.data.urgency]
+                            }`}
+                          >
+                            {msg.data.urgency === "emergency" && (
+                              <ShieldAlert className="h-3.5 w-3.5" />
+                            )}
+                            {ap.urgencyLabels[msg.data.urgency]}
+                          </span>
+                        )}
 
                         <span className="inline-flex items-center rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-[#0F766E] ring-1 ring-teal-200">
                           {msg.data.specialty}
                         </span>
 
                         <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">
-                          {msg.data.assistantAction === "ask_followup" ? (
+                          {msg.data.assistantAction === "answer_general" ? (
+                            extra.generalInfoBadge
+                          ) : msg.data.assistantAction === "ask_followup" ? (
                             <>
                               <MessageCircleQuestion className="h-3 w-3 text-[#0F766E]" />
                               {extra.questionBadge}
@@ -549,16 +548,32 @@ function AssistantContent() {
                     {/* Main Message Body */}
                     <p className="whitespace-pre-line break-words">{msg.text}</p>
 
-                    {/* Highlighted Single Follow-up Question Card */}
+                    {/* Subtle detected-language chip on lightweight conversational turns */}
+                    {msg.data &&
+                      !msg.data.showClinicalCards &&
+                      msg.data.urgency === "routine" && (
+                        <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] text-slate-400">
+                          <span>{extra.replyLangBadges[msg.data.replyLang]}</span>
+                          <span>•</span>
+                          <span>
+                            {msg.data.source === "gemini"
+                              ? ap.sourceLabels.gemini
+                              : ap.sourceLabels.rules}
+                          </span>
+                        </div>
+                      )}
+
+                    {/* Single Follow-up Question Card only if not already embedded verbatim in reply */}
                     {msg.data?.followUpQuestion &&
                       (msg.data.assistantAction === "ask_followup" ||
-                        msg.data.assistantAction === "clarify_ambiguity") && (
+                        msg.data.assistantAction === "clarify_ambiguity") &&
+                      !msg.text.includes(msg.data.followUpQuestion) && (
                         <div className="rounded-xl border-l-4 border-[#0F766E] bg-teal-50/70 p-3 text-xs font-semibold text-slate-900">
                           {msg.data.followUpQuestion}
                         </div>
                       )}
 
-                    {/* Reported Facts vs Unknowns & Assumptions (transparent reasoning) */}
+                    {/* Reported Facts vs Unknowns & Assumptions (shown when navigation guidance is ready) */}
                     {msg.data &&
                       msg.data.assistantAction === "give_guidance" &&
                       (msg.data.reportedSummary.length > 0 ||
@@ -592,8 +607,10 @@ function AssistantContent() {
                         </div>
                       )}
 
-                    {/* Why This Specialty + Next Steps (shown when giving guidance or urgent/emergency) */}
+                    {/* Why This Specialty + Next Steps (shown when guidance/general info or urgent/emergency) */}
                     {msg.data &&
+                      (msg.data.showClinicalCards ||
+                        msg.data.urgency !== "routine") &&
                       (msg.data.assistantAction === "give_guidance" ||
                         msg.data.urgency !== "routine") && (
                         <div className="space-y-2.5">
@@ -622,10 +639,10 @@ function AssistantContent() {
                         </div>
                       )}
 
-                    {/* Navigation Action Buttons (shown on guidance ready or urgent/emergency; hidden on clarify/followup noise) */}
+                    {/* Navigation Action Buttons (shown only when helpful/relevant, hidden on casual/intake noise) */}
                     {msg.data &&
                       !msg.data.isSelfHarm &&
-                      (msg.data.assistantAction === "give_guidance" ||
+                      (msg.data.showClinicalCards ||
                         msg.data.urgency !== "routine") && (
                         <div className="flex flex-wrap gap-2 pt-1">
                           <Link
@@ -670,8 +687,10 @@ function AssistantContent() {
                         </div>
                       )}
 
-                    {/* Transparency Footer: Source, Fallback Reason & Matched Keywords */}
-                    {msg.data && (
+                    {/* Transparency Footer (shown on clinical guidance / health info / urgent cards) */}
+                    {msg.data &&
+                      (msg.data.showClinicalCards ||
+                        msg.data.urgency !== "routine") && (
                       <div className="flex flex-wrap items-center gap-2 border-t border-slate-200/70 pt-2.5 text-[11px] text-slate-500">
                         <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 font-semibold text-slate-700 ring-1 ring-slate-200">
                           {msg.data.source === "gemini" ? (

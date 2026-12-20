@@ -1,24 +1,34 @@
-import { getSpecialtyMeta, findRelatedConditionForContext } from "./knowledgeMapper";
+import {
+  findConditionBriefForQuestion,
+  findRelatedConditionForContext,
+  getSpecialtyMeta,
+  type ConditionBrief,
+} from "./knowledgeMapper";
 import type { ConversationSafetyAnalysis } from "../symptomEngine";
 import type {
   AssistantAction,
   AssistantLang,
   ClarificationTopic,
   ConsultationIntent,
-  ConsultationStage,
   ConversationState,
   ExtractedFacts,
+  InternalTurnReasoning,
   RelatedConditionRef,
 } from "./types";
 
 export interface ConversationPlan {
   updatedState: ConversationState;
+  intent: ConsultationIntent;
   assistantAction: AssistantAction;
+  showClinicalCards: boolean;
   nextQuestionTopic?: ClarificationTopic;
   reportedSummary: string[];
   unknownsAndAssumptions: string[];
   specialtyReasoning: string;
   relatedCondition?: RelatedConditionRef;
+  conditionBrief?: ConditionBrief;
+  /** Internal pre-response check matching the 7 reasoning checks — never sent to UI. */
+  internalReasoning: InternalTurnReasoning;
 }
 
 const SYMPTOM_LABELS: Record<string, Record<AssistantLang, string>> = {
@@ -52,7 +62,7 @@ const SYMPTOM_LABELS: Record<string, Record<AssistantLang, string>> = {
   headache: { en: "headache", hi: "सिर दर्द", hinglish: "sir mein dard" },
   dizziness: { en: "dizziness", hi: "चक्कर आना", hinglish: "chakkar aana" },
   abdominal_pain: {
-    en: "abdominal / stomach pain",
+    en: "stomach / abdominal pain",
     hi: "पेट में दर्द",
     hinglish: "pet mein dard",
   },
@@ -147,7 +157,11 @@ const LOCATION_LABELS: Record<string, Record<AssistantLang, string>> = {
   tooth_gum: { en: "tooth / gums", hi: "दांत / मसूड़े", hinglish: "daant / masoode" },
   urinary: { en: "urinary tract", hi: "मूत्र मार्ग", hinglish: "peshab ka hissa" },
   skin: { en: "skin", hi: "त्वचा", hinglish: "skin" },
-  pelvic_obgyn: { en: "women's / maternal health", hi: "महिला / मातृ स्वास्थ्य", hinglish: "mahila / pregnancy care" },
+  pelvic_obgyn: {
+    en: "women's / maternal health",
+    hi: "महिला / मातृ स्वास्थ्य",
+    hinglish: "mahila / pregnancy care",
+  },
 };
 
 const INHERENT_LOCATION_SYMPTOMS = new Set([
@@ -171,6 +185,15 @@ function createSessionId(): string {
   return `sess-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+function hasSpecificAbdomenLocation(facts: ExtractedFacts): boolean {
+  return (
+    facts.bodyLocations.includes("abdomen_right") ||
+    facts.bodyLocations.includes("abdomen_left") ||
+    facts.qualifiers.includes("right side") ||
+    facts.qualifiers.includes("left side")
+  );
+}
+
 function deriveAnsweredTopics(
   facts: ExtractedFacts,
   safety: ConversationSafetyAnalysis,
@@ -178,34 +201,52 @@ function deriveAnsweredTopics(
 ): ClarificationTopic[] {
   const answered = new Set<ClarificationTopic>();
 
-  if (
-    facts.symptoms.length > 0 ||
-    safety.matchedKeywords.length > 0
-  ) {
+  if (facts.symptoms.length > 0 || safety.matchedKeywords.length > 0) {
     answered.add("chief_complaint");
   }
   if (facts.duration) {
     answered.add("duration");
   }
+
+  // For stomach pain, wait until we know specific location (e.g. right/left) or asked once already
+  const abdomenNeedsSubLocation =
+    facts.symptoms.includes("abdominal_pain") &&
+    !hasSpecificAbdomenLocation(facts) &&
+    !priorAsked.includes("body_location");
+
   if (
-    facts.bodyLocations.length > 0 ||
-    facts.symptoms.some((s) => INHERENT_LOCATION_SYMPTOMS.has(s))
+    !abdomenNeedsSubLocation &&
+    (facts.bodyLocations.length > 0 ||
+      facts.symptoms.some((s) => INHERENT_LOCATION_SYMPTOMS.has(s)))
   ) {
     answered.add("body_location");
   }
+
   if (facts.severity !== "unknown") {
     answered.add("severity");
   }
+
+  const deniedViaShortReply =
+    safety.lastQuestionTopic === "red_flag_check" &&
+    safety.currentNormalized.intentSignals.shortReplyPolarity !== undefined;
+
   if (
     facts.negatedRedFlags.length > 0 ||
     safety.urgency !== "routine" ||
-    priorAsked.includes("red_flag_check")
+    priorAsked.includes("red_flag_check") ||
+    deniedViaShortReply
   ) {
     answered.add("red_flag_check");
   }
+
+  const deniedAssocViaShortReply =
+    safety.lastQuestionTopic === "associated_symptoms" &&
+    safety.currentNormalized.intentSignals.shortReplyPolarity !== undefined;
+
   if (
     facts.symptoms.length >= 2 ||
-    priorAsked.includes("associated_symptoms")
+    priorAsked.includes("associated_symptoms") ||
+    deniedAssocViaShortReply
   ) {
     answered.add("associated_symptoms");
   }
@@ -219,23 +260,86 @@ function deriveAnsweredTopics(
 function classifyIntent(
   facts: ExtractedFacts,
   safety: ConversationSafetyAnalysis,
+  conditionBrief?: ConditionBrief,
   priorState?: ConversationState
 ): ConsultationIntent {
+  const sig = safety.currentNormalized.intentSignals;
+  const curFacts = safety.currentTurnFacts;
+
   if (safety.isSelfHarm || safety.urgency === "emergency") {
     return "emergency_or_crisis";
   }
-  if (facts.costQueryRequested && (facts.symptoms.length > 0 || safety.matchedKeywords.length > 0)) {
+
+  if (sig.isSlangOrHyperbole && curFacts.symptoms.length === 0) {
+    return "slang_or_idiom_check";
+  }
+
+  if (
+    (sig.isGreeting || sig.isCasualChat) &&
+    curFacts.symptoms.length === 0 &&
+    !curFacts.costQueryRequested &&
+    !curFacts.hospitalQueryRequested &&
+    !sig.askedAboutDoctorOrHelp &&
+    !sig.isGeneralHealthQuestion &&
+    !sig.isEmotionalDistress &&
+    priorState?.stage !== "intake_clarify"
+  ) {
+    return "casual_greeting";
+  }
+
+  if (
+    sig.isEmotionalDistress &&
+    curFacts.symptoms.length === 0 &&
+    facts.symptoms.length === 0
+  ) {
+    return "emotional_expression";
+  }
+
+  // General info question ("What is cataract?", "Acidity kyon hoti hai?") without urgent active symptoms
+  if (
+    sig.isGeneralHealthQuestion &&
+    (conditionBrief !== undefined || facts.symptoms.length === 0) &&
+    !curFacts.costQueryRequested
+  ) {
+    return "general_health_question";
+  }
+
+  if (
+    curFacts.costQueryRequested &&
+    (Boolean(safety.suggestedTreatmentId) || curFacts.symptoms.length === 0)
+  ) {
     return "cost_navigation";
   }
+
+  if (facts.costQueryRequested && Boolean(safety.suggestedTreatmentId)) {
+    return "cost_navigation";
+  }
+
+  if (
+    curFacts.hospitalQueryRequested &&
+    !sig.askedAboutDoctorOrHelp &&
+    facts.symptoms.length === 0
+  ) {
+    return "hospital_lookup";
+  }
+
   if (facts.symptoms.length === 0 && safety.matchedKeywords.length === 0) {
     return "ambiguous_navigation";
   }
-  if (facts.hospitalQueryRequested && facts.symptoms.length > 0 && priorState) {
+
+  if (
+    facts.hospitalQueryRequested &&
+    facts.symptoms.length > 0 &&
+    priorState &&
+    !safety.topicSwitched
+  ) {
     return "hospital_lookup";
   }
-  if (priorState && priorState.stage === "intake_clarify") {
+
+  if (priorState && priorState.stage === "intake_clarify" && !safety.topicSwitched) {
     return "followup_clarification";
   }
+
   return "symptom_triage";
 }
 
@@ -252,18 +356,18 @@ function buildReportedSummary(
     );
     items.push(
       lang === "hi"
-        ? `मुख्य लक्षण: ${names.join(", ")}`
+        ? `बताए गए लक्षण: ${names.join(", ")}`
         : lang === "hinglish"
         ? `Bataye gaye lakshan: ${names.join(", ")}`
-        : `Reported symptoms: ${names.join(", ")}`
+        : `Symptoms shared: ${names.join(", ")}`
     );
   } else if (safety.matchedKeywords.length > 0) {
     items.push(
       lang === "hi"
-        ? `बताया गया विषय: ${safety.matchedKeywords.slice(0, 3).join(", ")}`
+        ? `मुख्य विषय: ${safety.matchedKeywords.slice(0, 3).join(", ")}`
         : lang === "hinglish"
-        ? `Bataya gaya vishay: ${safety.matchedKeywords.slice(0, 3).join(", ")}`
-        : `Reported focus: ${safety.matchedKeywords.slice(0, 3).join(", ")}`
+        ? `Mukhya baat: ${safety.matchedKeywords.slice(0, 3).join(", ")}`
+        : `Topic mentioned: ${safety.matchedKeywords.slice(0, 3).join(", ")}`
     );
   }
 
@@ -273,7 +377,7 @@ function buildReportedSummary(
     );
     items.push(
       lang === "hi"
-        ? `प्रभावित स्थान: ${locs.join(", ")}`
+        ? `स्थान: ${locs.join(", ")}`
         : lang === "hinglish"
         ? `Jagah: ${locs.join(", ")}`
         : `Location: ${locs.join(", ")}`
@@ -283,10 +387,10 @@ function buildReportedSummary(
   if (facts.duration) {
     items.push(
       lang === "hi"
-        ? `अवधि: ${facts.duration}`
+        ? `कब से है: ${facts.duration}`
         : lang === "hinglish"
         ? `Kab se hai: ${facts.duration}`
-        : `Duration: ${facts.duration}`
+        : `Since when: ${facts.duration}`
     );
   }
 
@@ -302,25 +406,28 @@ function buildReportedSummary(
         ? facts.severity === "severe"
           ? "tez / zyada"
           : facts.severity === "moderate"
-          ? "medium / beech ka"
+          ? "beech ka / medium"
           : "halka / thoda"
         : facts.severity;
     items.push(
       lang === "hi"
         ? `तीव्रता: ${sevText}`
         : lang === "hinglish"
-        ? `Tevrata (severity): ${sevText}`
+        ? `Takleef ka star: ${sevText}`
         : `Severity: ${sevText}`
     );
   }
 
-  if (facts.qualifiers.length > 0) {
+  const cleanQualifiers = facts.qualifiers.filter(
+    (q) => q !== "right side" && q !== "left side"
+  );
+  if (cleanQualifiers.length > 0) {
     items.push(
       lang === "hi"
-        ? `अन्य विवरण: ${facts.qualifiers.join(", ")}`
+        ? `अतिरिक्त संदर्भ: ${cleanQualifiers.join(", ")}`
         : lang === "hinglish"
-        ? `Vishesh baat: ${facts.qualifiers.join(", ")}`
-        : `Context: ${facts.qualifiers.join(", ")}`
+        ? `Aur jankari: ${cleanQualifiers.join(", ")}`
+        : `Details: ${cleanQualifiers.join(", ")}`
     );
   }
 
@@ -333,7 +440,7 @@ function buildReportedSummary(
         ? `नहीं होने वाले लक्षण: ${denied.join(", ")}`
         : lang === "hinglish"
         ? `Ye lakshan nahi hain: ${denied.join(", ")}`
-        : `Denied symptoms: ${denied.join(", ")}`
+        : `Not present: ${denied.join(", ")}`
     );
   }
 
@@ -350,59 +457,63 @@ function buildUnknownsAndAssumptions(
   if (!facts.duration && !facts.costQueryRequested && facts.symptoms.length > 0) {
     notes.push(
       lang === "hi"
-        ? "लक्षण कितने समय से हैं, यह अभी स्पष्ट नहीं है।"
+        ? "लक्षण कितने समय से हैं, यह अभी साझा नहीं हुआ है।"
         : lang === "hinglish"
-        ? "Lakshan kab se hain (duration), yeh abhi pata nahi chala hai."
-        : "Symptom duration has not been shared yet."
+        ? "Lakshan kab se hain, yeh abhi clear nahi hua hai."
+        : "How long the symptoms have lasted has not been shared yet."
     );
   }
 
-  if (facts.severity === "unknown" && facts.symptoms.length > 0 && !facts.costQueryRequested) {
+  if (
+    facts.severity === "unknown" &&
+    facts.symptoms.length > 0 &&
+    !facts.costQueryRequested
+  ) {
     notes.push(
       lang === "hi"
-        ? "दर्द या तकलीफ की तीव्रता (हल्की/तेज) अभी अज्ञात है।"
+        ? "तकलीफ कितनी तेज है, इसकी जानकारी नहीं दी गई है।"
         : lang === "hinglish"
-        ? "Takleef kitni tez hai (halki ya bahut zyada), yeh abhi clear nahi hai."
-        : "Exact symptom severity (mild vs severe) is not yet known."
+        ? "Takleef halki hai ya tez, yeh abhi bataya nahi gaya hai."
+        : "Exact symptom severity has not been shared yet."
     );
   }
 
   if (facts.ageGroup === "unknown" && facts.symptoms.length > 0) {
     notes.push(
       lang === "hi"
-        ? "उम्र व पुरानी बीमारियों की जानकारी न होने से सलाह वयस्क मानक मानकर दी गई है।"
+        ? "उम्र और पुरानी बीमारियों के बिना यह केवल सामान्य नेविगेशन सलाह है।"
         : lang === "hinglish"
-        ? "Umar aur purani bimari ki jankari na hone se yeh salah general OPD guidance maan kar di gayi hai."
-        : "Patient age and medical history are unknown; guidance assumes general clinical evaluation."
+        ? "Umar aur purani bimari ki jankari ke bina yeh general guidance hai."
+        : "Patient age and medical history are unknown."
     );
   }
 
   if (safety.currentNormalized.ambiguities.includes("ambiguous_time_kal")) {
     notes.push(
       lang === "hi"
-        ? "'कल' शब्द से पिछला दिन या आने वाला दिन स्पष्ट नहीं है।"
+        ? "'कल' से आशय पिछला दिन या आने वाला दिन स्पष्ट नहीं है।"
         : lang === "hinglish"
-        ? "'Kal' se beeta hua kal (yesterday) matlab hai ya aane wala kal, yeh confirm karna accha rahega."
-        : "Timing nuance ('kal') was ambiguous and may need confirmation."
+        ? "'Kal' se beeta hua kal matlab hai ya aane wala kal, yeh alag context par depend karta hai."
+        : "Timing word ('kal') can mean yesterday or tomorrow."
     );
   }
 
   notes.push(
     lang === "hi"
-      ? "यह बिना शारीरिक जांच के प्रारंभिक नेविगेशन मार्गदर्शन है, निदान नहीं।"
+      ? "यह केवल स्वास्थ्य नेविगेशन जानकारी है, डॉक्टर की जांच या निदान नहीं।"
       : lang === "hinglish"
-      ? "Yeh bina physical check-up ke sirf navigation guidance hai, medical diagnosis nahi."
-      : "No physical exam or lab test is available here; guidance is navigational only."
+      ? "Yeh bina physical check-up ke sirf navigation madad hai, medical diagnosis nahi."
+      : "No physical exam or diagnostic test has been performed; guidance is navigational only."
   );
 
   return notes;
 }
 
 /**
- * Pure multi-turn Conversation Manager.
- * Merges incoming turn context with prior state, tracks asked/answered topics to
- * prevent repetition, picks at most one targeted follow-up question when truly needed,
- * and transitions directly to guidance or emergency bypass when appropriate.
+ * Pure intent-first, context-aware Conversation Manager.
+ * Separates casual conversation, emotional check-ins, slang clarification,
+ * general health questions, cost/hospital lookups, and adaptive symptom triage
+ * while enforcing cumulative deterministic safety at every turn.
  */
 export function planConversationTurn(
   safety: ConversationSafetyAnalysis,
@@ -410,11 +521,16 @@ export function planConversationTurn(
 ): ConversationPlan {
   const lang = safety.effectiveReplyLang;
   const facts = safety.cumulativeFacts;
-  const priorAsked = priorState?.askedTopics ?? [];
+  const priorAsked = safety.topicSwitched ? [] : priorState?.askedTopics ?? [];
   const answeredTopics = deriveAnsweredTopics(facts, safety, priorAsked);
   const turnCount = (priorState?.turnCount ?? 0) + 1;
-  const intent = classifyIntent(facts, safety, priorState);
   const meta = getSpecialtyMeta(safety.primarySpecialty);
+
+  const conditionBrief = findConditionBriefForQuestion(
+    safety.currentNormalized,
+    facts
+  );
+  const intent = classifyIntent(facts, safety, conditionBrief, priorState);
   const relatedCondition = safety.isSelfHarm
     ? undefined
     : findRelatedConditionForContext(
@@ -426,12 +542,13 @@ export function planConversationTurn(
   const reportedSummary = buildReportedSummary(facts, safety, lang);
   const unknownsAndAssumptions = buildUnknownsAndAssumptions(facts, safety, lang);
   const specialtyReasoning = meta.whySuggested[lang];
+  const sessionId = priorState?.sessionId ?? createSessionId();
 
-  // 1. Immediate self-harm bypass (never ask intake questions)
+  // 1. Immediate self-harm bypass
   if (safety.isSelfHarm) {
     return {
       updatedState: {
-        sessionId: priorState?.sessionId ?? createSessionId(),
+        sessionId,
         preferredReplyLang: lang,
         intent: "emergency_or_crisis",
         stage: "self_harm",
@@ -443,18 +560,29 @@ export function planConversationTurn(
         summaryReportedFacts: reportedSummary,
         summaryUnknownsAndAssumptions: unknownsAndAssumptions,
       },
+      intent: "emergency_or_crisis",
       assistantAction: "self_harm_bypass",
+      showClinicalCards: true,
       reportedSummary,
       unknownsAndAssumptions,
       specialtyReasoning,
+      internalReasoning: {
+        communicatedGoal: "User expressed possible self-harm distress.",
+        isMedicalRequest: true,
+        knownContext: reportedSummary,
+        missingInformation: [],
+        questionNeeded: false,
+        naturalStrategy: "Immediate compassionate Tele-MANAS 14416 crisis support.",
+        safetyAlert: "self_harm_crisis",
+      },
     };
   }
 
-  // 2. Immediate emergency bypass (never delay with follow-up questions)
+  // 2. Immediate emergency bypass
   if (safety.urgency === "emergency") {
     return {
       updatedState: {
-        sessionId: priorState?.sessionId ?? createSessionId(),
+        sessionId,
         preferredReplyLang: lang,
         intent: "emergency_or_crisis",
         stage: "emergency",
@@ -465,56 +593,248 @@ export function planConversationTurn(
         lastSuggestedSpecialty: safety.primarySpecialty,
         summaryReportedFacts: reportedSummary,
         summaryUnknownsAndAssumptions: unknownsAndAssumptions,
-        },
+      },
+      intent: "emergency_or_crisis",
       assistantAction: "emergency_bypass",
+      showClinicalCards: true,
       reportedSummary,
       unknownsAndAssumptions,
       specialtyReasoning,
       relatedCondition,
+      internalReasoning: {
+        communicatedGoal: "User reported urgent or life-threatening warning signs.",
+        isMedicalRequest: true,
+        knownContext: reportedSummary,
+        missingInformation: [],
+        questionNeeded: false,
+        naturalStrategy: "Direct 108/112 emergency guidance without delaying questions.",
+        safetyAlert: safety.redFlags[0] ?? "medical_emergency",
+      },
     };
   }
 
-  // 3. Ambiguity or missing chief complaint ("Mujhe kis doctor ko dikhana chahiye?")
+  // 3. Casual greeting / small talk -> respond warmly, NO medical intake
+  if (intent === "casual_greeting") {
+    return {
+      updatedState: {
+        sessionId,
+        preferredReplyLang: lang,
+        intent,
+        stage: "casual",
+        facts,
+        askedTopics: priorAsked,
+        answeredTopics,
+        turnCount,
+        summaryReportedFacts: reportedSummary,
+        summaryUnknownsAndAssumptions: [],
+      },
+      intent,
+      assistantAction: "conversational_reply",
+      showClinicalCards: false,
+      reportedSummary: [],
+      unknownsAndAssumptions: [],
+      specialtyReasoning: "",
+      internalReasoning: {
+        communicatedGoal: "Casual greeting or small talk.",
+        isMedicalRequest: false,
+        knownContext: [],
+        missingInformation: [],
+        questionNeeded: false,
+        naturalStrategy: "Respond naturally and warmly without forcing symptom intake.",
+        safetyAlert: null,
+      },
+    };
+  }
+
+  // 4. Emotional expression ("Mere ko bahut tension ho rahi hai") -> empathetic check-in
+  if (intent === "emotional_expression") {
+    return {
+      updatedState: {
+        sessionId,
+        preferredReplyLang: lang,
+        intent,
+        stage: "casual",
+        facts,
+        askedTopics: priorAsked,
+        answeredTopics,
+        turnCount,
+        summaryReportedFacts: [],
+        summaryUnknownsAndAssumptions: [],
+      },
+      intent,
+      assistantAction: "empathy_check",
+      showClinicalCards: false,
+      reportedSummary: [],
+      unknownsAndAssumptions: [],
+      specialtyReasoning: "",
+      internalReasoning: {
+        communicatedGoal: "User expressed stress or emotional tension.",
+        isMedicalRequest: false,
+        knownContext: [],
+        missingInformation: ["source_of_worry"],
+        questionNeeded: true,
+        naturalStrategy: "Acknowledge tension gently and ask what is worrying them.",
+        safetyAlert: null,
+      },
+    };
+  }
+
+  // 5. Slang / hyperbole check ("I am dead yaar") -> sensitive clarification without medical false alarm
+  if (intent === "slang_or_idiom_check") {
+    return {
+      updatedState: {
+        sessionId,
+        preferredReplyLang: lang,
+        intent,
+        stage: "casual",
+        facts,
+        askedTopics: priorAsked,
+        answeredTopics,
+        turnCount,
+        summaryReportedFacts: [],
+        summaryUnknownsAndAssumptions: [],
+      },
+      intent,
+      assistantAction: "empathy_check",
+      showClinicalCards: false,
+      reportedSummary: [],
+      unknownsAndAssumptions: [],
+      specialtyReasoning: "",
+      internalReasoning: {
+        communicatedGoal: "Possible exhaustion slang/humor ('I am dead yaar').",
+        isMedicalRequest: false,
+        knownContext: [],
+        missingInformation: ["whether_exhaustion_or_distress"],
+        questionNeeded: true,
+        naturalStrategy:
+          "Respond warmly to likely exhaustion slang while gently offering help if something feels seriously wrong.",
+        safetyAlert: null,
+      },
+    };
+  }
+
+  // 6. General health question ("What is cataract?", "Acidity kyon hoti hai?") -> explain cleanly from /lib/data.ts
+  if (intent === "general_health_question") {
+    const briefSpec = conditionBrief?.specialty ?? safety.primarySpecialty;
+    const briefMeta = getSpecialtyMeta(briefSpec);
+    return {
+      updatedState: {
+        sessionId,
+        preferredReplyLang: lang,
+        intent,
+        stage: "guidance_ready",
+        facts,
+        askedTopics: priorAsked,
+        answeredTopics,
+        turnCount,
+        lastSuggestedSpecialty: briefSpec,
+        summaryReportedFacts: reportedSummary,
+        summaryUnknownsAndAssumptions: unknownsAndAssumptions,
+      },
+      intent,
+      assistantAction: "answer_general",
+      showClinicalCards: Boolean(conditionBrief),
+      reportedSummary,
+      unknownsAndAssumptions: [],
+      specialtyReasoning: briefMeta.whySuggested[lang],
+      conditionBrief,
+      relatedCondition: conditionBrief
+        ? { slug: conditionBrief.slug, name: conditionBrief.name }
+        : relatedCondition,
+      internalReasoning: {
+        communicatedGoal: "Informational question about a health condition.",
+        isMedicalRequest: true,
+        knownContext: conditionBrief ? [conditionBrief.name.en] : [],
+        missingInformation: [],
+        questionNeeded: false,
+        naturalStrategy: "Answer directly using curated condition summary without forcing intake.",
+        safetyAlert: null,
+      },
+    };
+  }
+
+  // 7. Ambiguous doctor/help question without symptoms yet ("Mujhe kis doctor ko dikhana chahiye?")
   const alreadyCovered = new Set<ClarificationTopic>([
     ...priorAsked,
     ...answeredTopics,
   ]);
 
-  if (
-    !answeredTopics.includes("chief_complaint") &&
-    !alreadyCovered.has("chief_complaint")
-  ) {
+  if (intent === "ambiguous_navigation") {
     const nextTopic: ClarificationTopic = "chief_complaint";
-    const stage: ConsultationStage = "intake_clarify";
     return {
       updatedState: {
-        sessionId: priorState?.sessionId ?? createSessionId(),
+        sessionId,
         preferredReplyLang: lang,
         intent,
-        stage,
+        stage: "intake_clarify",
         facts,
         askedTopics: [...priorAsked, nextTopic],
+        answeredTopics,
+        lastQuestionTopic: nextTopic,
+        turnCount,
+        lastSuggestedSpecialty: safety.primarySpecialty,
+        summaryReportedFacts: reportedSummary,
+        summaryUnknownsAndAssumptions: unknownsAndAssumptions,
+      },
+      intent,
+      assistantAction: "clarify_ambiguity",
+      showClinicalCards: false,
+      nextQuestionTopic: nextTopic,
+      reportedSummary,
+      unknownsAndAssumptions,
+      specialtyReasoning,
+      relatedCondition,
+      internalReasoning: {
+        communicatedGoal: "User asked which doctor to see without stating symptoms.",
+        isMedicalRequest: true,
+        knownContext: [],
+        missingInformation: ["chief_complaint"],
+        questionNeeded: true,
+        naturalStrategy: "Warmly ask what symptom or health issue they need help with.",
+        safetyAlert: null,
+      },
+    };
+  }
+
+  // 8. Cost / Hospital direct queries -> go straight to helpful guidance (no repetitive intake)
+  if (
+    intent === "cost_navigation" ||
+    (intent === "hospital_lookup" && facts.symptoms.length === 0)
+  ) {
+    return {
+      updatedState: {
+        sessionId,
+        preferredReplyLang: lang,
+        intent,
+        stage: "guidance_ready",
+        facts,
+        askedTopics: priorAsked,
         answeredTopics,
         turnCount,
         lastSuggestedSpecialty: safety.primarySpecialty,
         summaryReportedFacts: reportedSummary,
         summaryUnknownsAndAssumptions: unknownsAndAssumptions,
       },
-      assistantAction: "clarify_ambiguity",
-      nextQuestionTopic: nextTopic,
+      intent,
+      assistantAction: "give_guidance",
+      showClinicalCards: true,
       reportedSummary,
       unknownsAndAssumptions,
       specialtyReasoning,
       relatedCondition,
+      internalReasoning: {
+        communicatedGoal: "User wants treatment cost or hospital discovery guidance.",
+        isMedicalRequest: true,
+        knownContext: reportedSummary,
+        missingInformation: [],
+        questionNeeded: false,
+        naturalStrategy: "Navigate directly to cost estimator or hospital finder.",
+        safetyAlert: null,
+      },
     };
   }
 
-  // 4. Cost lookup with known treatment/condition -> go straight to guidance (do not force intake)
-  const hasExplicitTreatmentCostRequest =
-    facts.costQueryRequested && Boolean(safety.suggestedTreatmentId);
-
-  // Determine how much distinct clinical context is already captured
-  // (avoid double-counting lateral qualifiers like "right side" that also refined bodyLocations)
+  // 9. Adaptive Symptom Consultation — decide dynamically whether ONE question genuinely helps
   const nonLateralQualifiers = facts.qualifiers.filter(
     (q) => q !== "right side" && q !== "left side"
   );
@@ -522,59 +842,69 @@ export function planConversationTurn(
     (facts.symptoms.length >= 2 ? 2 : facts.symptoms.length) +
     (facts.duration ? 1 : 0) +
     (facts.severity !== "unknown" ? 1 : 0) +
-    (facts.bodyLocations.length > 0 ? 1 : 0) +
+    (hasSpecificAbdomenLocation(facts) || facts.bodyLocations.length > 0 ? 1 : 0) +
     (nonLateralQualifiers.length > 0 ? 1 : 0) +
     (facts.ageGroup !== "unknown" ? 1 : 0);
 
-  // High-value missing clarifying topic (filtered strictly so no topic is repeated)
   const candidateTopic = meta.requiredTopics.find(
     (topic) => !alreadyCovered.has(topic)
   );
 
-  // Focused conditions benefit from 1 clarifying turn when duration or red flags are still missing
   const needsUrgentClarificationFirst =
     (facts.symptoms.includes("high_bp") ||
       facts.symptoms.includes("chest_pain") ||
-      (facts.symptoms.includes("abdominal_pain") && !facts.duration) ||
+      (facts.symptoms.includes("abdominal_pain") &&
+        (!hasSpecificAbdomenLocation(facts) || !facts.duration)) ||
       facts.symptoms.includes("headache")) &&
     candidateTopic !== undefined &&
     detailScore < 4 &&
-    turnCount < 3;
+    turnCount < 4;
 
   const shouldAskFollowUp =
-    !hasExplicitTreatmentCostRequest &&
-    turnCount < 3 &&
     candidateTopic !== undefined &&
+    turnCount < 4 &&
     (needsUrgentClarificationFirst || detailScore < 3);
 
   if (shouldAskFollowUp && candidateTopic) {
     return {
       updatedState: {
-        sessionId: priorState?.sessionId ?? createSessionId(),
+        sessionId,
         preferredReplyLang: lang,
         intent,
         stage: "intake_clarify",
         facts,
         askedTopics: [...priorAsked, candidateTopic],
         answeredTopics,
+        lastQuestionTopic: candidateTopic,
         turnCount,
         lastSuggestedSpecialty: safety.primarySpecialty,
         summaryReportedFacts: reportedSummary,
         summaryUnknownsAndAssumptions: unknownsAndAssumptions,
       },
+      intent,
       assistantAction: "ask_followup",
+      showClinicalCards: safety.urgency === "urgent",
       nextQuestionTopic: candidateTopic,
       reportedSummary,
       unknownsAndAssumptions,
       specialtyReasoning,
       relatedCondition,
+      internalReasoning: {
+        communicatedGoal: "User shared partial symptom context.",
+        isMedicalRequest: true,
+        knownContext: reportedSummary,
+        missingInformation: [candidateTopic],
+        questionNeeded: true,
+        naturalStrategy: `Acknowledge context naturally and ask one focused question on ${candidateTopic}.`,
+        safetyAlert: safety.urgency === "urgent" ? "urgent_monitoring" : null,
+      },
     };
   }
 
-  // 5. Sufficient information gathered -> deliver complete navigation guidance
+  // 10. Enough context collected -> clear summary & navigation guidance
   return {
     updatedState: {
-      sessionId: priorState?.sessionId ?? createSessionId(),
+      sessionId,
       preferredReplyLang: lang,
       intent,
       stage: "guidance_ready",
@@ -586,10 +916,21 @@ export function planConversationTurn(
       summaryReportedFacts: reportedSummary,
       summaryUnknownsAndAssumptions: unknownsAndAssumptions,
     },
+    intent,
     assistantAction: "give_guidance",
+    showClinicalCards: true,
     reportedSummary,
     unknownsAndAssumptions,
     specialtyReasoning,
     relatedCondition,
+    internalReasoning: {
+      communicatedGoal: "Sufficient symptom details available for specialist guidance.",
+      isMedicalRequest: true,
+      knownContext: reportedSummary,
+      missingInformation: [],
+      questionNeeded: false,
+      naturalStrategy: "Summarize naturally, recommend specialty, and show practical next steps.",
+      safetyAlert: safety.urgency === "urgent" ? "urgent_eval" : null,
+    },
   };
 }

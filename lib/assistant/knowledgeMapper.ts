@@ -266,3 +266,119 @@ export function getTreatmentSummaryById(
   if (!trt) return undefined;
   return { id: trt.id, name: trt.name, specialty: trt.specialty };
 }
+
+export interface ConditionBrief {
+  slug: string;
+  name: { en: string; hi: string };
+  specialty: string;
+  summary: { en: string; hi: string };
+  causesTop: { en: string[]; hi: string[] };
+  symptomsTop: { en: string[]; hi: string[] };
+  treatmentId?: string;
+}
+
+const CONDITION_HINDI_ALIASES: Array<{ keywords: string[]; slug: string }> = [
+  { keywords: ["cataract", "motiyabind", "मोतियाबिंद"], slug: "cataract-eye-health" },
+  { keywords: ["acidity", "gerd", "gas", "heartburn", "एसिडिटी"], slug: "acidity-gerd" },
+  { keywords: ["diabetes", "sugar", "madhumeh", "मधुमेह", "शुगर"], slug: "diabetes" },
+  { keywords: ["hypertension", "blood pressure", "high bp", "उच्च रक्तचाप"], slug: "hypertension" },
+  { keywords: ["dengue", "डेंगू"], slug: "dengue" },
+  { keywords: ["malaria", "मलेरिया"], slug: "malaria" },
+  { keywords: ["typhoid", "टाइफाइड"], slug: "typhoid" },
+  { keywords: ["asthma", "dama", "दमा", "अस्थमा"], slug: "asthma" },
+  { keywords: ["thyroid", "थायराइड"], slug: "thyroid-disorders" },
+  { keywords: ["migraine", "माइग्रेन"], slug: "migraine" },
+  { keywords: ["kidney stone", "pathri", "पथरी"], slug: "kidney-stones" },
+  { keywords: ["uti", "urinary tract", "urine infection"], slug: "urinary-tract-infection" },
+  { keywords: ["anemia", "anaemia", "khoon ki kami", "एनीमिया"], slug: "anaemia" },
+  { keywords: ["pcos", "pcod"], slug: "pcos" },
+  { keywords: ["arthritis", "gathiya", "गठिया"], slug: "arthritis" },
+  { keywords: ["appendicitis", "अपेन्डिक्स"], slug: "appendicitis" },
+  { keywords: ["jaundice", "piliya", "पीलिया", "hepatitis"], slug: "jaundice-hepatitis" },
+  { keywords: ["tuberculosis", "tb", "टीबी"], slug: "tuberculosis" },
+];
+
+/**
+ * Looks up a concise, non-diagnostic condition brief strictly from /lib/data.ts
+ * for general health info questions ("What is cataract?", "Acidity kyon hoti hai?").
+ */
+export function findConditionBriefForQuestion(
+  normalizedMsg: NormalizedMessage,
+  facts: ExtractedFacts
+): ConditionBrief | undefined {
+  const allConditions = getAllConditions();
+  const combined = `${normalizedMsg.normalizedText} ${normalizedMsg.canonicalRomanText}`;
+
+  for (const alias of CONDITION_HINDI_ALIASES) {
+    if (alias.keywords.some((kw) => combined.includes(kw))) {
+      const cond = allConditions.find((c) => c.slug === alias.slug);
+      if (cond) {
+        return {
+          slug: cond.slug,
+          name: cond.name,
+          specialty: cond.specialty,
+          summary: cond.summary,
+          causesTop: {
+            en: cond.causes.en.slice(0, 2),
+            hi: cond.causes.hi.slice(0, 2),
+          },
+          symptomsTop: {
+            en: cond.symptoms.en.slice(0, 3),
+            hi: cond.symptoms.hi.slice(0, 3),
+          },
+          treatmentId: cond.treatmentIds[0],
+        };
+      }
+    }
+  }
+
+  for (const cond of allConditions) {
+    const enName = cond.name.en.toLowerCase();
+    const firstWord = enName.split(/\s+/)[0] ?? "";
+    if (
+      combined.includes(enName) ||
+      (firstWord.length >= 4 && combined.includes(firstWord))
+    ) {
+      return {
+        slug: cond.slug,
+        name: cond.name,
+        specialty: cond.specialty,
+        summary: cond.summary,
+        causesTop: {
+          en: cond.causes.en.slice(0, 2),
+          hi: cond.causes.hi.slice(0, 2),
+        },
+        symptomsTop: {
+          en: cond.symptoms.en.slice(0, 3),
+          hi: cond.symptoms.hi.slice(0, 3),
+        },
+        treatmentId: cond.treatmentIds[0],
+      };
+    }
+  }
+
+  for (const hint of CONCEPT_CONDITION_HINTS) {
+    if (facts.symptoms.includes(hint.symptom)) {
+      const cond = allConditions.find((c) => c.slug === hint.slug);
+      if (cond) {
+        return {
+          slug: cond.slug,
+          name: cond.name,
+          specialty: cond.specialty,
+          summary: cond.summary,
+          causesTop: {
+            en: cond.causes.en.slice(0, 2),
+            hi: cond.causes.hi.slice(0, 2),
+          },
+          symptomsTop: {
+            en: cond.symptoms.hi.length > 0 ? cond.symptoms.en.slice(0, 3) : [],
+            hi: cond.symptoms.hi.slice(0, 3),
+          },
+          treatmentId: cond.treatmentIds[0],
+        };
+      }
+    }
+  }
+
+  return undefined;
+}

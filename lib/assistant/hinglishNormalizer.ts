@@ -4,6 +4,7 @@ import type {
   NormalizedMessage,
   PatientAgeGroup,
   SymptomSeverity,
+  TurnIntentSignals,
 } from "./types";
 
 /**
@@ -13,7 +14,6 @@ import type {
 const ROMAN_SHORTHAND_MAP: Record<string, string> = {
   m: "mein",
   mn: "mein",
-  me: "mein",
   main: "mein",
   mei: "mein",
   h: "hai",
@@ -44,6 +44,7 @@ const ROMAN_SHORTHAND_MAP: Record<string, string> = {
   problm: "problem",
   taklif: "takleef",
   taqlif: "takleef",
+  tklif: "takleef",
   kl: "kal",
   aj: "aaj",
   abhi: "abhi",
@@ -54,12 +55,27 @@ const ROMAN_SHORTHAND_MAP: Record<string, string> = {
   ky: "kya",
   kyaa: "kya",
   kyu: "kyon",
+  kyun: "kyon",
   kyunki: "kyunki",
   mjhe: "mujhe",
   muze: "mujhe",
+  mje: "mujhe",
+  mrko: "mereko",
+  merko: "mereko",
+  mereko: "mere",
+  yar: "yaar",
+  yrr: "yaar",
+  acha: "achha",
+  achaa: "achha",
+  thik: "theek",
+  thk: "theek",
+  pareshan: "pareshaan",
+  pareshani: "pareshaan",
+  tenshn: "tension",
   dr: "doctor",
   doc: "doctor",
   dctr: "doctor",
+  doctr: "doctor",
   sine: "seene",
   seeney: "seene",
   chhati: "chhati",
@@ -73,6 +89,7 @@ const ROMAN_SHORTHAND_MAP: Record<string, string> = {
   bukhar: "bukhar",
   bukhaar: "bukhar",
   bkhar: "bukhar",
+  bhukhar: "bukhar",
   ghutne: "ghutne",
   ghutno: "ghutne",
   ghutna: "ghutne",
@@ -120,6 +137,7 @@ const ROMAN_SHORTHAND_MAP: Record<string, string> = {
   btao: "batao",
   btaye: "batao",
   btaiye: "batao",
+  bataiye: "batao",
   dawa: "dawai",
   dava: "dawai",
   davai: "dawai",
@@ -134,6 +152,12 @@ const ROMAN_SHORTHAND_MAP: Record<string, string> = {
   mahina: "mahine",
   saal: "saal",
   sal: "saal",
+  hnji: "haan",
+  hanji: "haan",
+  haanji: "haan",
+  han: "haan",
+  chhodo: "chhodo",
+  chhoro: "chhodo",
 };
 
 const HINGLISH_SCRIPT_MARKERS = new Set([
@@ -224,6 +248,47 @@ const HINGLISH_SCRIPT_MARKERS = new Set([
   "lene",
   "chalne",
   "kis",
+  "kaun",
+  "kaunsa",
+  "yaar",
+  "bhai",
+  "bhaiya",
+  "didi",
+  "haan",
+  "achha",
+  "theek",
+  "tension",
+  "pareshaan",
+  "chinta",
+  "jagah",
+  "hota",
+  "hoti",
+  "lakshan",
+  "chhodo",
+  "rehne",
+  "alag",
+  "doosra",
+  "dusra",
+  "samajh",
+  "namaste",
+  "shukriya",
+  "hissa",
+  "taraf",
+  "bata",
+  "mereko",
+  "lag",
+  "lagta",
+  "lagti",
+  "kuch",
+  "mat",
+  "wo",
+  "woh",
+  "yeh",
+  "ye",
+  "ab",
+  "fir",
+  "phir",
+  "bas",
 ]);
 
 const ENGLISH_MEDICAL_HINTS = new Set([
@@ -352,11 +417,135 @@ function tokenize(cleanText: string): string[] {
     .filter(Boolean);
 }
 
+const ENGLISH_VERB_BEFORE_ME = new Set([
+  "tell",
+  "help",
+  "ask",
+  "give",
+  "show",
+  "guide",
+  "advise",
+  "let",
+  "for",
+  "to",
+  "with",
+  "at",
+  "near",
+  "around",
+  "beside",
+  "excuse",
+  "trust",
+  "believe",
+  "call",
+  "send",
+  "text",
+  "find",
+]);
+
+function mapContextualRomanTokens(rawTokens: string[]): string[] {
+  return rawTokens.map((tok, idx) => {
+    if (/[\u0900-\u097F]/.test(tok)) return tok;
+    if (tok === "me") {
+      const prev = rawTokens[idx - 1];
+      const next = rawTokens[idx + 1];
+      // Treat "me" as Hindi "mein" ONLY when not preceded by English pronoun contexts ("tell me", "help me", "near me")
+      if (prev && ENGLISH_VERB_BEFORE_ME.has(prev)) return "me";
+      if (
+        prev &&
+        [
+          "pet",
+          "pait",
+          "sir",
+          "sar",
+          "seene",
+          "sine",
+          "chhati",
+          "chaati",
+          "ghutne",
+          "ghutno",
+          "kamar",
+          "gale",
+          "kaan",
+          "aankh",
+          "daant",
+          "peshab",
+          "raat",
+          "subah",
+          "din",
+          "bharat",
+          "indore",
+          "bhopal",
+          "jabalpur",
+        ].includes(prev)
+      ) {
+        return "mein";
+      }
+      if (
+        next &&
+        ["dard", "pain", "dikkat", "takleef", "khujli", "jalan", "bhari"].includes(
+          next
+        )
+      ) {
+        return "mein";
+      }
+      return "me";
+    }
+    if (tok === "main") {
+      const next = rawTokens[idx + 1];
+      if (
+        next &&
+        ["symptom", "symptoms", "problem", "issue", "reason", "cause", "hospital"].includes(
+          next
+        )
+      ) {
+        return "main";
+      }
+    }
+    return ROMAN_SHORTHAND_MAP[tok] ?? tok;
+  });
+}
+
+const ENGLISH_GRAMMAR_SIGNALS = new Set([
+  "i",
+  "am",
+  "is",
+  "are",
+  "was",
+  "were",
+  "have",
+  "has",
+  "had",
+  "the",
+  "a",
+  "an",
+  "with",
+  "from",
+  "since",
+  "for",
+  "my",
+  "what",
+  "which",
+  "where",
+  "when",
+  "how",
+  "should",
+  "could",
+  "would",
+  "please",
+  "feel",
+  "feeling",
+  "today",
+  "yesterday",
+  "morning",
+]);
+
 /**
- * Detects whether the user's message is English, Hindi (Devanagari), or Hinglish (Roman Hindi / code-switched).
+ * Detects whether the user's message is English, Hindi (Devanagari), or Hinglish (Roman Hindi / code-switched),
+ * along with whether the script signal is strong or a short neutral fragment (e.g. "Right side.", "2 days").
  */
 export function detectReplyLanguage(originalText: string): {
   script: AssistantLang;
+  scriptConfidence: "strong" | "neutral";
   hasDevanagari: boolean;
   hasRomanHindiSignals: boolean;
   hasEnglishMedicalTerms: boolean;
@@ -366,14 +555,16 @@ export function detectReplyLanguage(originalText: string): {
   const hasDevanagari = devMatches.length > 0;
 
   const rawTokens = tokenize(originalText.toLowerCase());
-  const canonicalTokens = rawTokens.map((t) => ROMAN_SHORTHAND_MAP[t] ?? t);
+  const canonicalTokens = mapContextualRomanTokens(rawTokens);
 
   let romanHindiHits = 0;
   let englishMedHits = 0;
+  let englishGrammarHits = 0;
 
   for (const tok of canonicalTokens) {
     if (HINGLISH_SCRIPT_MARKERS.has(tok)) romanHindiHits += 1;
     if (ENGLISH_MEDICAL_HINTS.has(tok)) englishMedHits += 1;
+    if (ENGLISH_GRAMMAR_SIGNALS.has(tok)) englishGrammarHits += 1;
   }
 
   const hasRomanHindiSignals = romanHindiHits >= 1;
@@ -386,6 +577,7 @@ export function detectReplyLanguage(originalText: string): {
   ) {
     return {
       script: "hi",
+      scriptConfidence: "strong",
       hasDevanagari,
       hasRomanHindiSignals,
       hasEnglishMedicalTerms,
@@ -396,14 +588,20 @@ export function detectReplyLanguage(originalText: string): {
   if (hasRomanHindiSignals) {
     return {
       script: "hinglish",
+      scriptConfidence: "strong",
       hasDevanagari,
       hasRomanHindiSignals,
       hasEnglishMedicalTerms,
     };
   }
 
+  // Explicit English sentence (has English grammar tokens or 4+ words) vs neutral short fragment ("Right side.", "2 days", "Mild")
+  const isStrongEnglish =
+    englishGrammarHits >= 1 || canonicalTokens.length >= 4;
+
   return {
     script: "en",
+    scriptConfidence: isStrongEnglish ? "strong" : "neutral",
     hasDevanagari,
     hasRomanHindiSignals,
     hasEnglishMedicalTerms,
@@ -439,6 +637,129 @@ function detectAmbiguities(
   return ambiguities;
 }
 
+function detectIntentSignals(
+  originalText: string,
+  normalizedText: string,
+  canonicalRomanText: string,
+  canonicalTokens: string[]
+): TurnIntentSignals {
+  const tokSet = new Set(canonicalTokens);
+
+  const hasGreetingWord =
+    /\b(?:hi+|hello+|hey+|hlo|namaste|namaskar|good\s+(?:morning|afternoon|evening)|thanks|thank\s+you|shukriya|dhanyawad)\b/i.test(
+      canonicalRomanText
+    ) ||
+    /(?:नमस्ते|नमस्कार|प्रणाम|शुक्रिया|धन्यवाद)/.test(normalizedText);
+
+  const hasWellbeingCheck =
+    /\b(?:how\s+(?:are|r)\s+(?:you|u)|how\s+do\s+you\s+do|kaise\s+ho|kaise\s+hain|kya\s+haal)\b/i.test(
+      canonicalRomanText
+    ) || /(?:कैसे\s*(?:हैं|हो)|क्या\s*हाल)/.test(normalizedText);
+
+  const isGreeting =
+    (hasGreetingWord && canonicalTokens.length <= 6) ||
+    (hasWellbeingCheck && canonicalTokens.length <= 7);
+
+  const isCasualChat =
+    isGreeting ||
+    (/\b(?:who\s+are\s+you|what\s+can\s+you\s+do|kya\s+kar\s+sakte\s+ho|aap\s+kaun|tum\s+kaun|ok|okay|got\s+it|alright|theek\s+hai|samajh\s+gaya|badiya|badhiya|good|nice)\b/i.test(
+      canonicalRomanText
+    ) &&
+      canonicalTokens.length <= 7);
+
+  // Explicit slang/exhaustion idioms like "I am dead yaar", "dead tired", "mar gaya kaam karke"
+  // Always distinguish carefully from genuine self-harm expressions ("want to die", "kill myself", "jeena nahi", "khudkushi").
+  const hasExplicitSelfHarmCue =
+    /\b(?:suicide|suicidal|kill\s+myself|end\s+my\s+life|want\s+to\s+die|self\s*harm|hurt\s+myself|aatmahatya|khudkushi|marna\s+chaht|jeena\s+nahi)\b/i.test(
+      canonicalRomanText
+    ) || /(?:आत्महत्या|खुदकुशी|मरना\s+चाहत|जीने\s+की\s+इच्छा\s+नहीं)/.test(normalizedText);
+
+  const isSlangOrHyperbole =
+    !hasExplicitSelfHarmCue &&
+    (/\b(?:i\s+am\s+dead|im\s+dead|i'?m\s+dead|dead\s+yaar|dead\s+bro|dead\s+tired|half\s+dead|mar\s+gaya\s+yaar|mar\s+gayi\s+yaar|thak\s+ke\s+mar)\b/i.test(
+      canonicalRomanText
+    ) ||
+      (/\bdead\b/i.test(canonicalRomanText) &&
+        (tokSet.has("yaar") ||
+          tokSet.has("bro") ||
+          tokSet.has("dude") ||
+          tokSet.has("tired") ||
+          tokSet.has("lol") ||
+          tokSet.has("haha"))));
+
+  const isEmotionalDistress =
+    !hasExplicitSelfHarmCue &&
+    !isSlangOrHyperbole &&
+    (/\b(?:tension|stress|stressed|worried|worry|anxious|overwhelmed|pareshaan|chinta|ghabra|udas|udaas|dukhi|dimag\s+kharab)\b/i.test(
+      canonicalRomanText
+    ) ||
+      /(?:टेंशन|तनाव|परेशान|चिंता|उदास|दुखी)/.test(normalizedText));
+
+  const isGeneralHealthQuestion =
+    /\b(?:what\s+(?:is|are)|why\s+does|why\s+do|causes\s+of|symptoms\s+of|explain|tell\s+me\s+about|meaning\s+of|how\s+does|prevent|prevention\s+of)\b/i.test(
+      canonicalRomanText
+    ) ||
+    /\b(?:kya\s+(?:hota|hoti|hote)\s+hai|kyon\s+(?:hota|hoti|hote)\s+hai|kaise\s+(?:hota|hoti|hote)\s+hai|ke\s+lakshan\s+kya|kya\s+bimari\s+hai|ke\s+baare\s+mein\s+batao)\b/i.test(
+      canonicalRomanText
+    ) ||
+    /(?:क्या\s*(?:होता|होती)\s*है|क्यों\s*(?:होता|होती)\s*है|कैसे\s*(?:होता|होती)\s*है|के\s*लक्षण\s*क्या|के\s*बारे\s*में\s*बताएं)/.test(
+      normalizedText
+    );
+
+  const isTopicReset =
+    /\b(?:chhodo|rehne\s+do|alag\s+sawal|doosra\s+sawal|dusra\s+sawal|new\s+question|new\s+topic|change\s+topic|never\s*mind|nevermind|forget\s+that|instead|by\s+the\s+way)\b/i.test(
+      canonicalRomanText
+    ) || /(?:छोड़ो|दूसरा\s+सवाल|अलग\s+सवाल|रहने\s+दो)/.test(normalizedText);
+
+  let replaceLateral: "left" | "right" | undefined;
+  if (
+    /\b(?:not\s+right|right\s+nahi|nahi\s+right).*\bleft\b|\bleft\s+nahi.*\bright\b/i.test(
+      canonicalRomanText
+    )
+  ) {
+    replaceLateral = /\bnot\s+right\b|\bright\s+nahi\b|\bnahi\s+right\b/i.test(
+      canonicalRomanText
+    )
+      ? "left"
+      : "right";
+  }
+
+  let shortReplyPolarity: "yes" | "no" | undefined;
+  if (canonicalTokens.length <= 4) {
+    if (
+      canonicalTokens.some((t) =>
+        ["yes", "yeah", "yep", "haan", "bilkul", "हाँ", "जी"].includes(t)
+      )
+    ) {
+      shortReplyPolarity = "yes";
+    } else if (
+      canonicalTokens.some((t) =>
+        ["no", "nahi", "nope", "nothing", "नहीं"].includes(t)
+      )
+    ) {
+      shortReplyPolarity = "no";
+    }
+  }
+
+  const askedAboutDoctorOrHelp =
+    /\b(?:which\s+doctor|what\s+doctor|whom\s+to\s+consult|kis\s+doctor|kaun\s*(?:sa|se)?\s*doctor|doctor\s+ko\s+dikhana)\b/i.test(
+      canonicalRomanText
+    ) || /(?:किस\s*डॉक्टर|कौन\s*से\s*डॉक्टर|डॉक्टर\s*को\s*दिखाना)/.test(normalizedText);
+
+  return {
+    isGreeting,
+    isCasualChat,
+    isEmotionalDistress,
+    isSlangOrHyperbole,
+    isGeneralHealthQuestion,
+    isTopicReset,
+    replaceLateral,
+    retractedSymptoms: [],
+    shortReplyPolarity,
+    askedAboutDoctorOrHelp,
+  };
+}
+
 /**
  * Normalizes user text while preserving the original text verbatim.
  * Handles Devanagari diacritics, Roman-Hindi shorthand, and phonetic variants.
@@ -452,14 +773,17 @@ export function normalizeMessage(originalText: string): NormalizedMessage {
     .trim();
 
   const tokens = tokenize(normalizedText);
-  const canonicalTokens = tokens.map((tok) => {
-    if (/[\u0900-\u097F]/.test(tok)) return tok;
-    return ROMAN_SHORTHAND_MAP[tok] ?? tok;
-  });
+  const canonicalTokens = mapContextualRomanTokens(tokens);
 
   const canonicalRomanText = canonicalTokens.join(" ");
   const langInfo = detectReplyLanguage(cleanOriginal);
   const ambiguities = detectAmbiguities(cleanOriginal, canonicalTokens);
+  const intentSignals = detectIntentSignals(
+    cleanOriginal,
+    normalizedText,
+    canonicalRomanText,
+    canonicalTokens
+  );
 
   return {
     originalText: cleanOriginal,
@@ -468,10 +792,12 @@ export function normalizeMessage(originalText: string): NormalizedMessage {
     tokens,
     canonicalTokens,
     detectedScript: langInfo.script,
+    scriptConfidence: langInfo.scriptConfidence,
     hasDevanagari: langInfo.hasDevanagari,
     hasRomanHindiSignals: langInfo.hasRomanHindiSignals,
     hasEnglishMedicalTerms: langInfo.hasEnglishMedicalTerms,
     ambiguities,
+    intentSignals,
   };
 }
 
@@ -506,11 +832,7 @@ function splitClauses(normalizedMsg: NormalizedMessage): string[][] {
     .filter(Boolean);
 
   if (rawClauses.length === 0) return [normalizedMsg.canonicalTokens];
-  return rawClauses.map((clause) =>
-    tokenize(clause).map((t) =>
-      /[\u0900-\u097F]/.test(t) ? t : ROMAN_SHORTHAND_MAP[t] ?? t
-    )
-  );
+  return rawClauses.map((clause) => mapContextualRomanTokens(tokenize(clause)));
 }
 
 /**
@@ -955,14 +1277,24 @@ function extractQualifiersAndLocations(
   const qualifiers = new Set<string>();
   const joined = ` ${normalizedMsg.canonicalRomanText} `;
 
-  if (/\bright\s+side\b|\bdayin\b|दाईं|दाहिनी/.test(normalizedMsg.normalizedText)) {
+  if (
+    /\bright\s+side\b|\bright\b|\bdayin\b|दाईं|दाहिनी/.test(
+      normalizedMsg.canonicalRomanText
+    ) &&
+    normalizedMsg.intentSignals.replaceLateral !== "left"
+  ) {
     qualifiers.add("right side");
     if (baseLocations.has("abdomen")) {
       baseLocations.delete("abdomen");
       baseLocations.add("abdomen_right");
     }
   }
-  if (/\bleft\s+side\b|\bbayin\b|बाईं/.test(normalizedMsg.normalizedText)) {
+  if (
+    /\bleft\s+side\b|\bleft\b|\bbayin\b|बाईं/.test(
+      normalizedMsg.canonicalRomanText
+    ) &&
+    normalizedMsg.intentSignals.replaceLateral !== "right"
+  ) {
     qualifiers.add("left side");
     if (baseLocations.has("abdomen")) {
       baseLocations.delete("abdomen");
@@ -996,6 +1328,8 @@ export function extractFactsFromNormalized(
   const negatedRedFlags: string[] = [];
   const bodyLocations = new Set<string>();
 
+  const retractedSymptoms: string[] = [];
+
   for (const concept of SYMPTOM_CONCEPTS) {
     const res = matchConceptInClauses(normalizedMsg, concept.groups);
     if (res.matched) {
@@ -1005,9 +1339,19 @@ export function extractFactsFromNormalized(
       }
     } else if (res.negated) {
       negatedRedFlags.push(concept.id);
+      // Detect explicit correction/retraction like "ab fever nahi hai" or "no headache now"
+      if (
+        /\b(?:ab|now|nahi\s+hai|gone|resolved|chala\s+gaya|theek\s+ho\s+gaya|sorry|actually)\b|अब|नहीं\s*है|ठीक\s*हो/.test(
+          normalizedMsg.canonicalRomanText
+        ) ||
+        normalizedMsg.normalizedText.includes("नहीं है")
+      ) {
+        retractedSymptoms.push(concept.id);
+      }
     }
   }
 
+  // Note: update normalizedMsg's intentSignals copy cleanly via local variables
   // Standalone location cues if patient says "pet mein" or "right knee" without explicit "pain" keyword match
   if (
     normalizedMsg.canonicalTokens.includes("pet") ||
@@ -1023,9 +1367,11 @@ export function extractFactsFromNormalized(
     bodyLocations.add("chest");
   }
   if (
-    normalizedMsg.canonicalTokens.includes("sir") ||
-    normalizedMsg.normalizedText.includes("सिर")
+    normalizedMsg.canonicalTokens.includes("sir") &&
+    !normalizedMsg.ambiguities.includes("ambiguous_term_sar_sir")
   ) {
+    bodyLocations.add("head");
+  } else if (normalizedMsg.normalizedText.includes("सिर")) {
     bodyLocations.add("head");
   }
 
@@ -1061,5 +1407,8 @@ export function extractFactsFromNormalized(
     pregnantMentioned,
     costQueryRequested,
     hospitalQueryRequested,
+    topicReset: normalizedMsg.intentSignals.isTopicReset,
+    replaceLateral: normalizedMsg.intentSignals.replaceLateral,
+    retractedSymptoms,
   };
 }

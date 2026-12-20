@@ -134,8 +134,12 @@ export function validateGeminiDraft(
   }
 
   // 8. Do not let Gemini contradict the deterministic primary specialty with another unrelated specialty
-  const allowedSpecs = new Set(safety.specialties.map((s) => s.specialty.toLowerCase()));
-  allowedSpecs.add(safety.primarySpecialty.toLowerCase());
+  const authoritativeSpec =
+    plan.updatedState.lastSuggestedSpecialty ?? safety.primarySpecialty;
+  const allowedSpecs = new Set(
+    safety.specialties.map((s) => s.specialty.toLowerCase())
+  );
+  allowedSpecs.add(authoritativeSpec.toLowerCase());
   for (const spec of OTHER_SPECIALTY_OVERRIDE_NAMES) {
     if (
       !allowedSpecs.has(spec.toLowerCase()) &&
@@ -151,22 +155,29 @@ export function validateGeminiDraft(
     return { valid: false, reasons };
   }
 
-  // Merge non-empty summaries conservatively (preferring deterministic facts if Gemini omitted them)
+  const isCasualOrEmpathy =
+    plan.assistantAction === "conversational_reply" ||
+    plan.assistantAction === "empathy_check";
+
+  // Merge non-empty summaries conservatively (preferring deterministic facts when relevant)
   const sanitizedDraft: GeminiStructuredDraft = {
     ...draft,
     replyLang: targetLang,
-    reportedSummary:
-      draft.reportedSummary.length > 0
-        ? draft.reportedSummary
-        : plan.reportedSummary,
-    unknownsAndAssumptions:
-      draft.unknownsAndAssumptions.length > 0
-        ? draft.unknownsAndAssumptions
-        : plan.unknownsAndAssumptions,
-    specialtyReasoning:
-      draft.specialtyReasoning.trim().length > 10
-        ? draft.specialtyReasoning
-        : plan.specialtyReasoning,
+    reportedSummary: isCasualOrEmpathy
+      ? []
+      : draft.reportedSummary.length > 0
+      ? draft.reportedSummary
+      : plan.reportedSummary,
+    unknownsAndAssumptions: isCasualOrEmpathy
+      ? []
+      : draft.unknownsAndAssumptions.length > 0
+      ? draft.unknownsAndAssumptions
+      : plan.unknownsAndAssumptions,
+    specialtyReasoning: isCasualOrEmpathy
+      ? ""
+      : draft.specialtyReasoning.trim().length > 10
+      ? draft.specialtyReasoning
+      : plan.specialtyReasoning,
   };
 
   return { valid: true, reasons: [], sanitizedDraft };

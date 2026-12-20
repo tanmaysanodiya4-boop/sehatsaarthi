@@ -123,13 +123,17 @@ export async function POST(req: NextRequest) {
     .filter((h) => h.role === "user")
     .map((h) => h.text);
 
-  // 1. Deterministic multi-turn safety & Hinglish normalization (always runs first)
+  // 1. Deterministic multi-turn safety, intent cues & Hinglish normalization (always runs first)
   const safety = analyzeConversation(
     priorUserMessages,
     rawMessage,
     uiLang,
     replyLangOverride,
-    priorState?.facts
+    priorState?.facts,
+    {
+      preferredReplyLang: priorState?.preferredReplyLang,
+      lastQuestionTopic: priorState?.lastQuestionTopic,
+    }
   );
 
   // 2. Multi-turn Conversation Manager
@@ -193,22 +197,27 @@ export async function POST(req: NextRequest) {
   }
 
   const draft = validation.sanitizedDraft;
+  const authoritativeSpecialty =
+    plan.updatedState.lastSuggestedSpecialty ?? safety.primarySpecialty;
   const response: StructuredAssistantResponse = {
     reply: draft.reply,
     replyLang: draft.replyLang,
+    intent: plan.intent,
     assistantAction: draft.assistantAction,
+    showClinicalCards: plan.showClinicalCards,
     followUpQuestion: draft.followUpQuestion,
     followUpTopic: plan.nextQuestionTopic,
     reportedSummary: draft.reportedSummary,
     unknownsAndAssumptions: draft.unknownsAndAssumptions,
-    specialty: safety.primarySpecialty,
+    specialty: authoritativeSpecialty,
     specialtyReasoning: draft.specialtyReasoning,
     urgency: safety.urgency,
-    nextSteps: safety.nextSteps,
+    nextSteps: plan.showClinicalCards ? safety.nextSteps : [],
     redFlags: safety.redFlags,
     source: "gemini",
     matchedKeywords: safety.matchedKeywords,
-    suggestedTreatmentId: safety.suggestedTreatmentId,
+    suggestedTreatmentId:
+      plan.conditionBrief?.treatmentId ?? safety.suggestedTreatmentId,
     relatedCondition: plan.relatedCondition,
     isSelfHarm: false,
     state: plan.updatedState,

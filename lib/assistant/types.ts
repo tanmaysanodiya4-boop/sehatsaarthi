@@ -8,6 +8,10 @@ import type { UrgencyLevel } from "../symptomEngine";
 export type AssistantLang = "en" | "hi" | "hinglish";
 
 export type ConsultationIntent =
+  | "casual_greeting"
+  | "emotional_expression"
+  | "slang_or_idiom_check"
+  | "general_health_question"
   | "symptom_triage"
   | "followup_clarification"
   | "cost_navigation"
@@ -17,6 +21,9 @@ export type ConsultationIntent =
   | "emergency_or_crisis";
 
 export type AssistantAction =
+  | "conversational_reply"
+  | "empathy_check"
+  | "answer_general"
   | "ask_followup"
   | "clarify_ambiguity"
   | "give_guidance"
@@ -24,10 +31,38 @@ export type AssistantAction =
   | "self_harm_bypass";
 
 export type ConsultationStage =
+  | "casual"
   | "intake_clarify"
   | "guidance_ready"
   | "emergency"
   | "self_harm";
+
+export interface TurnIntentSignals {
+  isGreeting: boolean;
+  isCasualChat: boolean;
+  isEmotionalDistress: boolean;
+  isSlangOrHyperbole: boolean;
+  isGeneralHealthQuestion: boolean;
+  isTopicReset: boolean;
+  replaceLateral?: "left" | "right";
+  retractedSymptoms: string[];
+  shortReplyPolarity?: "yes" | "no";
+  askedAboutDoctorOrHelp: boolean;
+}
+
+/**
+ * Internal pre-response check matching SehatSaarthi's 7 conversational reasoning dimensions.
+ * Used internally by ConversationManager & Gemini context — never exposed verbatim to the user.
+ */
+export interface InternalTurnReasoning {
+  communicatedGoal: string;
+  isMedicalRequest: boolean;
+  knownContext: string[];
+  missingInformation: string[];
+  questionNeeded: boolean;
+  naturalStrategy: string;
+  safetyAlert: string | null;
+}
 
 export type SymptomSeverity = "mild" | "moderate" | "severe" | "unknown";
 
@@ -53,10 +88,12 @@ export interface NormalizedMessage {
   tokens: string[];
   canonicalTokens: string[];
   detectedScript: AssistantLang;
+  scriptConfidence: "strong" | "neutral";
   hasDevanagari: boolean;
   hasRomanHindiSignals: boolean;
   hasEnglishMedicalTerms: boolean;
   ambiguities: string[];
+  intentSignals: TurnIntentSignals;
 }
 
 export interface ExtractedFacts {
@@ -70,6 +107,9 @@ export interface ExtractedFacts {
   pregnantMentioned: boolean;
   costQueryRequested: boolean;
   hospitalQueryRequested: boolean;
+  topicReset?: boolean;
+  replaceLateral?: "left" | "right";
+  retractedSymptoms?: string[];
 }
 
 export interface ConversationTurn {
@@ -91,6 +131,7 @@ export interface ConversationState {
   facts: ExtractedFacts;
   askedTopics: ClarificationTopic[];
   answeredTopics: ClarificationTopic[];
+  lastQuestionTopic?: ClarificationTopic;
   turnCount: number;
   lastSuggestedSpecialty?: string;
   summaryReportedFacts: string[];
@@ -141,7 +182,9 @@ export type AssistantFallbackReason =
 export interface StructuredAssistantResponse {
   reply: string;
   replyLang: AssistantLang;
+  intent?: ConsultationIntent;
   assistantAction: AssistantAction;
+  showClinicalCards?: boolean;
   followUpQuestion?: string;
   followUpTopic?: ClarificationTopic;
   reportedSummary: string[];

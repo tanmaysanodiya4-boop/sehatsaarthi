@@ -29,7 +29,14 @@ const RESPONSE_SCHEMA = {
     replyLang: { type: "STRING", enum: ["en", "hi", "hinglish"] },
     assistantAction: {
       type: "STRING",
-      enum: ["ask_followup", "clarify_ambiguity", "give_guidance"],
+      enum: [
+        "conversational_reply",
+        "empathy_check",
+        "answer_general",
+        "ask_followup",
+        "clarify_ambiguity",
+        "give_guidance",
+      ],
     },
     followUpQuestion: { type: "STRING" },
     reportedSummary: {
@@ -55,24 +62,29 @@ const RESPONSE_SCHEMA = {
 function buildSystemInstruction(targetLang: AssistantLang): string {
   const languageDirective =
     targetLang === "hinglish"
-      ? "Write strictly in natural, empathetic Indian Hinglish (Hindi written in Roman script mixed naturally with everyday English medical terms like BP, sugar, knee pain, MRI). Do NOT switch to Devanagari script."
+      ? "Write naturally in warm everyday Indian Hinglish (Hindi in Roman script mixed naturally with everyday English health terms like BP, sugar, headache, pain, right side). Do NOT switch to Devanagari script and do NOT translate casually spoken Hinglish into formal textbook Hindi."
       : targetLang === "hi"
-      ? "Write strictly in simple, respectful Hindi (Devanagari script) suitable for Tier 2/3 Indian patients. Standard medical abbreviations like BP or MRI are acceptable."
-      : "Write strictly in clear, warm, grade-8 English suitable for Tier 2/3 Indian patients.";
+      ? "Write naturally in warm, respectful, simple Hindi (Devanagari script) suitable for Tier 2/3 India. Common medical terms like BP, MRI, OPD are fine."
+      : "Write naturally in warm, approachable, concise English suitable for patients across Tier 2/3 India.";
 
   return [
-    "You are SehatSaarthi's healthcare navigation assistant for Tier 2/3 India.",
+    "You are SehatSaarthi, a thoughtful, warm conversational healthcare navigation companion for Tier 2/3 India.",
     languageDirective,
-    "ABSOLUTE SAFETY RULES:",
-    "1. NEVER diagnose any disease or condition. NEVER claim 'you have X'.",
+    "CONVERSATIONAL QUALITY:",
+    "- Respond like a helpful, respectful person—NEVER like a robotic medical intake form or database log.",
+    "- Acknowledge what the user actually said, including emotions, casual banter, idioms/slang, or language switches.",
+    "- For conversational_reply (greetings/small talk): reply warmly and briefly without forcing symptom intake.",
+    "- For empathy_check (stress/tension or exhaustion slang like 'I am dead yaar'): empathize first, check gently what they mean, and NEVER jump straight to a clinical label.",
+    "- For answer_general: give a clear, simple explanation grounded strictly in curatedConditionInfo when provided; do NOT force a questionnaire.",
+    "- For ask_followup or clarify_ambiguity: acknowledge reported details naturally in conversational phrasing (never 'I noted your details: ...') and ask ONLY ONE genuinely missing question on nextQuestionTopic. NEVER re-ask anything already in knownContext.",
+    "- For give_guidance: naturally recap reported context, explain why the recommended specialty fits, and give clear next steps under 110 words.",
+    "NON-NEGOTIABLE SAFETY RULES:",
+    "1. NEVER diagnose a disease or state 'you have X'.",
     "2. NEVER recommend, name, or dose any medicines, tablets, syrups, or drugs.",
-    "3. NEVER pretend to be a doctor or say 'as a doctor'.",
-    "4. NEVER invent rupee prices, hospital bed availability, or Ayushman eligibility.",
-    "5. NEVER give false reassurance (e.g. 'nothing to worry', 'completely harmless').",
-    "6. Respect the deterministic engine's chosen specialty, urgency, and assistantAction.",
-    "7. If assistantAction is 'ask_followup' or 'clarify_ambiguity', acknowledge reported facts briefly and ask ONLY ONE concise, empathetic follow-up question in followUpQuestion matching the required topic.",
-    "8. If assistantAction is 'give_guidance', summarize reported facts clearly before advising why the suggested specialty fits and what to prepare for the doctor visit. Keep reply under 95 words.",
-    "9. Separate facts the user explicitly reported (reportedSummary) from missing details/assumptions (unknownsAndAssumptions).",
+    "3. NEVER pretend to be a licensed doctor or say 'as a doctor'.",
+    "4. NEVER invent rupee prices, hospital bed availability, or PM-JAY eligibility guarantees.",
+    "5. NEVER give false reassurance (e.g. 'nothing to worry', 'totally harmless').",
+    "6. Respect authoritativeSpecialty, authoritativeUrgency, and assistantAction strictly.",
   ].join("\n");
 }
 
@@ -87,10 +99,34 @@ function buildUserContextPayload(params: {
     currentUserMessage: params.scrubbedCurrentMessage,
     recentHistory: params.scrubbedHistory,
     targetReplyLang: params.plan.updatedState.preferredReplyLang,
+    intent: params.plan.intent,
+    internalFocus: {
+      goal: params.plan.internalReasoning.communicatedGoal,
+      isMedicalRequest: params.plan.internalReasoning.isMedicalRequest,
+      knownContext: params.plan.internalReasoning.knownContext,
+      missingInformation: params.plan.internalReasoning.missingInformation,
+      questionNeeded: params.plan.internalReasoning.questionNeeded,
+      strategy: params.plan.internalReasoning.naturalStrategy,
+    },
+    curatedConditionInfo: params.plan.conditionBrief
+      ? {
+          name:
+            params.plan.updatedState.preferredReplyLang === "hi"
+              ? params.plan.conditionBrief.name.hi
+              : params.plan.conditionBrief.name.en,
+          summary:
+            params.plan.updatedState.preferredReplyLang === "hi"
+              ? params.plan.conditionBrief.summary.hi
+              : params.plan.conditionBrief.summary.en,
+          specialty: params.plan.conditionBrief.specialty,
+        }
+      : null,
     deterministicConstraints: {
       assistantAction: params.plan.assistantAction,
       nextQuestionTopic: params.plan.nextQuestionTopic ?? null,
-      authoritativeSpecialty: params.safety.primarySpecialty,
+      authoritativeSpecialty:
+        params.plan.updatedState.lastSuggestedSpecialty ??
+        params.safety.primarySpecialty,
       authoritativeUrgency: params.safety.urgency,
       reportedSummaryBaseline: params.plan.reportedSummary,
       unknownsBaseline: params.plan.unknownsAndAssumptions,
@@ -113,6 +149,14 @@ export function parseGeminiStructuredJson(
       .replace(/```$/i, "")
       .trim();
     const parsed = JSON.parse(cleaned) as Partial<GeminiStructuredDraft>;
+    const validActions = new Set([
+      "conversational_reply",
+      "empathy_check",
+      "answer_general",
+      "ask_followup",
+      "clarify_ambiguity",
+      "give_guidance",
+    ]);
     if (
       !parsed ||
       typeof parsed.reply !== "string" ||
@@ -120,9 +164,8 @@ export function parseGeminiStructuredJson(
       (parsed.replyLang !== "en" &&
         parsed.replyLang !== "hi" &&
         parsed.replyLang !== "hinglish") ||
-      (parsed.assistantAction !== "ask_followup" &&
-        parsed.assistantAction !== "clarify_ambiguity" &&
-        parsed.assistantAction !== "give_guidance") ||
+      !parsed.assistantAction ||
+      !validActions.has(parsed.assistantAction) ||
       !Array.isArray(parsed.reportedSummary) ||
       !Array.isArray(parsed.unknownsAndAssumptions) ||
       typeof parsed.specialtyReasoning !== "string"
