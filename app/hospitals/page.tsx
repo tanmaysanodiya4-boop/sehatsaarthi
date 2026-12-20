@@ -518,8 +518,39 @@ function HospitalsDiscoveryContent() {
                 </span>
               )}
               {hospital.provenance && (
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-600">
-                  {hospital.provenance}
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                    hospital.provenance === "hospital_verified"
+                      ? "bg-teal-100 text-[#0F766E] ring-1 ring-teal-300"
+                      : "bg-slate-100 text-slate-600"
+                  }`}
+                >
+                  {hospital.provenance === "hospital_verified"
+                    ? "Hospital-verified"
+                    : hospital.provenance}
+                </span>
+              )}
+              {hospital.erStatus && (
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                    hospital.erStatus === "open"
+                      ? "bg-emerald-100 text-emerald-800"
+                      : hospital.erStatus === "busy"
+                      ? "bg-amber-100 text-amber-900"
+                      : "bg-red-100 text-red-800"
+                  }`}
+                >
+                  ER {hospital.erStatus} · ICU {hospital.icuBedsFree ?? 0} free
+                  {hospital.availabilityUpdatedAt
+                    ? ` (${Math.max(
+                        0,
+                        Math.round(
+                          (Date.now() -
+                            new Date(hospital.availabilityUpdatedAt).getTime()) /
+                            60_000
+                        )
+                      )}m ago)`
+                    : ""}
                 </span>
               )}
               {showDemoRatings && (

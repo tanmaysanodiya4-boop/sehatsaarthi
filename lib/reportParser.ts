@@ -3,6 +3,12 @@ import {
   type ReferenceTestDefinition,
 } from "./referenceRanges";
 import { analyze } from "./symptomEngine";
+import {
+  buildFindingsGuidance,
+  rankSpecialtiesFromFindings,
+  type HonestReportGuidance,
+  type RankedFindingSpecialty,
+} from "./findingsToSpecialty";
 import type { Lang } from "./i18n";
 
 export type ValueStatus = "normal" | "borderline" | "high" | "low" | "critical";
@@ -30,6 +36,8 @@ export interface ReportAnalysis {
   attentionList: ClassifiedReportItem[];
   hasCritical: boolean;
   suggestedSpecialty: string;
+  rankedSpecialties: RankedFindingSpecialty[];
+  honestGuidance: HonestReportGuidance;
   suggestedTreatmentId?: string;
   counts: Record<ValueStatus, number>;
   staticSummaryEn: string;
@@ -83,25 +91,38 @@ Total Bilirubin: 1.3 mg/dL (0.2 - 1.2)`,
 ];
 
 const IGNORE_REPORT_LINES =
-  /\b(patient|age|gender|referred|doctor|sample|collected|reported|uhid|lab\s*no|synthetic|diagnostic\s*report|biochemistry|endocrine)\b/i;
+  /^(?:patient|age|gender|referred|doctor|sample\s*(?:id|date|type|collected)|collected|reported|uhid|lab\s*no|synthetic|diagnostic\s*report|biochemistry|endocrine|page\s+\d+|date|time)\b/i;
 
 /**
- * Pure line-by-line parser extracting test name, numeric value, unit, and
- * optional printed reference range; falls back to /lib/referenceRanges.ts.
+ * Converts Devanagari digits (०-९) into standard ASCII digits (0-9) for bilingual OCR parsing.
  */
-export function parseReportText(rawText: string): ParsedReportItem[] {
-  const lines = rawText
+export function normalizeDevanagariDigits(text: string): string {
+  const devaZero = 0x0966;
+  return text.replace(/[\u0966-\u096F]/g, (ch) =>
+    String(ch.charCodeAt(0) - devaZero)
+  );
+}
+
+/**
+ * Parses raw OCR or pasted report text into structured test lines AND records
+ * any non-header lines that could not be parsed cleanly.
+ */
+export function parseReportTextDetailed(rawText: string): {
+  items: ParsedReportItem[];
+  unreadableLines: string[];
+} {
+  const lines = normalizeDevanagariDigits(rawText)
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);
 
   const parsed: ParsedReportItem[] = [];
+  const unreadableLines: string[] = [];
 
   lines.forEach((line, idx) => {
-    if (IGNORE_REPORT_LINES.test(line) && !/[:\d].*\d/.test(line)) return;
     if (line.startsWith("SYNTHETIC ")) return;
+    if (IGNORE_REPORT_LINES.test(line) && !/[:\d].*\d/.test(line)) return;
 
-    // Try extracting printed reference range e.g. (12.0 - 16.5) or [0.4-4.2] or 70 - 99 at end
     let working = line;
     let printedLow: number | undefined;
     let printedHigh: number | undefined;
@@ -119,21 +140,29 @@ export function parseReportText(rawText: string): ParsedReportItem[] {
       }
     }
 
-    // Extract numeric result value + optional unit
     const valueMatch = working.match(
       /[:\-\s]\s*(\d+(?:\.\d+)?)\s*([a-zA-Zµ/%]+(?:\/[a-zA-Zµ]+)?)?\s*$/
     );
-    if (!valueMatch) return;
+    if (!valueMatch) {
+      unreadableLines.push(line);
+      return;
+    }
 
     const value = Number(valueMatch[1]);
-    if (!Number.isFinite(value)) return;
+    if (!Number.isFinite(value)) {
+      unreadableLines.push(line);
+      return;
+    }
 
     const rawName = working
       .slice(0, valueMatch.index)
       .replace(/[:\-–|]+$/, "")
       .trim();
 
-    if (rawName.length < 2) return;
+    if (rawName.length < 2) {
+      unreadableLines.push(line);
+      return;
+    }
 
     const def = findReferenceDefinition(rawName);
     const unit = valueMatch[2]?.trim() || def?.unit || "";
@@ -162,7 +191,14 @@ export function parseReportText(rawText: string): ParsedReportItem[] {
     });
   });
 
-  return parsed;
+  return { items: parsed, unreadableLines };
+}
+
+/**
+ * Backward-compatible report parser returning parsed items array.
+ */
+export function parseReportText(rawText: string): ParsedReportItem[] {
+  return parseReportTextDetailed(rawText).items;
 }
 
 /**
@@ -191,7 +227,6 @@ export function classifyReportValue(
     return "high";
   }
 
-  // value < rangeLow
   if (rangeLow > 0 && value <= rangeLow * 0.5) return "critical";
   if (value >= rangeLow - borderlineMargin) return "borderline";
   return "low";
@@ -206,8 +241,8 @@ const SEVERITY_RANK: Record<ValueStatus, number> = {
 };
 
 /**
- * Analyzes parsed report rows, ranks flagged items by severity, attaches
- * static EN/Hindi explanations, and maps to a medical specialty via symptomEngine.ts.
+ * Analyzes parsed report rows, ranks flagged items and specialties by severity,
+ * attaches honest deterministic guidance, and maps treatments cleanly.
  */
 export function analyzeReport(
   items: ParsedReportItem[],
@@ -222,7 +257,8 @@ export function analyzeReport(
   };
 
   const classified: ClassifiedReportItem[] = items.map((item) => {
-    const def = findReferenceDefinition(item.normalizedName) ??
+    const def =
+      findReferenceDefinition(item.normalizedName) ??
       findReferenceDefinition(item.rawName);
 
     const status = classifyReportValue(
@@ -234,10 +270,8 @@ export function analyzeReport(
     );
     counts[status] += 1;
 
-    let explanationEn =
-      "This value is within the reference range shown.";
-    let explanationHi =
-      "यह मान दी गई संदर्भ सीमा के भीतर है।";
+    let explanationEn = "This value is within the reference range shown.";
+    let explanationHi = "यह मान दी गई संदर्भ सीमा के भीतर है।";
 
     if (status !== "normal") {
       if (def) {
@@ -270,11 +304,31 @@ export function analyzeReport(
 
   const hasCritical = counts.critical > 0;
 
-  // Derive specialty suggestion cleanly through /lib/symptomEngine.ts
+  const rankedSpecialties = rankSpecialtiesFromFindings(
+    attentionList.map((a) => ({
+      normalizedName: a.normalizedName,
+      status: a.status,
+    }))
+  );
+
+  const primaryHospitalSpecialty =
+    rankedSpecialties[0]?.hospitalSpecialty ?? "General Medicine";
+
   const symptomCueText = attentionList
     .map((it) => it.definition?.symptomCue ?? it.normalizedName)
     .join(" ");
   const engineRes = analyze(symptomCueText || "general checkup", lang);
+
+  const suggestedSpecialty = rankedSpecialties[0]?.hospitalSpecialty ?? engineRes.primarySpecialty;
+  const honestGuidance = buildFindingsGuidance({
+    flagged: attentionList.map((a) => ({
+      normalizedName: a.normalizedName,
+      status: a.status,
+    })),
+    rankedSpecialties,
+    hasCritical,
+    lang,
+  });
 
   const flaggedNames = attentionList.map((a) => a.normalizedName).join(", ");
 
@@ -287,7 +341,7 @@ export function analyzeReport(
           hasCritical
             ? "At least one value is in a critical range — please see a doctor soon."
             : "Review these flagged readings with a specialist in " +
-              engineRes.primarySpecialty +
+              primaryHospitalSpecialty +
               "."
         }`;
 
@@ -297,14 +351,16 @@ export function analyzeReport(
       : `कुल ${items.length} जांचों में से ${attentionList.length} मानों पर ध्यान देने की आवश्यकता है (${flaggedNames})। ${
           hasCritical
             ? "कम से कम एक मान गंभीर स्तर पर है — कृपया जल्द डॉक्टर से मिलें।"
-            : `${engineRes.primarySpecialty} विशेषज्ञ से इन परिणामों की समीक्षा कराएं।`
+            : `${primaryHospitalSpecialty} विशेषज्ञ से इन परिणामों की समीक्षा कराएं।`
         }`;
 
   return {
     items: classified,
     attentionList,
     hasCritical,
-    suggestedSpecialty: engineRes.primarySpecialty,
+    suggestedSpecialty,
+    rankedSpecialties,
+    honestGuidance,
     suggestedTreatmentId: engineRes.suggestedTreatmentId,
     counts,
     staticSummaryEn,

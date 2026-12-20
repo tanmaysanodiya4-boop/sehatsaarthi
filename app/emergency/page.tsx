@@ -1,0 +1,353 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  AlertTriangle,
+  Ambulance,
+  ArrowRight,
+  HeartPulse,
+  LocateFixed,
+  MapPin,
+  PhoneCall,
+  Send,
+  ShieldAlert,
+} from "lucide-react";
+import { useLang } from "@/lib/i18n";
+
+const PRESET_LOCATIONS = [
+  { id: "bhopal", label: "Bhopal Centre (MP Nagar)", lat: 23.2332, lng: 77.4343 },
+  { id: "indore", label: "Indore Centre (Vijay Nagar)", lat: 22.7533, lng: 75.8937 },
+  { id: "vidisha", label: "Vidisha Town (Tier 3)", lat: 23.5251, lng: 77.8081 },
+  { id: "jabalpur", label: "Jabalpur Centre", lat: 23.1815, lng: 79.9864 },
+];
+
+export default function EmergencyPage() {
+  const { lang } = useLang();
+  const router = useRouter();
+
+  const [conditionType, setConditionType] = useState("cardiac");
+  const [notesShort, setNotesShort] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+  const [selectedPreset, setSelectedPreset] = useState("bhopal");
+  const [coords, setCoords] = useState<{ lat: number; lng: number }>({
+    lat: PRESET_LOCATIONS[0].lat,
+    lng: PRESET_LOCATIONS[0].lng,
+  });
+  const [geoLabel, setGeoLabel] = useState(PRESET_LOCATIONS[0].label);
+  const [consentLocation, setConsentLocation] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const handleUseGps = () => {
+    if (!navigator.geolocation) {
+      setErrorMsg("Browser GPS is unavailable. Select nearest city center below.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCoords({
+          lat: Number(pos.coords.latitude.toFixed(5)),
+          lng: Number(pos.coords.longitude.toFixed(5)),
+        });
+        setGeoLabel(
+          `GPS (${pos.coords.latitude.toFixed(3)}, ${pos.coords.longitude.toFixed(3)})`
+        );
+        setErrorMsg(null);
+      },
+      () => {
+        setErrorMsg("Location permission denied; using selected city center.");
+      },
+      { timeout: 6_000 }
+    );
+  };
+
+  const handlePresetChange = (id: string) => {
+    setSelectedPreset(id);
+    const p = PRESET_LOCATIONS.find((x) => x.id === id);
+    if (p) {
+      setCoords({ lat: p.lat, lng: p.lng });
+      setGeoLabel(p.label);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting) return;
+    setErrorMsg(null);
+    setSubmitting(true);
+
+    try {
+      const res = await fetch("/api/emergency", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          conditionType,
+          notesShort,
+          contactPhone,
+          lat: coords.lat,
+          lng: coords.lng,
+          consentLocation,
+        }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        alertId?: string;
+        error?: string;
+      };
+      if (!res.ok || !json.ok || !json.alertId) {
+        setErrorMsg(
+          json.error ||
+            "Could not broadcast prototype alert. Please call 108 immediately."
+        );
+        return;
+      }
+      router.push(`/emergency/${json.alertId}`);
+    } catch {
+      setErrorMsg("Network error sending alert. Call 108 immediately.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      {/* Prototype Disclosure Banner */}
+      <div
+        role="note"
+        className="flex items-start gap-3 rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-xs font-bold text-amber-950 sm:text-sm"
+      >
+        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+        <span>
+          {lang === "hi"
+            ? "प्रोटोटाइप केवल: यह डेमो किसी वास्तविक अस्पताल या एम्बुलेंस सेवा से संपर्क नहीं करता। वास्तविक आपातकाल में तुरंत 108 पर कॉल करें।"
+            : "Prototype. No real hospital is contacted. In a real emergency call 108."}
+        </span>
+      </div>
+
+      {/* FIRST: Big Red 108 and 112 Call Buttons */}
+      <section className="rounded-2xl border-2 border-red-500 bg-red-600 p-6 text-white shadow-lg space-y-5">
+        <div className="flex items-center gap-3">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15">
+            <Ambulance className="h-7 w-7" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-extrabold sm:text-3xl">
+              {lang === "hi"
+                ? "तत्काल आपातकालीन सहायता"
+                : "Immediate Emergency Help"}
+            </h1>
+            <p className="text-xs text-red-100 sm:text-sm">
+              {lang === "hi"
+                ? "सीने में दर्द, सांस रुकने, स्ट्रोक या भारी रक्तस्राव में पहले 108 या 112 पर कॉल करें।"
+                : "For chest pain, breathing distress, stroke signs, or heavy bleeding, call 108 or 112 first."}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <a
+            href="tel:108"
+            className="inline-flex min-h-[58px] items-center justify-center gap-3 rounded-2xl bg-white px-6 py-3 text-lg font-extrabold text-red-700 shadow-md hover:bg-red-50"
+          >
+            <PhoneCall className="h-6 w-6" />
+            <span>{lang === "hi" ? "108 पर कॉल करें (एम्बुलेंस)" : "Call 108 (Ambulance)"}</span>
+          </a>
+
+          <a
+            href="tel:112"
+            className="inline-flex min-h-[58px] items-center justify-center gap-3 rounded-2xl border-2 border-white/70 bg-red-700 px-6 py-3 text-lg font-extrabold text-white shadow-md hover:bg-red-800"
+          >
+            <PhoneCall className="h-6 w-6" />
+            <span>{lang === "hi" ? "112 पर कॉल करें (आपातकाल)" : "Call 112 (National Emergency)"}</span>
+          </a>
+        </div>
+
+        <Link
+          href="/hospitals?mode=emergency"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-red-800/80 px-4 py-2 text-xs font-bold text-white hover:bg-red-900"
+        >
+          <MapPin className="h-4 w-4" />
+          <span>
+            {lang === "hi"
+              ? "नज़दीकी आपातकालीन अस्पताल मानचित्र देखें"
+              : "Browse Nearest Emergency Hospitals Map"}
+          </span>
+          <ArrowRight className="h-4 w-4" />
+        </Link>
+      </section>
+
+      {/* First-Aid Reminders */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+        <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+          <HeartPulse className="h-5 w-5 text-red-600" />
+          <span>
+            {lang === "hi" ? "एम्बुलेंस आने तक प्राथमिक सावधानियां" : "Immediate First-Aid Reminders"}
+          </span>
+        </h2>
+        <ul className="grid gap-2 text-xs text-slate-700 sm:grid-cols-2 sm:text-sm">
+          <li className="rounded-xl bg-slate-50 p-3">
+            {lang === "hi"
+              ? "• शांत रहें और यदि सीने में दर्द या चक्कर हो तो स्वयं वाहन न चलाएं।"
+              : "• Stay calm and NEVER drive yourself if having chest pain, dizziness, or severe bleeding."}
+          </li>
+          <li className="rounded-xl bg-slate-50 p-3">
+            {lang === "hi"
+              ? "• मरीज को आरामदायक स्थिति में लिटाएं/बैठाएं और कसे कपड़े ढीले करें।"
+              : "• Keep the patient seated/lying safely, loosen tight clothing, and maintain open airflow."}
+          </li>
+          <li className="rounded-xl bg-slate-50 p-3">
+            {lang === "hi"
+              ? "• बेहोशी होने पर बिना डॉक्टर की सलाह के कुछ भी खिलाएं या पिलाएं नहीं।"
+              : "• Do not give food, water, or unprescribed pills if drowsy, choking, or unconscious."}
+          </li>
+          <li className="rounded-xl bg-slate-50 p-3">
+            {lang === "hi"
+              ? "• आधार/आयुष्मान कार्ड और पुरानी दवाइयों की सूची तैयार रखें।"
+              : "• Keep ID / Ayushman card and current medication list handy for ER intake."}
+          </li>
+        </ul>
+      </section>
+
+      {/* Optional Prototype Alert Broadcast Form */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+        <div className="space-y-1">
+          <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-bold text-[#0F766E]">
+            <ShieldAlert className="h-3.5 w-3.5" /> Prototype Simulation
+          </span>
+          <h2 className="text-lg font-bold text-slate-900 sm:text-xl">
+            {lang === "hi"
+              ? "वैकल्पिक: नज़दीकी अस्पतालों को लाइव अलर्ट भेजें"
+              : "Optional: Alert Nearby Portal Hospitals"}
+          </h2>
+          <p className="text-xs text-slate-600">
+            {lang === "hi"
+              ? "यह प्रोटोटाइप पोस्टगिस (PostGIS) से नज़दीकी 3 आपातकालीन अस्पतालों को 10 मिनट का अलर्ट भेजता है — पहला स्वीकार करने वाला अस्पताल जीतता है।"
+              : "Selects the 3 nearest emergency-capable hospitals with portal accounts and broadcasts a 10-minute live request (first hospital to accept wins)."}
+          </p>
+        </div>
+
+        {errorMsg && (
+          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-800">
+            {errorMsg}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block space-y-1.5 text-xs font-semibold text-slate-700">
+              <span>{lang === "hi" ? "आपात स्थिति का प्रकार" : "Condition Type"}</span>
+              <select
+                value={conditionType}
+                onChange={(e) => setConditionType(e.target.value)}
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"
+              >
+                <option value="cardiac">Cardiac / Chest Pain</option>
+                <option value="stroke">Stroke / Sudden Weakness</option>
+                <option value="accident">Road Accident / Trauma</option>
+                <option value="breathing">Severe Breathing Distress</option>
+                <option value="pregnancy">Pregnancy / Maternity Emergency</option>
+                <option value="other">Other Urgent Emergency</option>
+              </select>
+            </label>
+
+            <label className="block space-y-1.5 text-xs font-semibold text-slate-700">
+              <span>{lang === "hi" ? "संपर्क फ़ोन नंबर" : "Callback Phone Number"}</span>
+              <input
+                type="tel"
+                required
+                value={contactPhone}
+                onChange={(e) => setContactPhone(e.target.value)}
+                placeholder="9893XXXXXX"
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"
+              />
+            </label>
+          </div>
+
+          <label className="block space-y-1.5 text-xs font-semibold text-slate-700">
+            <span>{lang === "hi" ? "संक्षिप्त विवरण (वैकल्पिक)" : "Short Note (Optional)"}</span>
+            <input
+              type="text"
+              maxLength={200}
+              value={notesShort}
+              onChange={(e) => setNotesShort(e.target.value)}
+              placeholder={
+                lang === "hi"
+                  ? "उदा. 58 वर्ष के मरीज को अचानक सीने में दर्द व पसीना"
+                  : "e.g. 58yo patient with sudden chest pain and sweating"
+              }
+              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"
+            />
+          </label>
+
+          {/* Location Picker */}
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-slate-800">
+                {lang === "hi" ? "आपका स्थान:" : "Alert Origin:"}{" "}
+                <span className="text-[#0F766E]">{geoLabel}</span>
+              </span>
+              <button
+                type="button"
+                onClick={handleUseGps}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-teal-200 bg-white px-3 py-1.5 text-xs font-bold text-[#0F766E] hover:bg-teal-50"
+              >
+                <LocateFixed className="h-3.5 w-3.5" />
+                <span>{lang === "hi" ? "मेरी GPS लोकेशन लें" : "Use my GPS location"}</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {PRESET_LOCATIONS.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => handlePresetChange(p.id)}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                    selectedPreset === p.id
+                      ? "bg-[#0F766E] text-white"
+                      : "border border-slate-200 bg-white text-slate-700"
+                  }`}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+            <input
+              type="checkbox"
+              checked={consentLocation}
+              onChange={(e) => setConsentLocation(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0F766E]"
+            />
+            <span>
+              {lang === "hi"
+                ? "मैं प्रोटोटाइप अस्पताल अलर्ट के लिए अपना स्थान निर्देशांक और फ़ोन नंबर नज़दीकी 3 पोर्टल अस्पतालों के साथ साझा करने की स्पष्ट सहमति देता/देती हूँ।"
+                : "I explicitly consent to sharing my location coordinates and callback phone with the 3 nearest demo portal hospitals for this alert."}
+            </span>
+          </label>
+
+          <button
+            type="submit"
+            disabled={submitting || !consentLocation}
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-red-700 disabled:opacity-50"
+          >
+            <Send className="h-4 w-4" />
+            <span>
+              {submitting
+                ? lang === "hi"
+                  ? "अलर्ट भेजा जा रहा है..."
+                  : "Broadcasting Prototype Alert..."
+                : lang === "hi"
+                ? "नज़दीकी 3 अस्पतालों को अलर्ट भेजें"
+                : "Send Prototype Alert to 3 Nearest Hospitals"}
+            </span>
+          </button>
+        </form>
+      </section>
+    </div>
+  );
+}

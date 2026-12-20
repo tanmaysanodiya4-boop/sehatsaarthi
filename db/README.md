@@ -60,3 +60,6 @@ erDiagram
 
 - `npm run db:check` — Verify Postgres + PostGIS connectivity and Supabase REST auth (`db/check-connection.ts`).
 - `npm run db:schema` — Apply idempotent `db/schema.sql` and `db/rls.sql` and audit tables, PostGIS index, RLS policies, and RPC functions (`db/apply-schema.ts`).
+- `npm run db:migrate` — Apply `/db/migrations/auth.sql` and `/db/migrations/portal.sql` (profiles, claims, reports, emergency alerts, live availability, price overrides, RLS, and PostGIS/atomic RPCs).
+- `npm run db:seed-demo` — Seed 5 demo Supabase Auth accounts (1 patient, 1 admin, 3 hospital staff in Bhopal / Tier 2 / Tier 3) and mark their 3 facilities as `hospital_verified`.
+- **Email Confirmation Note:** Demo accounts use auto-confirmed emails for judging convenience. In production, enable **Confirm email** under **Supabase Dashboard → Authentication → Providers → Email**.

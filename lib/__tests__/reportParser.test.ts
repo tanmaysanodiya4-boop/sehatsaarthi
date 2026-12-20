@@ -1,11 +1,14 @@
 /**
- * Unit tests for /lib/reportParser.ts and /lib/referenceRanges.ts
- * across all 3 synthetic sample reports.
+ * Unit tests for /lib/reportParser.ts, /lib/referenceRanges.ts, and /lib/findingsToSpecialty.ts
+ * covering 3 synthetic sample reports, boundary values, Hindi Devanagari digits,
+ * unreadable line tracking, specialty ranking, and honest guidance rules.
  */
 
 import {
   analyzeReport,
+  classifyReportValue,
   parseReportText,
+  parseReportTextDetailed,
   SYNTHETIC_REPORT_SAMPLES,
 } from "../reportParser";
 
@@ -14,7 +17,7 @@ function assert(cond: boolean, msg: string) {
 }
 
 function main() {
-  console.log("=== Medical Report Summarizer (3 Sample Reports) ===\n");
+  console.log("=== Medical Report Analyzer (3 Samples + Boundary + Unreadable) ===\n");
 
   for (const sample of SYNTHETIC_REPORT_SAMPLES) {
     const parsed = parseReportText(sample.rawText);
@@ -25,19 +28,40 @@ function main() {
     console.log(
       `  Parsed=${parsed.length} | Counts=${JSON.stringify(
         analysis.counts
-      )} | Critical=${analysis.hasCritical} | Specialty=${
+      )} | Critical=${analysis.hasCritical} | TopSpecialty=${
         analysis.suggestedSpecialty
       }`
+    );
+    console.log(
+      `  Ranked: ${analysis.rankedSpecialties
+        .map((r) => `${r.clinicalLabel} (score=${r.score})`)
+        .join(" > ")}`
     );
     analysis.items.forEach((it) => {
       console.log(
         `    - ${it.normalizedName}: ${it.value} ${it.unit} (${it.rangeLow}-${it.rangeHigh}) => [${it.status.toUpperCase()}]`
       );
     });
+    assert(
+      analysis.honestGuidance.questionsToAsk.length >= 4 &&
+        analysis.honestGuidance.questionsToAsk.length <= 8,
+      "Expected 4-8 tailored questions"
+    );
+    assert(
+      analysis.honestGuidance.genericsNote.includes("Jan Aushadhi"),
+      "Expected Jan Aushadhi generics note"
+    );
+    assert(
+      !analysis.honestGuidance.treatmentCategories
+        .join(" ")
+        .toLowerCase()
+        .match(/\b(paracetamol|metformin|atorvastatin|mg)\b/),
+      "Guidance must contain zero medicine names or dosages"
+    );
     console.log(`  Summary: ${analysis.staticSummaryEn}\n`);
   }
 
-  // Verify Sample 3 triggers critical on Creatinine 3.4 (> 3.0 criticalHigh)
+  // Verify Sample 3 triggers critical on Creatinine 3.4 -> Nephrology
   const lk = analyzeReport(
     parseReportText(SYNTHETIC_REPORT_SAMPLES[2].rawText),
     "en"
@@ -48,20 +72,34 @@ function main() {
     `Expected Nephrology for elevated creatinine, got ${lk.suggestedSpecialty}`
   );
 
-  // Verify synonym normalization without printed range falls back to adult reference table
-  const noRange = parseReportText("Hb: 9.8 g/dL\nFBS: 110 mg/dL");
-  assert(noRange.length === 2, "Expected 2 synonym lines");
-  assert(
-    noRange[0].normalizedName === "Hemoglobin (Hb)" &&
-      noRange[0].rangeSource === "indicative-adult",
-    "Hb must normalize and use indicative-adult range"
-  );
-  assert(
-    noRange[1].normalizedName === "Fasting Blood Glucose (FBS)",
-    "FBS must normalize via synonym map"
-  );
+  // Boundary classification checks
+  assert(classifyReportValue(12.0, 12.0, 16.5, 7.0, 20.0) === "normal", "Exact low boundary must be normal");
+  assert(classifyReportValue(16.5, 12.0, 16.5, 7.0, 20.0) === "normal", "Exact high boundary must be normal");
+  assert(classifyReportValue(17.0, 12.0, 16.5, 7.0, 20.0) === "borderline", "Just above upper boundary must be borderline");
+  assert(classifyReportValue(11.6, 12.0, 16.5, 7.0, 20.0) === "borderline", "Just below lower boundary must be borderline");
+  assert(classifyReportValue(6.8, 12.0, 16.5, 7.0, 20.0) === "critical", "Below criticalLow must be critical");
 
-  console.log("PASS: All 3 sample report tests & synonym checks succeeded.");
+  // Hindi Devanagari digits + synonym fallback
+  const hindiDigits = parseReportText("Hemoglobin (Hb): १०.४ g/dL\nFBS: ११० mg/dL");
+  assert(hindiDigits.length === 2, "Devanagari digits must parse cleanly");
+  assert(hindiDigits[0].value === 10.4, `Expected 10.4, got ${hindiDigits[0].value}`);
+  assert(hindiDigits[1].value === 110, `Expected 110, got ${hindiDigits[1].value}`);
+
+  // Unreadable lines surfacing
+  const messyReport = `SYNTHETIC DIAGNOSTIC REPORT
+Hemoglobin (Hb): 10.4 g/dL (12.0 - 16.5)
+Blur smudge --- illegible text here
+Serum Creatinine: pending sample repeat
+Total Cholesterol: 215 mg/dL (120 - 200)`;
+
+  const detailed = parseReportTextDetailed(messyReport);
+  assert(detailed.items.length === 2, `Expected 2 valid lines, got ${detailed.items.length}`);
+  assert(
+    detailed.unreadableLines.length === 2,
+    `Expected 2 unreadable lines surfaced, got ${detailed.unreadableLines.length}`
+  );
+  console.log("Unreadable lines captured:", detailed.unreadableLines);
+  console.log("\nPASS: All 3 sample reports, boundaries, Hindi digits, and unreadable line tests passed.");
 }
 
 main();

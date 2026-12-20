@@ -1,0 +1,91 @@
+import fs from "node:fs";
+import path from "node:path";
+import dotenv from "dotenv";
+import { Client } from "pg";
+
+dotenv.config({ path: path.resolve(process.cwd(), ".env.local") });
+
+async function main() {
+  const databaseUrl = process.env.DATABASE_URL?.trim();
+  if (!databaseUrl) {
+    console.error("Missing DATABASE_URL in .env.local");
+    process.exit(1);
+  }
+
+  const authRaw = fs.readFileSync(
+    path.resolve(process.cwd(), "db/migrations/auth.sql"),
+    "utf8"
+  );
+  const portalSql = fs.readFileSync(
+    path.resolve(process.cwd(), "db/migrations/portal.sql"),
+    "utf8"
+  );
+
+  // Separate ALTER TYPE ... ADD VALUE statements so PostgreSQL runs them outside multi-statement tx
+  const alterLines: string[] = [];
+  const authBodyLines: string[] = [];
+  for (const line of authRaw.split(/\r?\n/)) {
+    if (line.trim().toUpperCase().startsWith("ALTER TYPE PROVENANCE_TYPE ADD VALUE")) {
+      alterLines.push(line.trim());
+    } else {
+      authBodyLines.push(line);
+    }
+  }
+
+  const client = new Client({
+    connectionString: databaseUrl,
+    ssl:
+      databaseUrl.includes("localhost") || databaseUrl.includes("127.0.0.1")
+        ? false
+        : { rejectUnauthorized: false },
+  });
+
+  try {
+    await client.connect();
+    console.log("=== Applying Auth & Portal Migrations ===");
+
+    for (const stmt of alterLines) {
+      await client.query(stmt);
+    }
+    console.log("Applied enum extensions (hospital_verified, hospital_reported).");
+
+    await client.query(authBodyLines.join("\n"));
+    console.log("Applied db/migrations/auth.sql successfully.");
+
+    await client.query(portalSql);
+    console.log("Applied db/migrations/portal.sql successfully.");
+
+    const tables = await client.query<{
+      tablename: string;
+      rowsecurity: boolean;
+    }>(`
+      SELECT tablename, rowsecurity
+      FROM pg_tables
+      WHERE schemaname = 'public'
+        AND tablename IN (
+          'profiles',
+          'hospital_claims',
+          'patient_plans',
+          'reports',
+          'emergency_alerts',
+          'alert_targets',
+          'facility_availability',
+          'appointment_requests',
+          'facility_price_overrides',
+          'facility_events'
+        )
+      ORDER BY tablename;
+    `);
+    console.log("\nMigration Tables:");
+    for (const t of tables.rows) {
+      console.log(`  - ${t.tablename.padEnd(28)} rls=${t.rowsecurity}`);
+    }
+  } finally {
+    await client.end();
+  }
+}
+
+main().catch((err) => {
+  console.error("Migration failed:", err instanceof Error ? err.message : err);
+  process.exit(1);
+});

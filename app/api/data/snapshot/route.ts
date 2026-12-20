@@ -76,7 +76,7 @@ export async function GET() {
     operator: string | null;
     beds: number | null;
     location_approximate: boolean;
-    provenance: "official" | "osm" | "derived" | "modeled" | "demo";
+    provenance: "official" | "osm" | "derived" | "modeled" | "demo" | "hospital_verified" | "hospital_reported";
     confidence: number;
     pmjay_empanelled: boolean | null;
     nabh_status: string | null;
@@ -84,6 +84,10 @@ export async function GET() {
     quality_confidence: string | null;
     demo_rating: string | null;
     demo_rating_count: number | null;
+    er_status: "open" | "busy" | "diverted" | null;
+    icu_beds_free: number | null;
+    general_beds_free: number | null;
+    availability_updated_at: string | null;
     specialties: string[] | null;
     services_available: string[] | null;
     services_unknown: string[] | null;
@@ -116,6 +120,10 @@ export async function GET() {
       qs.confidence::text AS quality_confidence,
       pr.rating::text AS demo_rating,
       pr.count AS demo_rating_count,
+      fa.er_status::text AS er_status,
+      fa.icu_beds_free,
+      fa.general_beds_free,
+      fa.updated_at::text AS availability_updated_at,
       (SELECT ARRAY_AGG(dep.specialty ORDER BY dep.specialty)
        FROM departments dep WHERE dep.facility_id = rf.id) AS specialties,
       (SELECT ARRAY_AGG(fs.service::text ORDER BY fs.service::text)
@@ -127,6 +135,7 @@ export async function GET() {
     LEFT JOIN accreditations acc ON acc.facility_id = rf.id AND acc.body = 'NABH'
     LEFT JOIN quality_scores qs ON qs.facility_id = rf.id
     LEFT JOIN patient_ratings_demo pr ON pr.facility_id = rf.id
+    LEFT JOIN facility_availability fa ON fa.facility_id = rf.id
     WHERE rf.rn <= 22 OR rf.facility_type IN ('medical_college','district_hospital','trust_hospital')
     ORDER BY rf.care_level DESC, qs.quality_index DESC NULLS LAST
     LIMIT 1500;
@@ -157,7 +166,7 @@ export async function GET() {
   }
 
   // Query supporting metadata in parallel cleanly
-  const [distRes, cityRes, trtRes, srcRes, assRes, statsRes] = await Promise.all([
+  const [distRes, cityRes, trtRes, srcRes, assRes, statsRes, overridesRes] = await Promise.all([
     queryDb<{ id: string; name: string; hq_city_name: string }>(
       "SELECT id, name, hq_city_name FROM districts ORDER BY name;"
     ),
@@ -230,7 +239,41 @@ export async function GET() {
         (SELECT COUNT(*) FROM pmjay_empanelment WHERE empanelled IS NULL)::text AS null_pmjay,
         (SELECT COUNT(*) FROM pmjay_empanelment WHERE empanelled IS TRUE)::text AS verified_pmjay;
     `),
+    queryDb<{
+      facility_id: string;
+      procedure_id: string;
+      room_type: string;
+      price_low: string;
+      price_high: string;
+      deviation_flag: boolean;
+    }>(
+      "SELECT facility_id, procedure_id, room_type, price_low::text, price_high::text, deviation_flag FROM public.facility_price_overrides;"
+    ),
   ]);
+
+  const overridesByFacility = new Map<
+    string,
+    Array<{
+      procedureId: string;
+      roomType: string;
+      priceLow: number;
+      priceHigh: number;
+      deviationFlag: boolean;
+    }>
+  >();
+  if (overridesRes.ok) {
+    for (const ov of overridesRes.rows) {
+      const list = overridesByFacility.get(ov.facility_id) ?? [];
+      list.push({
+        procedureId: ov.procedure_id,
+        roomType: ov.room_type,
+        priceLow: Number(ov.price_low),
+        priceHigh: Number(ov.price_high),
+        deviationFlag: ov.deviation_flag,
+      });
+      overridesByFacility.set(ov.facility_id, list);
+    }
+  }
 
   const facilities: Hospital[] = facQuery.rows.map((r) => {
     const mappedType = mapFacilityType(r.facility_type);
@@ -294,6 +337,11 @@ export async function GET() {
       website: r.website,
       address: r.address,
       operator: r.operator,
+      erStatus: r.er_status,
+      icuBedsFree: r.icu_beds_free,
+      generalBedsFree: r.general_beds_free,
+      availabilityUpdatedAt: r.availability_updated_at,
+      hospitalReportedOverrides: overridesByFacility.get(r.id) ?? [],
     };
   });
 

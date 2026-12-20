@@ -934,13 +934,35 @@ function CompareContent() {
                           <div className="text-base font-bold text-slate-900">
                             {h.name}
                           </div>
-                          <span
-                            className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${
-                              TYPE_BADGE_CLASSES[h.type]
-                            }`}
-                          >
-                            {hp.types[h.type]}
-                          </span>
+                          <div className="flex flex-wrap gap-1">
+                            <span
+                              className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${
+                                TYPE_BADGE_CLASSES[h.type]
+                              }`}
+                            >
+                              {hp.types[h.type]}
+                            </span>
+                            {h.provenance === "hospital_verified" && (
+                              <span className="inline-flex rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold uppercase text-[#0F766E]">
+                                Hospital-verified
+                              </span>
+                            )}
+                            {h.erStatus && (
+                              <span className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-800 ring-1 ring-emerald-200">
+                                ER {h.erStatus} · ICU {h.icuBedsFree ?? 0}
+                                {h.availabilityUpdatedAt
+                                  ? ` (${Math.max(
+                                      0,
+                                      Math.round(
+                                        (Date.now() -
+                                          new Date(h.availabilityUpdatedAt).getTime()) /
+                                          60_000
+                                      )
+                                    )}m ago)`
+                                  : ""}
+                              </span>
+                            )}
+                          </div>
                           {renderBadges(item)}
                         </div>
                         {!urlIds && (
@@ -980,18 +1002,31 @@ function CompareContent() {
                 <td className="p-4 text-xs font-bold text-slate-600">
                   {cmp.rows.costRange}
                 </td>
-                {ranked.map((item) => (
-                  <td key={item.candidate.hospital.id} className="p-4">
-                    <div className="text-base font-extrabold text-slate-900">
-                      {formatInr(item.candidate.costLow)} –{" "}
-                      {formatInr(item.candidate.costHigh)}
-                    </div>
-                    <div className="text-xs text-slate-500 font-semibold">
-                      {cmp.rows.mlPoint}:{" "}
-                      {formatInr(item.candidate.estimatedCost)}
-                    </div>
-                  </td>
-                ))}
+                {ranked.map((item) => {
+                  const overrideMatch = item.candidate.hospital.hospitalReportedOverrides?.find(
+                    (o) =>
+                      o.procedureId === selectedTreatment?.id &&
+                      o.roomType === roomType
+                  );
+                  return (
+                    <td key={item.candidate.hospital.id} className="p-4">
+                      <div className="text-base font-extrabold text-slate-900">
+                        {formatInr(overrideMatch ? overrideMatch.priceLow : item.candidate.costLow)} –{" "}
+                        {formatInr(overrideMatch ? overrideMatch.priceHigh : item.candidate.costHigh)}
+                      </div>
+                      {overrideMatch ? (
+                        <span className="mt-1 inline-flex rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-[#0F766E] ring-1 ring-teal-200">
+                          Hospital-reported
+                        </span>
+                      ) : (
+                        <div className="text-xs text-slate-500 font-semibold">
+                          {cmp.rows.mlPoint}:{" "}
+                          {formatInr(item.candidate.estimatedCost)}
+                        </div>
+                      )}
+                    </td>
+                  );
+                })}
               </tr>
 
               {/* Real Cost (Asli Kharcha) Row */}

@@ -225,7 +225,7 @@ export default function HomePage() {
                 {t.emergencySub}
               </p>
               <Link
-                href="/hospitals?mode=emergency"
+                href="/emergency"
                 className="mt-4 flex min-h-[64px] w-full items-center justify-center gap-3 rounded-2xl bg-red-600 px-6 py-4 text-lg font-bold text-white shadow-md transition-transform hover:bg-red-700 active:scale-[0.99]"
               >
                 <PhoneCall className="h-6 w-6 shrink-0" />

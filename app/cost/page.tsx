@@ -16,6 +16,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { getAllTreatments } from "@/lib/data";
+import { useDataTrust } from "@/lib/dataProvider";
 import { useLang } from "@/lib/i18n";
 import { estimate, type CostEstimationOutput } from "@/lib/costEstimator";
 import type { AgeBand } from "@/lib/costModel";
@@ -35,6 +36,7 @@ const AGE_BANDS: AgeBand[] = ["0-17", "18-35", "36-55", "56+"];
 function CostEstimatorContent() {
   const { lang, t } = useLang();
   const cp = t.costPage;
+  const { facilities: liveFacilities } = useDataTrust();
   const searchParams = useSearchParams();
   const treatments = useMemo(() => getAllTreatments(), []);
 
@@ -466,6 +468,36 @@ function CostEstimatorContent() {
                         {formatInr(result.formulaBaseline)}
                       </span>
                     </div>
+                    {liveFacilities
+                      .filter((h) =>
+                        h.hospitalReportedOverrides?.some(
+                          (o) =>
+                            o.procedureId === treatmentId &&
+                            o.roomType === roomType
+                        )
+                      )
+                      .slice(0, 2)
+                      .map((h) => {
+                        const ov = h.hospitalReportedOverrides!.find(
+                          (o) =>
+                            o.procedureId === treatmentId &&
+                            o.roomType === roomType
+                        )!;
+                        return (
+                          <div
+                            key={h.id}
+                            className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-teal-200 bg-teal-50/70 px-3 py-2 text-xs text-slate-800"
+                          >
+                            <span className="rounded-full bg-[#0F766E] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                              Hospital-reported
+                            </span>
+                            <span className="font-semibold">{h.name}:</span>
+                            <span className="font-extrabold text-[#0F766E]">
+                              {formatInr(ov.priceLow)} – {formatInr(ov.priceHigh)}
+                            </span>
+                          </div>
+                        );
+                      })}
                   </div>
                 </div>
 

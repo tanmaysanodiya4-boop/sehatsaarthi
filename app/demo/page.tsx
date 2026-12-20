@@ -370,6 +370,55 @@ export default function DemoModePage() {
         </div>
       )}
 
+      {/* Judge Demo Accounts Banner */}
+      <section className="rounded-2xl border border-teal-200 bg-teal-50/70 p-5 shadow-sm space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+              {lang === "hi"
+                ? "जजिंग के लिए डेमो खाते; वास्तविक उपयोग के लिए नहीं"
+                : "Demo accounts for judging; not for real use"}
+            </span>
+            <h2 className="mt-1.5 text-base font-bold text-slate-900">
+              {lang === "hi"
+                ? "रोल-आधारित डेमो लॉगिन क्रेडेंशियल (`/login`)"
+                : "Role-Based Demo Credentials (Test /account, /portal, /admin)"}
+            </h2>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/login"
+              className="rounded-xl bg-[#0F766E] px-3.5 py-2 text-xs font-bold text-white"
+            >
+              Open /login
+            </Link>
+            <Link
+              href="/emergency"
+              className="rounded-xl bg-red-600 px-3.5 py-2 text-xs font-bold text-white"
+            >
+              Open /emergency
+            </Link>
+          </div>
+        </div>
+        <div className="grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-5">
+          {[
+            { role: "Patient", email: "patient.demo@sehatsaarthi.in", dest: "/account" },
+            { role: "Admin", email: "admin.demo@sehatsaarthi.in", dest: "/admin" },
+            { role: "Bhopal Staff", email: "staff.bhopal@sehatsaarthi.in", dest: "/portal" },
+            { role: "Tier 2 Staff (Indore)", email: "staff.tier2@sehatsaarthi.in", dest: "/portal" },
+            { role: "Tier 3 Staff (Vidisha)", email: "staff.tier3@sehatsaarthi.in", dest: "/portal" },
+          ].map((acc) => (
+            <div key={acc.email} className="rounded-xl border border-teal-200 bg-white p-3">
+              <p className="font-bold text-[#0F766E]">{acc.role}</p>
+              <p className="mt-0.5 break-all font-mono text-[11px] text-slate-800">{acc.email}</p>
+              <p className="mt-1 text-[10px] text-slate-500">
+                Pass: <span className="font-mono">SehatDemo#2026</span> · {acc.dest}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Hero Header */}
       <section className="rounded-2xl border border-teal-200 bg-gradient-to-br from-[#0F766E] to-[#115E59] p-6 text-white shadow-sm sm:p-8">
         <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-teal-50">

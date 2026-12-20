@@ -1,20 +1,24 @@
 import fs from "node:fs";
 import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
-import { getServerFlags, queryDb } from "@/lib/db";
+import { queryDb } from "@/lib/db";
+import { getServerAuthUser } from "@/lib/supabase/server";
 import {
   DEFAULT_QUALITY_WEIGHTS,
   computeQualityScore,
   type QualityWeights,
 } from "@/lib/qualityIndex";
 
-function isAuthorized(req: NextRequest): boolean {
-  const { adminPasscode } = getServerFlags();
-  const supplied = req.headers.get("x-admin-passcode")?.trim() || "";
-  return Boolean(supplied && supplied === adminPasscode);
+async function requireAdmin() {
+  const user = await getServerAuthUser();
+  if (!user || user.role !== "admin") {
+    return null;
+  }
+  return user;
 }
 
 async function logAudit(
+  actor: string,
   action: string,
   targetTable: string,
   targetId: string,
@@ -22,18 +26,22 @@ async function logAudit(
 ) {
   await queryDb(
     `INSERT INTO admin_audit_log (actor, action, target_table, target_id, changes, source_id, provenance, confidence, verified_at)
-     VALUES ('admin', $1, $2, $3, $4::jsonb, 'src-mp-census-derived', 'derived', 1.0, now());`,
-    [action, targetTable, targetId, JSON.stringify(changes)]
+     VALUES ($1, $2, $3, $4, $5::jsonb, 'src-mp-census-derived', 'derived', 1.0, now());`,
+    [actor, action, targetTable, targetId, JSON.stringify(changes)]
   );
 }
 
 /**
- * Server-side passcode-protected Admin API (GET lists queues, assumptions,
- * facilities, audit log; POST executes CRUD, verification, recompute, and CSV export).
+ * Role-protected Admin API (requires authenticated user with profiles.role = 'admin').
+ * Handles claims queue, facilities, users/roles, pricing assumptions, data reports, and audit log.
  */
 export async function GET(req: NextRequest) {
-  if (!isAuthorized(req)) {
-    return NextResponse.json({ error: "Unauthorized admin passcode" }, { status: 401 });
+  const adminUser = await requireAdmin();
+  if (!adminUser) {
+    return NextResponse.json(
+      { error: "Admin role authentication required." },
+      { status: 403 }
+    );
   }
 
   const q = req.nextUrl.searchParams.get("q")?.trim() || "";
@@ -90,67 +98,121 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  const [facRes, assRes, repRes, audRes, docRes] = await Promise.all([
-    queryDb<{
-      id: string;
-      name_display: string;
-      facility_type: string;
-      care_level: number;
-      phone: string | null;
-      district_id: string;
-      provenance: string;
-      confidence: number;
-      verified_at: string | null;
-      pmjay_empanelled: boolean | null;
-      quality_index: string | null;
-    }>(
-      `SELECT
-         f.id, f.name_display, f.facility_type::text, f.care_level, f.phone, f.district_id,
-         f.provenance::text, f.confidence, f.verified_at,
-         pe.empanelled AS pmjay_empanelled, qs.quality_index::text
-       FROM facilities f
-       LEFT JOIN pmjay_empanelment pe ON pe.facility_id = f.id
-       LEFT JOIN quality_scores qs ON qs.facility_id = f.id
-       WHERE ($1 = '' OR f.name_display ILIKE '%' || $1 || '%' OR f.id ILIKE '%' || $1 || '%')
-       ORDER BY f.care_level DESC, qs.quality_index DESC NULLS LAST
-       LIMIT 35;`,
-      [q]
-    ),
-    queryDb<{
-      id: string;
-      kind: string;
-      key: string;
-      low: string;
-      high: string;
-      rationale: string;
-      editable: boolean;
-    }>("SELECT id, kind, key, low::text, high::text, rationale, editable FROM pricing_assumptions ORDER BY kind, key;"),
-    queryDb<{
-      id: string;
-      facility_id: string | null;
-      field: string;
-      message: string;
-      status: string;
-      created_at: string;
-    }>("SELECT id::text, facility_id, field, message, status, created_at FROM data_reports ORDER BY created_at DESC LIMIT 40;"),
-    queryDb<{
-      id: string;
-      actor: string;
-      action: string;
-      target_table: string;
-      target_id: string;
-      changes: unknown;
-      created_at: string;
-    }>("SELECT id::text, actor, action, target_table, target_id, changes, created_at FROM admin_audit_log ORDER BY created_at DESC LIMIT 40;"),
-    queryDb<{
-      id: string;
-      display_name: string;
-      specialty: string;
-      qualification: string;
-      consultation_fee: number;
-      is_demo: boolean;
-    }>("SELECT id, display_name, specialty, qualification, consultation_fee, is_demo FROM doctors ORDER BY id LIMIT 25;"),
-  ]);
+  const [claimsRes, usersRes, facRes, assRes, repRes, audRes, docRes] =
+    await Promise.all([
+      queryDb<{
+        id: string;
+        user_id: string;
+        applicant_name: string | null;
+        facility_id: string;
+        facility_name: string | null;
+        registration_no: string;
+        contact_phone: string;
+        status: string;
+        note: string | null;
+        created_at: string;
+        reviewed_at: string | null;
+      }>(`
+        SELECT
+          hc.id::text,
+          hc.user_id::text,
+          p.full_name AS applicant_name,
+          hc.facility_id,
+          f.name_display AS facility_name,
+          hc.registration_no,
+          hc.contact_phone,
+          hc.status::text,
+          hc.note,
+          hc.created_at,
+          hc.reviewed_at
+        FROM public.hospital_claims hc
+        LEFT JOIN public.profiles p ON p.id = hc.user_id
+        LEFT JOIN public.facilities f ON f.id = hc.facility_id
+        ORDER BY CASE WHEN hc.status = 'pending' THEN 0 ELSE 1 END, hc.created_at DESC
+        LIMIT 50;
+      `),
+      queryDb<{
+        id: string;
+        role: string;
+        full_name: string;
+        phone: string | null;
+        facility_id: string | null;
+        facility_name: string | null;
+        created_at: string;
+      }>(`
+        SELECT
+          p.id::text,
+          p.role::text,
+          p.full_name,
+          p.phone,
+          p.facility_id,
+          f.name_display AS facility_name,
+          p.created_at
+        FROM public.profiles p
+        LEFT JOIN public.facilities f ON f.id = p.facility_id
+        ORDER BY p.created_at DESC
+        LIMIT 60;
+      `),
+      queryDb<{
+        id: string;
+        name_display: string;
+        facility_type: string;
+        care_level: number;
+        phone: string | null;
+        district_id: string;
+        provenance: string;
+        confidence: number;
+        verified_at: string | null;
+        pmjay_empanelled: boolean | null;
+        quality_index: string | null;
+      }>(
+        `SELECT
+           f.id, f.name_display, f.facility_type::text, f.care_level, f.phone, f.district_id,
+           f.provenance::text, f.confidence, f.verified_at,
+           pe.empanelled AS pmjay_empanelled, qs.quality_index::text
+         FROM facilities f
+         LEFT JOIN pmjay_empanelment pe ON pe.facility_id = f.id
+         LEFT JOIN quality_scores qs ON qs.facility_id = f.id
+         WHERE ($1 = '' OR f.name_display ILIKE '%' || $1 || '%' OR f.id ILIKE '%' || $1 || '%')
+         ORDER BY f.care_level DESC, qs.quality_index DESC NULLS LAST
+         LIMIT 35;`,
+        [q]
+      ),
+      queryDb<{
+        id: string;
+        kind: string;
+        key: string;
+        low: string;
+        high: string;
+        rationale: string;
+        editable: boolean;
+      }>("SELECT id, kind, key, low::text, high::text, rationale, editable FROM pricing_assumptions ORDER BY kind, key;"),
+      queryDb<{
+        id: string;
+        facility_id: string | null;
+        field: string;
+        message: string;
+        status: string;
+        created_at: string;
+      }>("SELECT id::text, facility_id, field, message, status, created_at FROM data_reports ORDER BY created_at DESC LIMIT 40;"),
+      queryDb<{
+        id: string;
+        actor: string;
+        action: string;
+        target_table: string;
+        target_id: string;
+        changes: unknown;
+        created_at: string;
+      }>("SELECT id::text, actor, action, target_table, target_id, changes, created_at FROM admin_audit_log ORDER BY created_at DESC LIMIT 50;"),
+      queryDb<{
+        id: string;
+        display_name: string;
+        specialty: string;
+        qualification: string;
+        consultation_fee: number;
+        is_demo: boolean;
+      }>("SELECT id, display_name, specialty, qualification, consultation_fee, is_demo FROM doctors ORDER BY id LIMIT 25;"),
+    ]);
 
   const readReviewCsv = (file: string) => {
     const p = path.resolve(process.cwd(), "db/review", file);
@@ -164,6 +226,9 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     ok: facRes.ok,
+    adminEmail: adminUser.email,
+    claims: claimsRes.ok ? claimsRes.rows : [],
+    users: usersRes.ok ? usersRes.rows : [],
     facilities: facRes.ok ? facRes.rows : [],
     assumptions: assRes.ok
       ? assRes.rows.map((a) => ({ ...a, low: Number(a.low), high: Number(a.high) }))
@@ -177,13 +242,106 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!isAuthorized(req)) {
-    return NextResponse.json({ error: "Unauthorized admin passcode" }, { status: 401 });
+  const adminUser = await requireAdmin();
+  if (!adminUser) {
+    return NextResponse.json(
+      { error: "Admin role authentication required." },
+      { status: 403 }
+    );
   }
 
   try {
     const body = await req.json();
     const action = body.action as string;
+
+    if (action === "review_claim") {
+      const { claimId, decision, note } = body as {
+        claimId?: string;
+        decision?: "approved" | "rejected";
+        note?: string;
+      };
+      if (!claimId || (decision !== "approved" && decision !== "rejected")) {
+        return NextResponse.json({ error: "Invalid claim review payload" }, { status: 400 });
+      }
+
+      const claimRes = await queryDb<{
+        id: string;
+        user_id: string;
+        facility_id: string;
+      }>("SELECT id::text, user_id::text, facility_id FROM public.hospital_claims WHERE id = $1::bigint;", [
+        claimId,
+      ]);
+      const claim = claimRes.ok ? claimRes.rows[0] : undefined;
+      if (!claim) {
+        return NextResponse.json({ error: "Claim not found" }, { status: 404 });
+      }
+
+      await queryDb(
+        `UPDATE public.hospital_claims
+            SET status = $2::claim_status_enum,
+                reviewed_by = $3,
+                reviewed_at = now(),
+                note = COALESCE(NULLIF($4, ''), note)
+          WHERE id = $1::bigint;`,
+        [claimId, decision, adminUser.id, note ?? ""]
+      );
+
+      if (decision === "approved") {
+        await queryDb(
+          `UPDATE public.profiles
+              SET role = 'hospital_staff'::app_role_enum,
+                  facility_id = $2,
+                  updated_at = now()
+            WHERE id = $1;`,
+          [claim.user_id, claim.facility_id]
+        );
+        await queryDb(
+          `UPDATE public.facilities
+              SET provenance = 'hospital_verified'::provenance_type,
+                  verified_at = now(),
+                  confidence = GREATEST(confidence, 0.95),
+                  updated_at = now()
+            WHERE id = $1;`,
+          [claim.facility_id]
+        );
+      }
+
+      await logAudit(adminUser.email || adminUser.id, "REVIEW_HOSPITAL_CLAIM", "hospital_claims", claimId, {
+        decision,
+        facilityId: claim.facility_id,
+        applicantId: claim.user_id,
+        note,
+      });
+
+      return NextResponse.json({ ok: true, decision });
+    }
+
+    if (action === "update_user_role") {
+      const { userId, role, facilityId } = body as {
+        userId?: string;
+        role?: string;
+        facilityId?: string | null;
+      };
+      if (
+        !userId ||
+        (role !== "patient" && role !== "hospital_staff" && role !== "admin")
+      ) {
+        return NextResponse.json({ error: "Invalid user role update" }, { status: 400 });
+      }
+      await queryDb(
+        `UPDATE public.profiles
+            SET role = $2::app_role_enum,
+                facility_id = $3,
+                updated_at = now()
+          WHERE id = $1;`,
+        [userId, role, role === "hospital_staff" ? facilityId || null : null]
+      );
+      await logAudit(adminUser.email || adminUser.id, "UPDATE_USER_ROLE", "profiles", userId, {
+        role,
+        facilityId,
+      });
+      return NextResponse.json({ ok: true });
+    }
 
     if (action === "update_facility") {
       const { id, name_display, phone, care_level, mark_verified, pmjay_empanelled } = body;
@@ -194,7 +352,7 @@ export async function POST(req: NextRequest) {
            name_display = COALESCE($2, name_display),
            phone = COALESCE($3, phone),
            care_level = COALESCE($4, care_level),
-           provenance = CASE WHEN $5 IS TRUE THEN 'official'::provenance_type ELSE provenance END,
+           provenance = CASE WHEN $5 IS TRUE THEN 'hospital_verified'::provenance_type ELSE provenance END,
            confidence = CASE WHEN $5 IS TRUE THEN 1.0 ELSE confidence END,
            verified_at = CASE WHEN $5 IS TRUE THEN now() ELSE verified_at END,
            updated_at = now()
@@ -214,7 +372,7 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      await logAudit("UPDATE_FACILITY", "facilities", id, {
+      await logAudit(adminUser.email || adminUser.id, "UPDATE_FACILITY", "facilities", id, {
         name_display,
         phone,
         care_level,
@@ -231,7 +389,11 @@ export async function POST(req: NextRequest) {
         "UPDATE pricing_assumptions SET low = $2, high = $3, rationale = COALESCE($4, rationale) WHERE id = $1;",
         [id, Number(low), Number(high), rationale || null]
       );
-      await logAudit("UPDATE_ASSUMPTION", "pricing_assumptions", id, { low, high, rationale });
+      await logAudit(adminUser.email || adminUser.id, "UPDATE_ASSUMPTION", "pricing_assumptions", id, {
+        low,
+        high,
+        rationale,
+      });
       return NextResponse.json({ ok: true });
     }
 
@@ -251,7 +413,12 @@ export async function POST(req: NextRequest) {
          VALUES ($1, $2, 'Consultant', 'src-demo-seed', 'demo', 0.5) ON CONFLICT DO NOTHING;`,
         [docId, facilityId]
       );
-      await logAudit("CREATE_DEMO_DOCTOR", "doctors", docId, { facilityId, displayName, specialty, fee });
+      await logAudit(adminUser.email || adminUser.id, "CREATE_DEMO_DOCTOR", "doctors", docId, {
+        facilityId,
+        displayName,
+        specialty,
+        fee,
+      });
       return NextResponse.json({ ok: true, docId });
     }
 
@@ -261,12 +428,13 @@ export async function POST(req: NextRequest) {
         "UPDATE data_reports SET status = $2, verified_at = now() WHERE id = $1::bigint;",
         [id, status === "dismissed" ? "dismissed" : "resolved"]
       );
-      await logAudit("RESOLVE_REPORT", "data_reports", String(id), { status });
+      await logAudit(adminUser.email || adminUser.id, "RESOLVE_REPORT", "data_reports", String(id), {
+        status,
+      });
       return NextResponse.json({ ok: true });
     }
 
     if (action === "recompute_quality_index") {
-      // Load editable quality weights from pricing_assumptions
       const wRes = await queryDb<{ key: string; low: string }>(
         "SELECT key, low::text FROM pricing_assumptions WHERE kind = 'quality_weight';"
       );
@@ -279,7 +447,6 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      // Recompute across top 500 prioritized facilities (plus all flagged/verified ones)
       const qRows = await queryDb<{
         facility_id: string;
         nabh_status: string | null;
@@ -349,7 +516,7 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      await logAudit("RECOMPUTE_QUALITY_INDEX", "quality_scores", "batch_500", {
+      await logAudit(adminUser.email || adminUser.id, "RECOMPUTE_QUALITY_INDEX", "quality_scores", "batch_500", {
         updatedCount: updated,
         weights,
       });

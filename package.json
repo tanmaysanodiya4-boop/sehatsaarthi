@@ -9,12 +9,18 @@
     "lint": "next lint",
     "db:check": "tsx db/check-connection.ts",
     "db:schema": "tsx db/apply-schema.ts",
+    "db:migrate": "tsx db/apply-migrations.ts",
+    "db:seed-demo": "tsx db/seed-demo.ts",
     "db:import-hbp": "tsx db/import-hbp.ts",
     "db:stage-b": "tsx db/run-stage-b.ts",
     "db:stage-c": "tsx db/seed-stage-c.ts",
-    "test:trust": "tsx lib/__tests__/trustLayer.test.ts"
+    "test:trust": "tsx lib/__tests__/trustLayer.test.ts",
+    "test:auth-portal": "tsx lib/__tests__/authPortalRls.test.ts",
+    "test:report": "tsx lib/__tests__/reportParser.test.ts"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.1",
     "@types/leaflet": "^1.9.23",
     "dotenv": "^18.0.10",
     "leaflet": "^1.9.4",

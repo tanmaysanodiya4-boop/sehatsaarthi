@@ -34,7 +34,14 @@ export interface Hospital {
   qualityConfidence?: number;
   demoRating?: number | null;
   demoRatingCount?: number | null;
-  provenance?: "official" | "osm" | "derived" | "modeled" | "demo";
+  provenance?:
+    | "official"
+    | "osm"
+    | "derived"
+    | "modeled"
+    | "demo"
+    | "hospital_verified"
+    | "hospital_reported";
   confidence?: number;
   locationApproximate?: boolean;
   pmjayStatus?: boolean | null;
@@ -44,6 +51,17 @@ export interface Hospital {
   website?: string | null;
   address?: string | null;
   operator?: string | null;
+  erStatus?: "open" | "busy" | "diverted" | null;
+  icuBedsFree?: number | null;
+  generalBedsFree?: number | null;
+  availabilityUpdatedAt?: string | null;
+  hospitalReportedOverrides?: Array<{
+    procedureId: string;
+    roomType: string;
+    priceLow: number;
+    priceHigh: number;
+    deviationFlag: boolean;
+  }>;
 }
 
 export interface HomeTown {

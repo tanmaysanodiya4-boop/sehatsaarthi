@@ -163,6 +163,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
 
             <Link
+              href="/login"
+              className="hidden min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0F766E]/40 hover:bg-teal-50 hover:text-[#0F766E] sm:inline-flex"
+            >
+              <span>{lang === "hi" ? "लॉगिन" : "Sign in"}</span>
+            </Link>
+
+            <Link
               href="/demo"
               className="hidden min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:border-[#0F766E]/40 hover:bg-teal-50 hover:text-[#0F766E] sm:inline-flex"
             >
@@ -259,6 +266,27 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="text-xs font-semibold text-[#0F766E] hover:underline"
             >
               {lang === "hi" ? "5-चरण गाइडेड डेमो" : "5-Step Guided Demo"}
+            </Link>
+            <span className="text-slate-300">·</span>
+            <Link
+              href="/emergency"
+              className="text-xs font-semibold text-red-600 hover:underline"
+            >
+              Emergency
+            </Link>
+            <span className="text-slate-300">·</span>
+            <Link
+              href="/account"
+              className="text-xs font-semibold text-slate-600 hover:text-[#0F766E] hover:underline"
+            >
+              Account
+            </Link>
+            <span className="text-slate-300">·</span>
+            <Link
+              href="/hospital/register"
+              className="text-xs font-semibold text-slate-600 hover:text-[#0F766E] hover:underline"
+            >
+              Portal Onboarding
             </Link>
             <span className="text-slate-300">·</span>
             <Link
