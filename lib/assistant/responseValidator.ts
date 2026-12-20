@@ -1,6 +1,7 @@
 import type { ConversationSafetyAnalysis } from "../symptomEngine";
 import type { ConversationPlan } from "./conversationManager";
 import type { GeminiStructuredDraft } from "./geminiClient";
+import type { StructuredAssistantResponse } from "./types";
 
 export interface ValidationOutcome {
   valid: boolean;
@@ -181,4 +182,62 @@ export function validateGeminiDraft(
   };
 
   return { valid: true, reasons: [], sanitizedDraft };
+}
+
+const NON_MEDICAL_ISOLATED_INTENTS = new Set([
+  "casual_greeting",
+  "boundary_or_profanity",
+  "unknown_or_ambiguous",
+  "ambiguous",
+  "loneliness_or_sadness",
+  "frustration_or_anger",
+  "self_deprecation",
+]);
+
+const LEAKED_MEDICAL_CONTEXT_TERMS = [
+  /\badhd\b/i,
+  /\bconcentration\s+difficulties\b/i,
+  /\bongoing\s+trouble\s+focusing\b/i,
+  /\bcardiology\b|\bneurology\b|\borthopedics\b|\bgeneral\s+surgery\b|\bophthalmology\b|\bpsychiatrist\b|\bent\b/i,
+  /\bwhat\s+symptoms\s+or\s+health\s+concern\b/i,
+];
+
+/**
+ * Stage 8 — Final Response Validation Gate (runs on both Gemini and fallback outputs).
+ * Ensures non-medical/unrelated/isolated turns never leak stale ADHD/specialty context
+ * or generic medical-intake fallback questions.
+ */
+export function validateFinalResponse(
+  response: StructuredAssistantResponse,
+  safety: ConversationSafetyAnalysis,
+  plan: ConversationPlan
+): StructuredAssistantResponse {
+  const isNonMedical = NON_MEDICAL_ISOLATED_INTENTS.has(plan.intent);
+  const currentTextLower = safety.currentNormalized.canonicalRomanText;
+
+  if (isNonMedical && !safety.isSelfHarm && safety.urgency !== "emergency") {
+    const leaked = LEAKED_MEDICAL_CONTEXT_TERMS.some(
+      (re) => re.test(response.reply) && !re.test(currentTextLower)
+    );
+    if (leaked || response.showClinicalCards) {
+      const lang = plan.updatedState.preferredReplyLang;
+      const neutralReply =
+        lang === "hi"
+          ? "क्या आप थोड़ा और स्पष्ट बताएंगे कि आपका क्या मतलब है?"
+          : lang === "hinglish"
+          ? "Thoda aur saaf batayenge ki aap kya kehna chahte hain?"
+          : "Could you tell me a little more about what you mean?";
+      return {
+        ...response,
+        reply: neutralReply,
+        showClinicalCards: false,
+        reportedSummary: [],
+        unknownsAndAssumptions: [],
+        nextSteps: [],
+        specialtyReasoning: "",
+      };
+    }
+  }
+
+  return response;
 }

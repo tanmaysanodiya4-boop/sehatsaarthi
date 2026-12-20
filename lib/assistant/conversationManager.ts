@@ -1,3 +1,4 @@
+import { evaluateContextRelevance } from "./hinglishNormalizer";
 import {
   findConditionBriefForQuestion,
   findRelatedConditionForContext,
@@ -274,6 +275,11 @@ function classifyIntent(
     return "emergency_or_crisis";
   }
 
+  // Stage 2: Explicit boundary / profanity / flirt messages MUST isolate immediately
+  if (sig.isBoundaryOrProfanity && curFacts.symptoms.length === 0) {
+    return "boundary_or_profanity";
+  }
+
   if (sig.isSlangOrHyperbole && curFacts.symptoms.length === 0) {
     return "slang_or_idiom_check";
   }
@@ -282,7 +288,7 @@ function classifyIntent(
     return "ambiguous";
   }
 
-  // Continue prior open conversational/emotional/ADHD thread when no physical symptoms are added
+  // Continue prior open conversational/emotional/ADHD thread ONLY when context relevance passed
   if (
     priorState?.openPromptKind === "adhd_experiences" &&
     curFacts.symptoms.length === 0 &&
@@ -324,6 +330,32 @@ function classifyIntent(
     curFacts.symptoms.length === 0
   ) {
     return "casual_greeting";
+  }
+
+  // Explicit emotional disclosures before generic greetings or symptom checks
+  if (sig.isLonelinessOrSadness && curFacts.symptoms.length === 0) {
+    return "loneliness_or_sadness";
+  }
+  if (sig.isSelfDeprecation && curFacts.symptoms.length === 0) {
+    return "self_deprecation";
+  }
+  if (sig.isFrustrated && curFacts.symptoms.length === 0) {
+    return "frustration_or_anger";
+  }
+
+  if (
+    sig.isFillerOrUnclear &&
+    !sig.isGreeting &&
+    !sig.isPositiveEmotion &&
+    curFacts.symptoms.length === 0 &&
+    !curFacts.costQueryRequested &&
+    !curFacts.hospitalQueryRequested &&
+    !sig.askedAboutDoctorOrHelp &&
+    !sig.isGeneralHealthQuestion &&
+    !sig.isMentalHealthConcern &&
+    priorState?.stage !== "intake_clarify"
+  ) {
+    return "unknown_or_ambiguous";
   }
 
   if (
@@ -383,8 +415,11 @@ function classifyIntent(
     return "hospital_lookup";
   }
 
+  // ONLY ask about which doctor when user explicitly asked about doctors/consultations
   if (facts.symptoms.length === 0 && safety.matchedKeywords.length === 0) {
-    return "ambiguous_navigation";
+    return sig.askedAboutDoctorOrHelp
+      ? "ambiguous_navigation"
+      : "unknown_or_ambiguous";
   }
 
   if (
@@ -580,8 +615,19 @@ export function planConversationTurn(
   priorState?: ConversationState
 ): ConversationPlan {
   const lang = safety.effectiveReplyLang;
-  const facts = safety.cumulativeFacts;
-  const priorAsked = safety.topicSwitched ? [] : priorState?.askedTopics ?? [];
+  const relevance = evaluateContextRelevance(
+    safety.currentNormalized,
+    safety.currentTurnFacts,
+    priorState
+  );
+  const isolatedPrior = relevance.resetPriorContext ? undefined : priorState;
+  const facts = relevance.resetPriorContext
+    ? safety.currentTurnFacts
+    : safety.cumulativeFacts;
+  const priorAsked =
+    safety.topicSwitched || relevance.resetPriorContext
+      ? []
+      : isolatedPrior?.askedTopics ?? [];
   const answeredTopics = deriveAnsweredTopics(facts, safety, priorAsked);
   const turnCount = (priorState?.turnCount ?? 0) + 1;
   const meta = getSpecialtyMeta(safety.primarySpecialty);
@@ -590,7 +636,7 @@ export function planConversationTurn(
     safety.currentNormalized,
     facts
   );
-  const intent = classifyIntent(facts, safety, conditionBrief, priorState);
+  const intent = classifyIntent(facts, safety, conditionBrief, isolatedPrior);
   const relatedCondition = safety.isSelfHarm
     ? undefined
     : findRelatedConditionForContext(
@@ -703,6 +749,115 @@ export function planConversationTurn(
         questionNeeded: false,
         naturalStrategy: "Direct 108/112 emergency guidance without delaying questions.",
         safetyAlert: safety.redFlags[0] ?? "medical_emergency",
+      },
+    };
+  }
+
+  // 2b. Boundary / profanity / flirt ("fuck you", "you are sexy") -> polite, neutral reset, ZERO medical response
+  if (intent === "boundary_or_profanity") {
+    return {
+      updatedState: {
+        sessionId,
+        preferredReplyLang: lang,
+        intent,
+        stage: "casual",
+        activeTopic: "casual",
+        emotionalTone: "neutral",
+        facts: safety.currentTurnFacts,
+        askedTopics: [],
+        answeredTopics: [],
+        turnCount,
+        summaryReportedFacts: [],
+        summaryUnknownsAndAssumptions: [],
+      },
+      intent,
+      assistantAction: "conversational_reply",
+      showClinicalCards: false,
+      reportedSummary: [],
+      unknownsAndAssumptions: [],
+      specialtyReasoning: "",
+      internalReasoning: {
+        communicatedGoal: "Boundary-crossing, profanity, or flirtatious remark unrelated to health.",
+        isMedicalRequest: false,
+        knownContext: [],
+        missingInformation: [],
+        questionNeeded: false,
+        naturalStrategy: "Respond calmly with clear professional boundary; drop all prior topics.",
+        safetyAlert: null,
+      },
+    };
+  }
+
+  // 2c. Unclear / random / incomplete input ("dog", "jungle", "23443", "hmm", "what?", "idk")
+  if (intent === "unknown_or_ambiguous") {
+    return {
+      updatedState: {
+        sessionId,
+        preferredReplyLang: lang,
+        intent,
+        stage: "casual",
+        activeTopic: "casual",
+        emotionalTone: "neutral",
+        facts: safety.currentTurnFacts,
+        askedTopics: [],
+        answeredTopics: [],
+        turnCount,
+        summaryReportedFacts: [],
+        summaryUnknownsAndAssumptions: [],
+      },
+      intent,
+      assistantAction: "clarify_ambiguity",
+      showClinicalCards: false,
+      reportedSummary: [],
+      unknownsAndAssumptions: [],
+      specialtyReasoning: "",
+      internalReasoning: {
+        communicatedGoal: "Unrecognized, numeric, filler, or incomplete input.",
+        isMedicalRequest: false,
+        knownContext: [],
+        missingInformation: ["user_meaning"],
+        questionNeeded: true,
+        naturalStrategy: "Ask naturally what the user means without inventing any medical topic.",
+        safetyAlert: null,
+      },
+    };
+  }
+
+  // 2d. Explicit emotional disclosures: loneliness, frustration, self-deprecation
+  if (
+    intent === "loneliness_or_sadness" ||
+    intent === "frustration_or_anger" ||
+    intent === "self_deprecation"
+  ) {
+    return {
+      updatedState: {
+        sessionId,
+        preferredReplyLang: lang,
+        intent,
+        stage: "casual",
+        activeTopic: "stress",
+        emotionalTone: safety.currentNormalized.intentSignals.emotionalTone,
+        facts: safety.currentTurnFacts,
+        askedTopics: [],
+        answeredTopics: [],
+        turnCount,
+        summaryReportedFacts: [],
+        summaryUnknownsAndAssumptions: [],
+      },
+      intent,
+      assistantAction: "empathy_check",
+      showClinicalCards: false,
+      reportedSummary: [],
+      unknownsAndAssumptions: [],
+      specialtyReasoning: "",
+      internalReasoning: {
+        communicatedGoal: `Emotional disclosure (${intent}).`,
+        isMedicalRequest: false,
+        knownContext: [],
+        missingInformation: ["what_is_happening"],
+        questionNeeded: true,
+        naturalStrategy: "Acknowledge emotion gently and respectfully without assuming diagnosis.",
+        safetyAlert: null,
       },
     };
   }

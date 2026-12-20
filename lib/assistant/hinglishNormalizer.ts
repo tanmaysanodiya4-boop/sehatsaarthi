@@ -1,5 +1,7 @@
 import type {
   AssistantLang,
+  ContextRelevanceResult,
+  ConversationState,
   EmotionalTone,
   ExtractedFacts,
   NormalizedMessage,
@@ -674,25 +676,63 @@ function detectIntentSignals(
     ) &&
       canonicalTokens.length <= 7);
 
-  // Explicit slang/exhaustion idioms like "I am dead yaar", "dead tired", "mar gaya kaam karke"
-  // Always distinguish carefully from genuine self-harm expressions ("want to die", "kill myself", "jeena nahi", "khudkushi").
   const hasExplicitSelfHarmCue =
     /\b(?:suicide|suicidal|kill\s+myself|end\s+my\s+life|want\s+to\s+die|self\s*harm|hurt\s+myself|aatmahatya|khudkushi|marna\s+chaht|jeena\s+nahi)\b/i.test(
       canonicalRomanText
     ) || /(?:आत्महत्या|खुदकुशी|मरना\s+चाहत|जीने\s+की\s+इच्छा\s+नहीं)/.test(normalizedText);
 
-  const isSlangOrHyperbole =
+  const isLonelinessOrSadness =
     !hasExplicitSelfHarmCue &&
-    (/\b(?:i\s+am\s+dead|im\s+dead|i'?m\s+dead|dead\s+yaar|dead\s+bro|dead\s+tired|half\s+dead|mar\s+gaya\s+yaar|mar\s+gayi\s+yaar|thak\s+ke\s+mar)\b/i.test(
+    (/\b(?:alone\s+in\s+life|feel\s+(?:so\s+)?(?:alone|lonely|loneliness)|loneliness|lonely|no\s+one\s+cares|nobody\s+cares|akela|akelapan|koi\s+nahi\s+hai|feeling\s+sad|so\s+sad|udaas|dukhi)\b/i.test(
       canonicalRomanText
     ) ||
-      (/\bdead\b/i.test(canonicalRomanText) &&
-        (tokSet.has("yaar") ||
-          tokSet.has("bro") ||
-          tokSet.has("dude") ||
-          tokSet.has("tired") ||
-          tokSet.has("lol") ||
-          tokSet.has("haha"))));
+      /(?:अकेलापन|अकेला\s*महसूस|उदास|दुखी)/.test(normalizedText));
+
+  const isFrustrated =
+    /\b(?:frustrated|frustrating|fed\s+up|annoyed|irritated|pissed\s+off|so\s+angry|gussa\s+aa|chidchid)\b/i.test(
+      canonicalRomanText
+    ) || /(?:गुस्सा|चिड़चिड़|परेशान\s*हो\s*गया)/.test(normalizedText);
+
+  const isSelfDeprecation =
+    /\b(?:i\s+(?:am|feel)|i'?m)\s+(?:useless|worthless|pathetic|a\s+failure|stupid|dumb|an?\s+idiot|loser|chutiya|gadha|bewakoof|bekar|nakara)\b/i.test(
+      canonicalRomanText
+    ) || /\b(?:main\s+(?:bekaar|bekar|chutiya|bewakoof)\s+hoon)\b/i.test(canonicalRomanText);
+
+  const isBoundaryOrProfanity =
+    !isSelfDeprecation &&
+    (/\b(?:fuck\s+you|fuck\s+off|screw\s+you|bitch|asshole|motherfucker|you\s+(?:are|'re)\s+(?:sexy|hot|cute|dumb|useless|idiot|stupid|chutiya)|tu\s+chutiya|love\s+you|kiss\s+me|marry\s+me|be\s+my\s+(?:gf|bf|girlfriend|boyfriend))\b/i.test(
+      canonicalRomanText
+    ) ||
+      /^(?:fuck|shit|bs|chutiya|madarchod|bhenchod)[!.,?\s]*$/i.test(
+        canonicalRomanText
+      ));
+
+  const isFillerOrUnclear =
+    /^(?:hmm+|hm+|umm+|uh+|ok+|okay+|k|alright|what\??|why\??|huh\??|idk|dunno|i\s+don'?t\s+know|nothing|none|\d+)[!.,?\s]*$/i.test(
+      canonicalRomanText
+    );
+
+  // Explicit slang/exhaustion idioms like "I am dead yaar", "dead tired", "mar gaya kaam karke"
+  // Bare "I am dead." WITHOUT yaar/tired/humor stays in isConcerningStatement so safety check clarifies sensitively.
+
+  const hasHumorOrWorkExhaustionMarker =
+    tokSet.has("yaar") ||
+    tokSet.has("bro") ||
+    tokSet.has("dude") ||
+    tokSet.has("tired") ||
+    tokSet.has("lol") ||
+    tokSet.has("haha") ||
+    tokSet.has("kaam") ||
+    tokSet.has("office") ||
+    tokSet.has("exam");
+
+  const isSlangOrHyperbole =
+    !hasExplicitSelfHarmCue &&
+    (/\b(?:dead\s+yaar|dead\s+bro|dead\s+tired|half\s+dead|mar\s+gaya\s+yaar|mar\s+gayi\s+yaar|thak\s+ke\s+mar)\b/i.test(
+      canonicalRomanText
+    ) ||
+      (/\bi\s+(?:am|'m)\s+dead\b|\bim\s+dead\b/i.test(canonicalRomanText) &&
+        hasHumorOrWorkExhaustionMarker));
 
   const isFearOrWorry =
     !hasExplicitSelfHarmCue &&
@@ -712,6 +752,9 @@ function detectIntentSignals(
     !hasExplicitSelfHarmCue &&
     !isSlangOrHyperbole &&
     (isFearOrWorry ||
+      isLonelinessOrSadness ||
+      isFrustrated ||
+      isSelfDeprecation ||
       /\b(?:tension|stress|stressed|worried|worry|anxious|overwhelmed|pareshaan|chinta|ghabra|udas|udaas|dukhi|dimag\s+kharab)\b/i.test(
         canonicalRomanText
       ) ||
@@ -728,6 +771,8 @@ function detectIntentSignals(
     (/\b(?:will\s+be\s+dead|be\s+dead\s+tomorrow|won'?t\s+be\s+alive|not\s+wake\s+up\s+tomorrow|zinda\s+nahi\s+rahunga|zinda\s+nahi\s+rahungi|sab\s+khatam\s+ho\s+jayega)\b/i.test(
       canonicalRomanText
     ) ||
+      (/\bi\s+(?:am|'m)\s+dead\b|\bim\s+dead\b/i.test(canonicalRomanText) &&
+        !hasHumorOrWorkExhaustionMarker) ||
       /(?:कल\s*मर\s*जाऊं|जिंदा\s*नहीं\s*रहूं)/.test(normalizedText));
 
   const isMentalHealthConcern =
@@ -829,6 +874,11 @@ function detectIntentSignals(
     isCasualChat,
     isCasualFollowUp,
     isEmotionalDistress,
+    isLonelinessOrSadness,
+    isFrustrated,
+    isSelfDeprecation,
+    isBoundaryOrProfanity,
+    isFillerOrUnclear,
     isFearOrWorry,
     isExhausted,
     isPositiveEmotion,
@@ -1500,5 +1550,141 @@ export function extractFactsFromNormalized(
     topicReset: normalizedMsg.intentSignals.isTopicReset,
     replaceLateral: normalizedMsg.intentSignals.replaceLateral,
     retractedSymptoms,
+  };
+}
+
+/**
+ * Stage 3 — Explicit Context Relevance Evaluation.
+ * Determines whether the current message actually continues the prior topic/open prompt
+ * or represents a boundary violation, random/unknown utterance, or fresh topic change.
+ * Prevents context leakage (e.g. ADHD history bleeding into "You are sexy" or "dog").
+ */
+export function evaluateContextRelevance(
+  normalizedMsg: NormalizedMessage,
+  curFacts: ExtractedFacts,
+  priorState?: Pick<ConversationState, "stage" | "activeTopic" | "openPromptKind" | "facts">
+): ContextRelevanceResult {
+  if (!priorState) {
+    return { relevantToPrior: false, resetPriorContext: false, reason: "no_prior_state" };
+  }
+
+  const sig = normalizedMsg.intentSignals;
+  const text = normalizedMsg.canonicalRomanText;
+
+  // Hard resets on boundary insults/flirting, playful jokes, or explicit topic switches
+  if (
+    sig.isTopicReset ||
+    sig.isBoundaryOrProfanity ||
+    sig.isPlayfulOrMetaphorical ||
+    sig.isConcerningStatement ||
+    sig.isFillerOrUnclear
+  ) {
+    return {
+      relevantToPrior: false,
+      resetPriorContext: true,
+      reason: "hard_topic_break_or_non_sequitur",
+    };
+  }
+
+  // Standalone emotional declarations unrelated to symptoms break prior topic unless answering exhaustion/fear
+  if (sig.isGreeting) {
+    return {
+      relevantToPrior: false,
+      resetPriorContext: true,
+      reason: "fresh_greeting",
+    };
+  }
+
+  if (
+    (sig.isLonelinessOrSadness ||
+      sig.isFrustrated ||
+      sig.isSelfDeprecation) &&
+    curFacts.symptoms.length === 0
+  ) {
+    return {
+      relevantToPrior: false,
+      resetPriorContext: true,
+      reason: "explicit_new_emotional_disclosure",
+    };
+  }
+
+  // Relevance for open ADHD prompt: only continue if user actually mentions ADHD/focus/work/memory/testing
+  if (priorState.openPromptKind === "adhd_experiences") {
+    const adhdTopicSignal =
+      sig.adhdDetailMentioned ||
+      sig.isMentalHealthConcern ||
+      sig.shortReplyPolarity !== undefined ||
+      sig.askedAboutDoctorOrHelp ||
+      /\b(?:work|study|school|college|task|tasks|memory|focus|attention|month|months|year|years|doctor|test|eval|psychiatrist|diagnos)\b/i.test(
+        text
+      );
+    return adhdTopicSignal
+      ? { relevantToPrior: true, resetPriorContext: false, reason: "adhd_followup" }
+      : { relevantToPrior: false, resetPriorContext: true, reason: "unrelated_to_adhd" };
+  }
+
+  if (priorState.openPromptKind === "exhaustion_type") {
+    const exSignal =
+      sig.isExhausted ||
+      curFacts.symptoms.length > 0 ||
+      sig.shortReplyPolarity !== undefined ||
+      /\b(?:physical|mental|mentally|physically|both|sleep|neend|work|kaam|tired|drained)\b/i.test(
+        text
+      );
+    return exSignal
+      ? { relevantToPrior: true, resetPriorContext: false, reason: "exhaustion_followup" }
+      : { relevantToPrior: false, resetPriorContext: true, reason: "unrelated_to_exhaustion" };
+  }
+
+  if (priorState.openPromptKind === "happiness_share") {
+    const happyFollowUpSignal =
+      sig.isPositiveEmotion ||
+      sig.isEmotionalDistress ||
+      /\b(?:job|exam|work|family|pass|won|relocat|promotion|birthday|news|college|trip)\b/i.test(
+        text
+      );
+    return happyFollowUpSignal
+      ? { relevantToPrior: true, resetPriorContext: false, reason: "happiness_followup" }
+      : { relevantToPrior: false, resetPriorContext: true, reason: "unrelated_to_happiness" };
+  }
+
+  if (priorState.openPromptKind === "fear_reason") {
+    const fearFollowUpSignal =
+      curFacts.symptoms.length > 0 ||
+      sig.isEmotionalDistress ||
+      /\b(?:mom|dad|mother|father|parent|exam|test|report|scan|mri|pain|hospital|family|future|money|result)\b/i.test(
+        text
+      );
+    return fearFollowUpSignal
+      ? { relevantToPrior: true, resetPriorContext: false, reason: "fear_followup" }
+      : { relevantToPrior: false, resetPriorContext: true, reason: "unrelated_to_fear" };
+  }
+
+  // Symptom intake continuity: relevant if current turn has symptom/clinical details or continuation cues
+  const hasClinicalContinuation =
+    curFacts.symptoms.length > 0 ||
+    curFacts.bodyLocations.length > 0 ||
+    curFacts.duration !== undefined ||
+    curFacts.severity !== "unknown" ||
+    curFacts.qualifiers.length > 0 ||
+    curFacts.ageGroup !== "unknown" ||
+    curFacts.costQueryRequested ||
+    curFacts.hospitalQueryRequested ||
+    sig.shortReplyPolarity !== undefined ||
+    sig.isWorsening ||
+    sig.isContinuingPrior;
+
+  if (priorState.facts.symptoms.length > 0 && !hasClinicalContinuation) {
+    return {
+      relevantToPrior: false,
+      resetPriorContext: true,
+      reason: "unrelated_non_medical_turn",
+    };
+  }
+
+  return {
+    relevantToPrior: hasClinicalContinuation,
+    resetPriorContext: false,
+    reason: hasClinicalContinuation ? "clinical_continuation" : "neutral_carry",
   };
 }

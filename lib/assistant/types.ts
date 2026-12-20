@@ -12,6 +12,11 @@ export type ConsultationIntent =
   | "casual_conversation"
   | "casual_greeting"
   | "emotional_expression"
+  | "loneliness_or_sadness"
+  | "frustration_or_anger"
+  | "self_deprecation"
+  | "boundary_or_profanity"
+  | "unknown_or_ambiguous"
   | "slang_or_idiom_check"
   | "general_health_question"
   | "mental_health_concern"
@@ -84,6 +89,11 @@ export interface TurnIntentSignals {
   isCasualChat: boolean;
   isCasualFollowUp: boolean;
   isEmotionalDistress: boolean;
+  isLonelinessOrSadness: boolean;
+  isFrustrated: boolean;
+  isSelfDeprecation: boolean;
+  isBoundaryOrProfanity: boolean;
+  isFillerOrUnclear: boolean;
   isFearOrWorry: boolean;
   isExhausted: boolean;
   isPositiveEmotion: boolean;
@@ -102,6 +112,12 @@ export interface TurnIntentSignals {
   retractedSymptoms: string[];
   shortReplyPolarity?: "yes" | "no";
   askedAboutDoctorOrHelp: boolean;
+}
+
+export interface ContextRelevanceResult {
+  relevantToPrior: boolean;
+  resetPriorContext: boolean;
+  reason: string;
 }
 
 /**
@@ -237,6 +253,7 @@ export type AssistantFallbackReason =
   | "offline";
 
 export interface StructuredAssistantResponse {
+  turnId?: string;
   reply: string;
   replyLang: AssistantLang;
   intent?: ConsultationIntent;
@@ -261,6 +278,7 @@ export interface StructuredAssistantResponse {
 }
 
 export interface ChatApiRequest {
+  turnId?: string;
   message: string;
   /** Current UI header language ("en" | "hi"). */
   uiLang: Lang;

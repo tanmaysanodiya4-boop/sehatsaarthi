@@ -426,6 +426,164 @@ export function buildRuleFallbackResponse(params: {
     };
   }
 
+  // 2b. Boundary / profanity / flirt -> calm, polite redirection without medical suggestions
+  if (plan.intent === "boundary_or_profanity") {
+    const isFlirt = /\b(?:sexy|hot|cute|love\s+you|kiss\s+me|marry\s+me)\b/i.test(
+      safety.currentNormalized.canonicalRomanText
+    );
+    const reply = isFlirt
+      ? lang === "hi"
+        ? "मैं आपकी सहायता के लिए हूँ, लेकिन मैं एक AI स्वास्थ्य सहायक हूँ। बताइए, क्या किसी स्वास्थ्य विषय या जानकारी में मदद चाहिए?"
+        : lang === "hinglish"
+        ? "Shukriya, par main SehatSaarthi hoon—ek AI healthcare assistant. Agar aapko kisi health sawal, hospital ya cost mein madad chahiye ho to zaroor bataiye."
+        : "I appreciate the compliment, though I'm SehatSaarthi—an AI healthcare navigation assistant. Let me know if there's anything helpful I can assist you with today."
+      : lang === "hi"
+      ? "मैं शांत रहकर आपकी मदद करने के लिए यहाँ हूँ। जब भी आप किसी सवाल पर बात करना चाहें, बताएं।"
+      : lang === "hinglish"
+      ? "Main shaanti se aapki madad karne ke liye yahin hoon. Jab aap kisi baat ya sawal par baat karna chahein, bata sakte hain."
+      : "I'm here to help calmly whenever you're ready. If something is frustrating you or there's a question I can help with, just let me know.";
+
+    return {
+      reply,
+      replyLang: lang,
+      intent: plan.intent,
+      assistantAction: "conversational_reply",
+      showClinicalCards: false,
+      reportedSummary: [],
+      unknownsAndAssumptions: [],
+      specialty: "General Medicine",
+      specialtyReasoning: "",
+      urgency: "routine",
+      nextSteps: [],
+      source: "rules",
+      fallbackReason,
+      matchedKeywords: [],
+      isSelfHarm: false,
+      state: plan.updatedState,
+    };
+  }
+
+  // 2c. Unknown / random / incomplete messages ("dog", "jungle", "23443", "hmm", "okay", "what?", "idk")
+  if (plan.intent === "unknown_or_ambiguous") {
+    const tok = safety.currentNormalized.canonicalRomanText;
+    const isPause = /^(?:hmm+|hm+|umm+|ok+|okay+|k|alright)[!.,?\s]*$/i.test(tok);
+    const reply = isPause
+      ? lang === "hi"
+        ? "मैं सुन रहा हूँ—आराम से जब चाहें बताएं कि आप किस बारे में बात करना चाहते हैं।"
+        : lang === "hinglish"
+        ? "Haan, main sun raha hoon—aaram se batayein aap kis baare mein baat karna chahte hain."
+        : "I'm listening—take your time and let me know whenever you want to talk or ask something."
+      : lang === "hi"
+      ? "क्या आप थोड़ा और स्पष्ट बताएंगे कि आपका क्या मतलब है?"
+      : lang === "hinglish"
+      ? "Thoda aur saaf batayenge ki aap kya kehna ya poochhna chahte hain?"
+      : "Could you tell me a little more about what you mean?";
+
+    return {
+      reply,
+      replyLang: lang,
+      intent: plan.intent,
+      assistantAction: "clarify_ambiguity",
+      showClinicalCards: false,
+      reportedSummary: [],
+      unknownsAndAssumptions: [],
+      specialty: "General Medicine",
+      specialtyReasoning: "",
+      urgency: "routine",
+      nextSteps: [],
+      source: "rules",
+      fallbackReason,
+      matchedKeywords: [],
+      isSelfHarm: false,
+      state: plan.updatedState,
+    };
+  }
+
+  // 2d. Loneliness / sadness, frustration, and self-deprecation (never jump straight to doctor/diagnosis)
+  if (plan.intent === "loneliness_or_sadness") {
+    const reply =
+      lang === "hi"
+        ? "यह जानकर दुख हुआ कि आप इतना अकेला महसूस कर रहे हैं। अकेलापन मन पर बहुत भारी पड़ सकता है। क्या आप साझा करना चाहेंगे कि क्या चल रहा है?"
+        : lang === "hinglish"
+        ? "Yeh sunkar bura laga ki aap itna akela mehsoos kar rahe hain. Aisa akelapan bahut bhaari lag sakta hai—kya aap batana chahenge ki kya chal raha hai?"
+        : "I'm really sorry you're feeling so alone right now. Carrying that kind of loneliness can feel very heavy. Would you like to talk about what's been going on?";
+
+    return {
+      reply,
+      replyLang: lang,
+      intent: plan.intent,
+      assistantAction: "empathy_check",
+      showClinicalCards: false,
+      reportedSummary: [],
+      unknownsAndAssumptions: [],
+      specialty: "General Medicine",
+      specialtyReasoning: "",
+      urgency: "routine",
+      nextSteps: [],
+      source: "rules",
+      fallbackReason,
+      matchedKeywords: [],
+      isSelfHarm: false,
+      state: plan.updatedState,
+    };
+  }
+
+  if (plan.intent === "frustration_or_anger") {
+    const reply =
+      lang === "hi"
+        ? "लगता है अभी कई बातें एक साथ परेशान कर रही हैं और काफी झुंझलाहट हो रही है। क्या आप बताना चाहेंगे कि किस बात से इतनी परेशानी हो रही है?"
+        : lang === "hinglish"
+        ? "Lagta hai kaafi cheezein ek saath chidhchidi aur frustrating lag rahi hain. Kya baat sabse zyada pareshan kar rahi hai?"
+        : "It sounds like things are really building up and feeling frustrating right now. Do you want to share what's been bothering you?";
+
+    return {
+      reply,
+      replyLang: lang,
+      intent: plan.intent,
+      assistantAction: "empathy_check",
+      showClinicalCards: false,
+      reportedSummary: [],
+      unknownsAndAssumptions: [],
+      specialty: "General Medicine",
+      specialtyReasoning: "",
+      urgency: "routine",
+      nextSteps: [],
+      source: "rules",
+      fallbackReason,
+      matchedKeywords: [],
+      isSelfHarm: false,
+      state: plan.updatedState,
+    };
+  }
+
+  if (plan.intent === "self_deprecation") {
+    const reply =
+      lang === "hi"
+        ? "कृपया अपने प्रति इतने कठोर न हों। कठिन दिन आने का मतलब यह नहीं कि आप बेकार हैं। आज ऐसा क्या हुआ जिससे आपको ऐसा महसूस हो रहा है?"
+        : lang === "hinglish"
+        ? "Please apne baare mein itna bura mat sochiye. Mushkil waqt sab par aata hai—aaj aisa kya hua jisse aapko aisa lag raha hai?"
+        : "Please don't be so hard on yourself—having a rough moment doesn't make you useless. What happened today that made you feel this way?";
+
+    return {
+      reply,
+      replyLang: lang,
+      intent: plan.intent,
+      assistantAction: "empathy_check",
+      showClinicalCards: false,
+      reportedSummary: [],
+      unknownsAndAssumptions: [],
+      specialty: "General Medicine",
+      specialtyReasoning: "",
+      urgency: "routine",
+      nextSteps: [],
+      source: "rules",
+      fallbackReason,
+      matchedKeywords: [],
+      isSelfHarm: false,
+      state: plan.updatedState,
+    };
+  }
+
   // 3. Casual greeting, casual follow-up, or happiness -> zero medical boilerplate
   if (plan.intent === "casual_greeting") {
     const sig = safety.currentNormalized.intentSignals;

@@ -144,6 +144,7 @@ function AssistantContent() {
   const [listening, setListening] = useState(false);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const activeTurnIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     const w = window as unknown as {
@@ -236,8 +237,10 @@ function AssistantContent() {
     setErrorMsg(null);
     setInput("");
 
+    const turnId = `u-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    activeTurnIdRef.current = turnId;
     const userMsg: ChatMessage = {
-      id: `u-${Date.now()}`,
+      id: turnId,
       role: "user",
       text,
     };
@@ -263,6 +266,7 @@ function AssistantContent() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          turnId,
           message: text,
           uiLang: lang,
           cloudAiConsent: prefs.cloudAiConsent,
@@ -276,6 +280,13 @@ function AssistantContent() {
         throw new Error(json.error || "Request failed");
       }
       const data = json as StructuredAssistantResponse;
+      // Ignore stale or out-of-order responses that don't match the active turn ID
+      if (
+        activeTurnIdRef.current !== turnId ||
+        (data.turnId && data.turnId !== turnId)
+      ) {
+        return;
+      }
       const assistantMsg: ChatMessage = {
         id: `a-${Date.now()}`,
         role: "assistant",
@@ -287,6 +298,7 @@ function AssistantContent() {
       setConversationState(data.state);
       persistMessagesIfConsented(updatedMsgs, data.state, prefs);
     } catch {
+      if (activeTurnIdRef.current !== turnId) return;
       // Offline / network fallback: run the exact same multi-turn pipeline locally
       const safety = analyzeConversation(
         priorUserTexts,
@@ -297,6 +309,8 @@ function AssistantContent() {
         {
           preferredReplyLang: conversationState?.preferredReplyLang,
           lastQuestionTopic: conversationState?.lastQuestionTopic,
+          priorStage: conversationState?.stage,
+          priorOpenPromptKind: conversationState?.openPromptKind,
         }
       );
       const plan = planConversationTurn(safety, conversationState);
@@ -309,14 +323,16 @@ function AssistantContent() {
         id: `a-${Date.now()}`,
         role: "assistant",
         text: fallbackData.reply,
-        data: fallbackData,
+        data: { ...fallbackData, turnId },
       };
       const updatedMsgs = [...optimisticMessages, assistantMsg];
       setMessages(updatedMsgs);
       setConversationState(fallbackData.state);
       persistMessagesIfConsented(updatedMsgs, fallbackData.state, prefs);
     } finally {
-      setLoading(false);
+      if (activeTurnIdRef.current === turnId) {
+        setLoading(false);
+      }
     }
   };
 
@@ -362,6 +378,7 @@ function AssistantContent() {
   };
 
   const handleClearChat = () => {
+    activeTurnIdRef.current = null;
     setMessages([]);
     setConversationState(undefined);
     setErrorMsg(null);

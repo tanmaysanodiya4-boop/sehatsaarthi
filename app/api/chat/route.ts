@@ -3,7 +3,10 @@ import type { Lang } from "@/lib/i18n";
 import { analyzeConversation } from "@/lib/symptomEngine";
 import { planConversationTurn } from "@/lib/assistant/conversationManager";
 import { generateStructuredGeminiDraft } from "@/lib/assistant/geminiClient";
-import { validateGeminiDraft } from "@/lib/assistant/responseValidator";
+import {
+  validateFinalResponse,
+  validateGeminiDraft,
+} from "@/lib/assistant/responseValidator";
 import { buildRuleFallbackResponse } from "@/lib/assistant/fallbackResponder";
 import type {
   AssistantLang,
@@ -112,6 +115,7 @@ export async function POST(req: NextRequest) {
 
   const uiLang: Lang =
     body.uiLang === "hi" || body.lang === "hi" ? "hi" : "en";
+  const turnId = typeof body.turnId === "string" ? body.turnId : undefined;
   const replyLangOverride = parseReplyLangOverride(body.replyLangOverride);
   const cloudAiConsent = body.cloudAiConsent === true;
   const sendHistoryToCloudConsent =
@@ -133,11 +137,18 @@ export async function POST(req: NextRequest) {
     {
       preferredReplyLang: priorState?.preferredReplyLang,
       lastQuestionTopic: priorState?.lastQuestionTopic,
+      priorStage: priorState?.stage,
+      priorOpenPromptKind: priorState?.openPromptKind,
     }
   );
 
-  // 2. Multi-turn Conversation Manager
+  // 2. Context-isolated Conversation Manager
   const plan = planConversationTurn(safety, priorState);
+  const finalize = (resp: StructuredAssistantResponse) =>
+    NextResponse.json({
+      ...validateFinalResponse(resp, safety, plan),
+      turnId,
+    });
 
   // 3. Zero-latency deterministic bypass for self-harm or medical emergencies
   if (safety.isSelfHarm || safety.urgency === "emergency") {
@@ -148,7 +159,7 @@ export async function POST(req: NextRequest) {
         ? "self_harm_bypass"
         : "emergency_bypass",
     });
-    return NextResponse.json(emergencyPayload);
+    return finalize(emergencyPayload);
   }
 
   // 4. Separate explicit consent gate for external Gemini cloud phrasing
@@ -158,7 +169,7 @@ export async function POST(req: NextRequest) {
       plan,
       fallbackReason: "no_consent",
     });
-    return NextResponse.json(localRulesPayload);
+    return finalize(localRulesPayload);
   }
 
   // 5. Optional server-side structured Gemini call (PII scrubbed + strict schema)
@@ -182,7 +193,7 @@ export async function POST(req: NextRequest) {
           ? "validation_rejected"
           : "timeout_or_error",
     });
-    return NextResponse.json(fallbackPayload);
+    return finalize(fallbackPayload);
   }
 
   // 6. Deterministic post-LLM validation (never allow diagnosis, meds, prices, or overrides)
@@ -193,13 +204,14 @@ export async function POST(req: NextRequest) {
       plan,
       fallbackReason: "validation_rejected",
     });
-    return NextResponse.json(safeFallback);
+    return finalize(safeFallback);
   }
 
   const draft = validation.sanitizedDraft;
   const authoritativeSpecialty =
     plan.updatedState.lastSuggestedSpecialty ?? safety.primarySpecialty;
   const response: StructuredAssistantResponse = {
+    turnId,
     reply: draft.reply,
     replyLang: draft.replyLang,
     intent: plan.intent,
@@ -223,5 +235,5 @@ export async function POST(req: NextRequest) {
     state: plan.updatedState,
   };
 
-  return NextResponse.json(response);
+  return finalize(response);
 }

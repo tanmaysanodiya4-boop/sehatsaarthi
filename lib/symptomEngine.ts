@@ -1,16 +1,20 @@
 import { getAllSpecialties, getAllTreatments } from "./data";
 import type { Lang } from "./i18n";
-import type {
-  AssistantLang,
-  ClarificationTopic,
-  ExtractedFacts,
-  NormalizedMessage,
-} from "./assistant/types";
 import {
+  evaluateContextRelevance,
   extractFactsFromNormalized,
   matchConceptInClauses,
   normalizeMessage,
 } from "./assistant/hinglishNormalizer";
+import type {
+  AssistantLang,
+  ClarificationTopic,
+  ConsultationStage,
+  ContextRelevanceResult,
+  ExtractedFacts,
+  NormalizedMessage,
+  OpenPromptKind,
+} from "./assistant/types";
 
 export type UrgencyLevel = "emergency" | "urgent" | "routine";
 
@@ -39,6 +43,7 @@ export interface ConversationSafetyAnalysis extends SymptomAnalysis {
   cumulativeFacts: ExtractedFacts;
   effectiveReplyLang: AssistantLang;
   topicSwitched: boolean;
+  contextRelevance: ContextRelevanceResult;
   lastQuestionTopic?: ClarificationTopic;
 }
 
@@ -981,6 +986,8 @@ export function analyzeConversation(
   contextOpts?: {
     preferredReplyLang?: AssistantLang;
     lastQuestionTopic?: ClarificationTopic;
+    priorStage?: ConsultationStage;
+    priorOpenPromptKind?: OpenPromptKind;
   }
 ): ConversationSafetyAnalysis {
   const cleanCurrent = currentMessage.trim();
@@ -1004,7 +1011,21 @@ export function analyzeConversation(
   const currentTurnFacts =
     perTurnFacts[perTurnFacts.length - 1] ?? extractFactsFromNormalized(currentNormalized);
 
-  // Detect topic switch when explicit reset phrase OR new general-info / unrelated treatment cost request arrives
+  // Stage 3: Evaluate whether current turn continues prior context or starts fresh
+  const synthesizedPrior = priorFacts
+    ? {
+        stage: contextOpts?.priorStage ?? "intake_clarify",
+        openPromptKind: contextOpts?.priorOpenPromptKind,
+        facts: priorFacts,
+      }
+    : undefined;
+  const contextRelevance = evaluateContextRelevance(
+    currentNormalized,
+    currentTurnFacts,
+    synthesizedPrior
+  );
+
+  // Detect topic switch when explicit reset phrase, unrelated non-sequitur, OR unrelated cost/info query arrives
   const priorHasSymptoms =
     (priorFacts?.symptoms.length ?? 0) > 0 ||
     perTurnFacts.slice(0, -1).some((f) => f.symptoms.length > 0);
@@ -1016,7 +1037,9 @@ export function analyzeConversation(
     currentNormalized.intentSignals.shortReplyPolarity === undefined;
 
   const topicSwitched = Boolean(
-    currentTurnFacts.topicReset || currentIsStandaloneNonSymptomSwitch
+    currentTurnFacts.topicReset ||
+      currentIsStandaloneNonSymptomSwitch ||
+      contextRelevance.resetPriorContext
   );
 
   if (
@@ -1133,6 +1156,7 @@ export function analyzeConversation(
       cumulativeFacts,
       effectiveReplyLang,
       topicSwitched,
+      contextRelevance,
       lastQuestionTopic: contextOpts?.lastQuestionTopic,
     };
   }
@@ -1408,6 +1432,7 @@ export function analyzeConversation(
     cumulativeFacts,
     effectiveReplyLang,
     topicSwitched,
+    contextRelevance,
     lastQuestionTopic: contextOpts?.lastQuestionTopic,
   };
 }
