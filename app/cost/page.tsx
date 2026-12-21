@@ -45,6 +45,14 @@ import { SensitiveCareBanner } from "@/components/SensitiveCareBanner";
 import { AddToPlanFlow } from "@/components/AddToPlanFlow";
 import { TreatmentPicker } from "@/components/TreatmentPicker";
 import { CityTownPicker } from "@/components/CityTownPicker";
+import {
+  TreatmentCityPicker,
+  type TreatmentCityOption,
+} from "@/components/TreatmentCityPicker";
+import {
+  getHospitalCityName,
+  HospitalPicker,
+} from "@/components/HospitalPicker";
 import { SituationBar } from "@/components/SituationBar";
 
 type CostViewTab = "sticker" | "real" | "cities";
@@ -65,6 +73,7 @@ function MergedCostContent() {
     facilities: liveFacilities,
     treatments: liveTreatments,
     towns: liveTowns,
+    cities: liveCities,
   } = useDataTrust();
   const { situation, updateSituation, hydrated } = useSituation();
 
@@ -92,6 +101,9 @@ function MergedCostContent() {
   );
   const [step3Open, setStep3Open] = useState<boolean>(urlView === "real");
   const [worstCase, setWorstCase] = useState<boolean>(false);
+  const [treatmentCityFilter, setTreatmentCityFilter] = useState<string>(
+    urlCity?.trim() || "Bhopal"
+  );
 
   // Sync URL params -> active view & shared situation once on load
   useEffect(() => {
@@ -112,18 +124,81 @@ function MergedCostContent() {
       if (hMatch) {
         patch.preferredHospitalId = hMatch.id;
         patch.hospitalType = hMatch.type;
+        const hCity = getHospitalCityName(hMatch);
+        if (hCity) setTreatmentCityFilter(hCity);
         if (CITIES.includes(hMatch.city as City)) {
           patch.city = hMatch.city as City;
         }
       }
     }
-    if (urlCity && CITIES.includes(urlCity as City)) {
-      patch.city = urlCity as City;
+    if (urlCity) {
+      setTreatmentCityFilter(urlCity.trim());
+      if (CITIES.includes(urlCity as City)) {
+        patch.city = urlCity as City;
+      } else {
+        patch.city = inferHubCityFromTownName(urlCity);
+      }
     }
     if (Object.keys(patch).length > 0) {
       updateSituation(patch);
     }
   }, [hydrated, urlTreatment, urlHospital, urlCity, treatments, hospitals, updateSituation]);
+
+  // All searchable treatment cities across snapshot facilities & MP city catalog
+  const allTreatmentCities = useMemo<TreatmentCityOption[]>(() => {
+    const counts = new Map<string, TreatmentCityOption>();
+    for (const h of hospitals) {
+      const name = getHospitalCityName(h);
+      if (!name) continue;
+      const key = name.toLowerCase();
+      const existing = counts.get(key);
+      if (existing) {
+        existing.hospitalCount += 1;
+      } else {
+        counts.set(key, { name, hospitalCount: 1 });
+      }
+    }
+    for (const c of liveCities) {
+      const key = c.name.trim().toLowerCase();
+      const existing = counts.get(key);
+      if (existing) {
+        existing.tierLabel = c.tier_label;
+      } else {
+        counts.set(key, {
+          name: c.name.trim(),
+          hospitalCount: 0,
+          tierLabel: c.tier_label,
+        });
+      }
+    }
+    const priority = new Map<string, number>([
+      ["bhopal", 0],
+      ["indore", 1],
+      ["jabalpur", 2],
+      ["gwalior", 3],
+      ["ujjain", 4],
+    ]);
+    return Array.from(counts.values()).sort((a, b) => {
+      const pa = priority.get(a.name.toLowerCase());
+      const pb = priority.get(b.name.toLowerCase());
+      if (pa !== undefined && pb !== undefined) return pa - pb;
+      if (pa !== undefined) return -1;
+      if (pb !== undefined) return 1;
+      if ((b.hospitalCount > 0 ? 1 : 0) !== (a.hospitalCount > 0 ? 1 : 0)) {
+        return b.hospitalCount > 0 ? 1 : -1;
+      }
+      return b.hospitalCount - a.hospitalCount || a.name.localeCompare(b.name);
+    });
+  }, [hospitals, liveCities]);
+
+  // Strictly show hospitals belonging ONLY to the chosen city (unless "All")
+  const cityFilteredHospitals = useMemo(() => {
+    if (treatmentCityFilter === "All") return hospitals;
+    const target = treatmentCityFilter.trim().toLowerCase();
+    return hospitals.filter(
+      (h) => getHospitalCityName(h).toLowerCase() === target
+    );
+  }, [hospitals, treatmentCityFilter]);
 
   const setViewAndSyncUrl = (nextView: CostViewTab) => {
     setActiveView(nextView);
@@ -139,20 +214,36 @@ function MergedCostContent() {
     [treatments, situation.treatmentId]
   );
 
-  // Choose hospital matching preferredHospitalId OR matching city+hospitalType
+  // Choose hospital strictly inside cityFilteredHospitals first
   const selectedHospital = useMemo(() => {
+    const pool = cityFilteredHospitals.length > 0 ? cityFilteredHospitals : hospitals;
     if (situation.preferredHospitalId) {
-      const byId = hospitals.find((h) => h.id === situation.preferredHospitalId);
+      const byId = pool.find((h) => h.id === situation.preferredHospitalId);
       if (byId) return byId;
     }
     return (
-      hospitals.find(
-        (h) => h.city === situation.city && h.type === situation.hospitalType
-      ) ??
-      hospitals.find((h) => h.city === situation.city) ??
-      hospitals[0]
+      pool.find((h) => h.type === situation.hospitalType) ?? pool[0]
     );
-  }, [hospitals, situation.preferredHospitalId, situation.city, situation.hospitalType]);
+  }, [cityFilteredHospitals, hospitals, situation.preferredHospitalId, situation.hospitalType]);
+
+  const handleCityFilterChange = (cityName: string) => {
+    setTreatmentCityFilter(cityName);
+    if (cityName === "All") {
+      return;
+    }
+    const matching = hospitals.filter(
+      (h) => getHospitalCityName(h).toLowerCase() === cityName.toLowerCase()
+    );
+    const nextHosp =
+      matching.find((h) => h.type === situation.hospitalType) ?? matching[0];
+    const nextHub: City = CITIES.includes(cityName as City)
+      ? (cityName as City)
+      : inferHubCityFromTownName(cityName);
+    updateSituation({
+      city: nextHub,
+      preferredHospitalId: nextHosp?.id ?? null,
+    });
+  };
 
   const selectedHomeTown = useMemo(
     () =>
@@ -398,37 +489,26 @@ function MergedCostContent() {
             <CityTownPicker
               value={situation.homeTownId}
               label={ak.homeTownLabel}
-              onChange={(tw) =>
+              onChange={(tw) => {
+                const hub = inferHubCityFromTownName(tw.name);
                 updateSituation({
                   homeTownId: tw.id,
-                  city: inferHubCityFromTownName(tw.name),
+                  city: hub,
                   preferredHospitalId: null,
-                })
-              }
+                });
+              }}
             />
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                {lang === "hi" ? "अस्पताल शहर केंद्र" : "Treatment City Hub"}
+                {lang === "hi" ? "इलाज का शहर चुनें / खोजें" : "Treatment City (Search All)"}
               </label>
-              <div className="grid grid-cols-3 gap-1.5">
-                {CITIES.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() =>
-                      updateSituation({ city: c, preferredHospitalId: null })
-                    }
-                    className={`min-h-[38px] rounded-xl border px-2 py-1 text-xs font-bold ${
-                      situation.city === c
-                        ? "border-[#0F766E] bg-[#0F766E] text-white"
-                        : "border-slate-200 bg-slate-50 text-slate-700"
-                    }`}
-                  >
-                    {cp.cities[c]}
-                  </button>
-                ))}
-              </div>
+              <TreatmentCityPicker
+                cities={allTreatmentCities}
+                value={treatmentCityFilter}
+                onChange={handleCityFilterChange}
+                lang={lang}
+              />
             </div>
           </div>
 
@@ -442,27 +522,32 @@ function MergedCostContent() {
               <label className="mb-1 block text-xs font-semibold text-slate-700">
                 {ak.hospitalLabel}
               </label>
-              <select
+              <HospitalPicker
+                hospitals={cityFilteredHospitals}
+                selectedCity={treatmentCityFilter}
                 value={selectedHospital?.id ?? ""}
-                onChange={(e) => {
-                  const id = e.target.value;
-                  const h = hospitals.find((x) => x.id === id);
+                hospitalTypeLabels={cp.hospitalTypes}
+                onChange={(h) => {
+                  const hCity = getHospitalCityName(h);
                   updateSituation({
-                    preferredHospitalId: id,
-                    hospitalType: h?.type ?? situation.hospitalType,
+                    preferredHospitalId: h.id,
+                    hospitalType: h.type,
+                    city: CITIES.includes(hCity as City)
+                      ? (hCity as City)
+                      : inferHubCityFromTownName(hCity),
                   });
                 }}
-                className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-900"
-              >
-                {hospitals
-                  .filter((h) => h.city === situation.city)
-                  .map((h) => (
-                    <option key={h.id} value={h.id}>
-                      {h.name} ({cp.hospitalTypes[h.type]}
-                      {h.pmjayEmpanelled ? " · PM-JAY" : ""})
-                    </option>
-                  ))}
-              </select>
+                onShowAllCities={() => handleCityFilterChange("All")}
+                lang={lang}
+              />
+              {treatmentCityFilter !== "All" &&
+                cityFilteredHospitals.length === 0 && (
+                  <p className="mt-1.5 text-[11px] text-amber-700">
+                    {lang === "hi"
+                      ? `${treatmentCityFilter} के लिए ऑफ़लाइन अस्पताल सूचीबद्ध नहीं हैं। सभी शहरों में खोजें या लाइव डेटा जोड़ें।`
+                      : `No hospitals found in ${treatmentCityFilter}. Use "Show all cities" above to search everywhere.`}
+                  </p>
+                )}
             </div>
 
             <div>
@@ -474,12 +559,15 @@ function MergedCostContent() {
                   <button
                     key={ht}
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
+                      const inCity = cityFilteredHospitals.find(
+                        (h) => h.type === ht
+                      );
                       updateSituation({
                         hospitalType: ht,
-                        preferredHospitalId: null,
-                      })
-                    }
+                        preferredHospitalId: inCity?.id ?? null,
+                      });
+                    }}
                     className={`min-h-[38px] rounded-xl border px-2 py-1 text-xs font-bold ${
                       (selectedHospital?.type ?? situation.hospitalType) === ht
                         ? "border-slate-900 bg-slate-900 text-white"
@@ -1060,7 +1148,12 @@ function MergedCostContent() {
           {/* TAB 3: ACROSS CITIES */}
           {activeView === "cities" && stickerResult && selectedTreatment && (
             <StockCityCostCharts
-              baseCityName={situation.city}
+              baseCityName={
+                treatmentCityFilter === "All"
+                  ? (selectedHospital ? getHospitalCityName(selectedHospital) : "") ||
+                    situation.city
+                  : treatmentCityFilter
+              }
               treatment={selectedTreatment}
               hospitalType={selectedHospital?.type ?? situation.hospitalType}
               roomType={situation.roomType}
