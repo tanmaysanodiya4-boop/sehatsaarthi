@@ -221,7 +221,7 @@ export default function DemoModePage() {
             : "—",
         },
       ],
-      ctaHref: "/asli-kharcha?treatment=trt-07&hospital=bhp-05",
+      ctaHref: "/cost?view=real&treatment=trt-07&hospital=bhp-05",
       ctaLabel:
         lang === "hi"
           ? "लाइव असली खर्च खोलें"
@@ -283,7 +283,7 @@ export default function DemoModePage() {
           value: formatInr(demoData.billAudit.totalBilled),
         },
       ],
-      ctaHref: "/bill-check?sample=inflated",
+      ctaHref: "/scan?mode=bill&sample=inflated",
       ctaLabel:
         lang === "hi"
           ? "बढ़ाए गए बिल के साथ खोलें"

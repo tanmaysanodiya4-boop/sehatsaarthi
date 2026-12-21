@@ -4,6 +4,7 @@ import { LanguageProvider } from "@/lib/i18n";
 import { CompareProvider } from "@/lib/compareStore";
 import { DataProvider } from "@/lib/dataProvider";
 import { LocationProvider } from "@/lib/locationProvider";
+import { SituationProvider } from "@/lib/situation";
 import { LocationPermissionSheet } from "@/components/LocationPermissionSheet";
 import { AppShell } from "@/components/AppShell";
 import { PwaProvider } from "@/components/PwaRegister";
@@ -59,10 +60,12 @@ export default function RootLayout({
           <PwaProvider>
             <DataProvider>
               <LocationProvider>
-                <CompareProvider>
-                  <AppShell>{children}</AppShell>
-                  <LocationPermissionSheet />
-                </CompareProvider>
+                <SituationProvider>
+                  <CompareProvider>
+                    <AppShell>{children}</AppShell>
+                    <LocationPermissionSheet />
+                  </CompareProvider>
+                </SituationProvider>
               </LocationProvider>
             </DataProvider>
           </PwaProvider>

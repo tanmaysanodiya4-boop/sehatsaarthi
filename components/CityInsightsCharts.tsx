@@ -20,7 +20,6 @@ import {
   ZAxis,
 } from "recharts";
 import type {
-  CityPriceIndexRow,
   CityServiceDistanceRow,
   CityStatsRow,
 } from "@/lib/insights";
@@ -39,15 +38,12 @@ interface CityInsightsChartsProps {
   cities: CityStatsRow[];
   distancesByCityId: Map<string, CityServiceDistanceRow>;
   specialtyCountsByCity: Map<string, number>;
-  priceRows: CityPriceIndexRow[];
-  selectedProcedureIds: string[];
   normalized: boolean;
   lang: "en" | "hi";
   chartRefs?: {
     facilitiesRef?: React.RefObject<HTMLDivElement | null>;
     servicesRef?: React.RefObject<HTMLDivElement | null>;
     radarRef?: React.RefObject<HTMLDivElement | null>;
-    priceRef?: React.RefObject<HTMLDivElement | null>;
     scatterRef?: React.RefObject<HTMLDivElement | null>;
   };
 }
@@ -56,8 +52,6 @@ export default function CityInsightsCharts({
   cities,
   distancesByCityId,
   specialtyCountsByCity,
-  priceRows,
-  selectedProcedureIds,
   normalized,
   lang,
   chartRefs,
@@ -116,34 +110,7 @@ export default function CityInsightsCharts({
   // 3. Capability radar data
   const radarData = buildCapabilityRadarData(cities, specialtyCountsByCity);
 
-  // 4. Modeled Price vs HBP tier reference chart for selected procedures (up to 5)
-  const trackedProcs = Array.from(
-    new Map(
-      priceRows
-        .filter((r) => selectedProcedureIds.includes(r.procedure_id))
-        .map((r) => [r.procedure_id, r.procedure_name])
-    ).entries()
-  );
-
-  const priceChartData = trackedProcs.map(([procId, procName]) => {
-    const rowObj: Record<string, string | number> = {
-      procedure: procName.length > 22 ? `${procName.slice(0, 20)}…` : procName,
-    };
-    let hbpRef = 0;
-    for (const c of cities) {
-      const match = priceRows.find(
-        (p) => p.city_id === c.city_id && p.procedure_id === procId
-      );
-      if (match) {
-        rowObj[c.slug] = match.modeled_mid;
-        if (!hbpRef && match.hbp_reference > 0) hbpRef = match.hbp_reference;
-      }
-    }
-    if (hbpRef > 0) rowObj["hbp_ref"] = hbpRef;
-    return rowObj;
-  });
-
-  // 5. Scatter: distance to nearest medical college vs avg Quality Index
+  // 4. Scatter: distance to nearest medical college vs avg Quality Index
   const scatterData = cities
     .map((c) => {
       const dist = distancesByCityId.get(c.city_id);
@@ -306,63 +273,10 @@ export default function CityInsightsCharts({
         </div>
       </div>
 
-      {/* 4. Modeled Price vs HBP Reference */}
-      <div
-        ref={chartRefs?.priceRef}
-        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
-      >
-        <h3 className="text-sm font-bold text-slate-900">
-          {lang === "hi"
-            ? "मॉडल अनुमानित मूल्य बनाम HBP संदर्भ दर (₹)"
-            : "Modeled Procedure Cost vs HBP Reference (INR)"}
-        </h3>
-        <p className="mt-0.5 text-xs text-slate-500">
-          {lang === "hi"
-            ? "मॉडल किए गए मध्य शुल्क (अनुमानित) बनाम सरकारी HBP पैकेज दर"
-            : "General ward modeled mid prices per city alongside official HBP reference"}
-        </p>
-        <div className="mt-4 h-72 w-full">
-          {priceChartData.length === 0 ? (
-            <div className="flex h-full items-center justify-center text-xs text-slate-500">
-              {lang === "hi"
-                ? "तुलना के लिए ऊपर 1–5 प्रक्रियाएं चुनें।"
-                : "Select 1–5 procedures above to compare prices."}
-            </div>
-          ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={priceChartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis dataKey="procedure" tick={{ fontSize: 10 }} />
-                <YAxis tick={{ fontSize: 10 }} />
-                <Tooltip
-                  formatter={(value) => `₹${Number(value).toLocaleString("en-IN")}`}
-                />
-                <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar
-                  dataKey="hbp_ref"
-                  name={lang === "hi" ? "HBP संदर्भ दर" : "HBP Reference"}
-                  fill="#0F172A"
-                  radius={[4, 4, 0, 0]}
-                />
-                {cities.map((c, idx) => (
-                  <Bar
-                    key={c.city_id}
-                    dataKey={c.slug}
-                    name={c.city_name}
-                    fill={PALETTE[idx % PALETTE.length]}
-                    radius={[4, 4, 0, 0]}
-                  />
-                ))}
-              </BarChart>
-            </ResponsiveContainer>
-          )}
-        </div>
-      </div>
-
-      {/* 5. Scatter: Distance to Nearest Medical College vs Quality Index */}
+      {/* 4. Scatter: Distance to Nearest Medical College vs Quality Index */}
       <div
         ref={chartRefs?.scatterRef}
-        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 lg:col-span-2"
+        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
       >
         <h3 className="text-sm font-bold text-slate-900">
           {lang === "hi"

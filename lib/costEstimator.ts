@@ -302,3 +302,75 @@ export function estimate(req: EstimateRequest): CostEstimationOutput | null {
     sourceNote: "Indicative estimate from a synthetic dataset. Not a quote.",
   };
 }
+
+/**
+ * Single authoritative helper for estimating a hospital-adjusted sticker price +
+ * itemized breakdown for a specific facility (used by Compare and Find Care).
+ * No UI file should scale costFactor or multiply price breakdowns directly.
+ */
+export function estimateForHospital(params: {
+  hospital: {
+    city: City;
+    tier?: CityTier;
+    type: HospitalType;
+    costFactor: number;
+  };
+  treatmentId: string;
+  roomType: RoomType;
+  ageBand?: AgeBand;
+  treatmentOverride?: Treatment;
+}): {
+  baseEstimate: CostEstimationOutput;
+  estimatedCost: number;
+  costLow: number;
+  costHigh: number;
+  itemized: {
+    consultation: number;
+    diagnostics: number;
+    procedure: number;
+    medicines: number;
+    followUp: number;
+  };
+} | null {
+  const baseEstimate = estimate({
+    treatmentId: params.treatmentId,
+    city: params.hospital.city,
+    cityTier: params.hospital.tier,
+    hospitalType: params.hospital.type,
+    roomType: params.roomType,
+    ageBand: params.ageBand,
+    treatmentOverride: params.treatmentOverride,
+  });
+  if (!baseEstimate) return null;
+
+  const factors = getCostFactors();
+  const categoryFactor = factors.hospitalTypeFactors[params.hospital.type] || 1;
+  const ratio = params.hospital.costFactor / categoryFactor;
+
+  const estimatedCost = Math.round(baseEstimate.mlEstimate * ratio);
+  const costLow = Math.round(baseEstimate.range.low * ratio);
+  const costHigh = Math.round(baseEstimate.range.high * ratio);
+
+  const consultation = Math.round(baseEstimate.itemized.consultation * ratio);
+  const diagnostics = Math.round(baseEstimate.itemized.diagnostics * ratio);
+  const procedure = Math.round(baseEstimate.itemized.procedure * ratio);
+  const medicines = Math.round(baseEstimate.itemized.medicines * ratio);
+  const followUp = Math.max(
+    0,
+    estimatedCost - (consultation + diagnostics + procedure + medicines)
+  );
+
+  return {
+    baseEstimate,
+    estimatedCost,
+    costLow,
+    costHigh,
+    itemized: {
+      consultation,
+      diagnostics,
+      procedure,
+      medicines,
+      followUp,
+    },
+  };
+}

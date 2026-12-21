@@ -22,13 +22,12 @@ import {
 } from "lucide-react";
 import {
   getAllTreatments,
-  getCostFactors,
   getHomeTowns,
   getHospitalById,
   getTreatmentById,
 } from "@/lib/data";
 import { useDataTrust } from "@/lib/dataProvider";
-import { estimate } from "@/lib/costEstimator";
+import { estimateForHospital } from "@/lib/costEstimator";
 import { calculateRealCost } from "@/lib/realCost";
 import {
   CITY_CENTERS,
@@ -39,6 +38,8 @@ import {
 } from "@/lib/geo";
 import { useLocation } from "@/lib/locationProvider";
 import { LocationChip } from "@/components/LocationChip";
+import { useSituation } from "@/lib/situation";
+import { SituationBar } from "@/components/SituationBar";
 import { useCompare } from "@/lib/compareStore";
 import { useLang } from "@/lib/i18n";
 import {
@@ -49,19 +50,13 @@ import {
   type PreferenceSliders,
   type RankedHospital,
 } from "@/lib/recommend";
-import type { City, Hospital, HospitalType, RoomType } from "@/lib/types";
-import { TreatmentPicker } from "@/components/TreatmentPicker";
-import {
-  CompareCostBarChart,
-  CompareCriteriaRadarChart,
-} from "@/components/CompareCharts";
+import type { City, Hospital, HospitalType } from "@/lib/types";
+import { CompareCriteriaRadarChart } from "@/components/CompareCharts";
 import { formatInr } from "@/components/CostCharts";
-import { AsliKharchaCompactCard } from "@/components/AsliKharchaCompactCard";
 import { SensitiveCareBanner } from "@/components/SensitiveCareBanner";
 import { AddToPlanFlow } from "@/components/AddToPlanFlow";
 
 const CITIES: City[] = ["Bhopal", "Indore", "Jabalpur"];
-const ROOM_TYPES: RoomType[] = ["general", "semi-private", "private"];
 
 const TYPE_BADGE_CLASSES: Record<HospitalType, string> = {
   private: "bg-teal-50 text-[#0F766E] ring-teal-200",
@@ -85,8 +80,8 @@ function CompareContent() {
   } = useDataTrust();
 
   const treatments = liveTreatments.length > 0 ? liveTreatments : getAllTreatments();
-  const factors = useMemo(() => getCostFactors(), []);
   const towns = liveTowns.length > 0 ? liveTowns : getHomeTowns();
+  const { situation, updateSituation, hydrated } = useSituation();
 
   // Live compare RPC details hydrated per activeIds + treatmentId + roomType
   const [liveCompareMap, setLiveCompareMap] = useState<
@@ -117,10 +112,6 @@ function CompareContent() {
     >
   >({});
 
-  // Asli Kharcha comparison context
-  const [homeTownId, setHomeTownId] = useState<string>("twn-bhp-city");
-  const [hasAyushman, setHasAyushman] = useState<boolean>(true);
-  const [age70Plus, setAge70Plus] = useState<boolean>(false);
   const [useRealCostRanking, setUseRealCostRanking] = useState<boolean>(true);
 
   // Support URL overrides ?ids=h1,h2,h3,h4&treatment=<id>
@@ -136,19 +127,20 @@ function CompareContent() {
 
   const urlTreatmentId = searchParams.get("treatment");
 
-  const [treatmentId, setTreatmentId] = useState<string>(
+  useEffect(() => {
+    if (hydrated && urlTreatmentId && getTreatmentById(urlTreatmentId)) {
+      updateSituation({ treatmentId: urlTreatmentId });
+    }
+  }, [hydrated, urlTreatmentId, updateSituation]);
+
+  const treatmentId =
     urlTreatmentId && getTreatmentById(urlTreatmentId)
       ? urlTreatmentId
-      : treatments[3]?.id ?? "trt-04"
-  );
-  useEffect(() => {
-    if (urlTreatmentId && getTreatmentById(urlTreatmentId)) {
-      setTreatmentId(urlTreatmentId);
-    }
-  }, [urlTreatmentId]);
+      : situation.treatmentId;
+  const roomType = situation.roomType;
+  const homeTownId = situation.homeTownId;
 
-  const [roomType, setRoomType] = useState<RoomType>("general");
-  const [selectedCity, setSelectedCity] = useState<City>("Bhopal");
+  const [selectedCity, setSelectedCity] = useState<City>(situation.city);
   const [userGps, setUserGps] = useState<Coordinates | null>(null);
   const [locating, setLocating] = useState(false);
   const [geoWarning, setGeoWarning] = useState<string | null>(null);
@@ -249,7 +241,7 @@ function CompareContent() {
     );
   };
 
-  // Build candidates with /lib/costEstimator.ts + haversine distance
+  // Build candidates strictly using /lib/costEstimator.ts and /lib/realCost.ts
   const candidates = useMemo<CompareCandidate[]>(() => {
     if (!selectedTreatment) return [];
     const homeTownOverride = towns.find((tw) => tw.id === homeTownId);
@@ -262,50 +254,27 @@ function CompareContent() {
         hospital.lng
       );
 
-      const baseRes = estimate({
+      const est = estimateForHospital({
+        hospital,
         treatmentId: selectedTreatment.id,
-        city: hospital.city,
-        cityTier: hospital.tier,
-        hospitalType: hospital.type,
         roomType,
+        ageBand: situation.age70Plus ? "56+" : situation.ageBand,
         treatmentOverride: selectedTreatment,
       });
-
-      const categoryFactor = factors.hospitalTypeFactors[hospital.type] || 1;
-      const ratio = hospital.costFactor / categoryFactor;
-
-      const estimatedCost = Math.round((baseRes?.mlEstimate ?? 0) * ratio);
-      const costLow = Math.round((baseRes?.range.low ?? 0) * ratio);
-      const costHigh = Math.round((baseRes?.range.high ?? 0) * ratio);
-
-      const baseItemized = baseRes?.itemized ?? {
-        consultation: 0,
-        diagnostics: 0,
-        procedure: 0,
-        medicines: 0,
-        followUp: 0,
-      };
-
-      const consultation = Math.round(baseItemized.consultation * ratio);
-      const diagnostics = Math.round(baseItemized.diagnostics * ratio);
-      const procedure = Math.round(baseItemized.procedure * ratio);
-      const medicines = Math.round(baseItemized.medicines * ratio);
-      const followUp = Math.max(
-        0,
-        estimatedCost - (consultation + diagnostics + procedure + medicines)
-      );
 
       const realRes = calculateRealCost({
         treatmentId: selectedTreatment.id,
         hospitalId: hospital.id,
         roomType,
         homeTownId,
-        attendants: 1,
-        dailyWageLost: 400,
+        attendants: situation.attendants,
+        dailyWageLost: situation.dailyWageLost,
+        savings: situation.savings,
+        privateInsuranceCover: situation.privateInsuranceCover,
         eligibility: {
-          hasAyushmanCard: hasAyushman ? "yes" : "no",
-          age70Plus,
-          incomeBand: "low",
+          hasAyushmanCard: situation.hasAyushmanCard,
+          age70Plus: situation.age70Plus,
+          incomeBand: situation.incomeBand,
         },
         treatmentOverride: selectedTreatment,
         hospitalOverride: hospital,
@@ -316,15 +285,15 @@ function CompareContent() {
       return {
         hospital,
         distanceKm,
-        estimatedCost,
-        costLow,
-        costHigh,
-        itemized: {
-          consultation,
-          diagnostics,
-          procedure,
-          medicines,
-          followUp,
+        estimatedCost: est?.estimatedCost ?? 0,
+        costLow: est?.costLow ?? 0,
+        costHigh: est?.costHigh ?? 0,
+        itemized: est?.itemized ?? {
+          consultation: 0,
+          diagnostics: 0,
+          procedure: 0,
+          medicines: 0,
+          followUp: 0,
         },
         realOutOfPocket: realRes?.realOutOfPocket.expected,
         realOutOfPocketLow: realRes?.realOutOfPocket.low,
@@ -339,10 +308,15 @@ function CompareContent() {
     selectedTreatment,
     roomType,
     referenceCoords,
-    factors,
     homeTownId,
-    hasAyushman,
-    age70Plus,
+    situation.age70Plus,
+    situation.ageBand,
+    situation.attendants,
+    situation.dailyWageLost,
+    situation.savings,
+    situation.privateInsuranceCover,
+    situation.hasAyushmanCard,
+    situation.incomeBand,
     towns,
     liveFacilities,
   ]);
@@ -442,7 +416,7 @@ function CompareContent() {
           <LocationChip />
         </div>
         <Link
-          href="/hospitals"
+          href="/find-care"
           className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-800 hover:bg-teal-50 hover:text-[#0F766E]"
         >
           <Building2 className="h-4 w-4 text-[#0F766E]" />
@@ -450,48 +424,21 @@ function CompareContent() {
         </Link>
       </div>
 
+      {/* Shared Situation Bar */}
+      <SituationBar />
+
       {/* Configuration + Preference Sliders */}
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Treatment, Room, Location */}
+        {/* Distance Anchor + Real-Cost Ranking Toggle */}
         <section className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm lg:col-span-5">
           <h2 className="text-base font-bold text-slate-900">
             {cmp.configTitle}
           </h2>
-
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
-              {cp.treatmentLabel}
-            </label>
-            <TreatmentPicker
-              treatments={treatments}
-              value={treatmentId}
-              onChange={setTreatmentId}
-              searchPlaceholder={cp.treatmentSearchPlaceholder}
-              emptyLabel={cp.noTreatmentMatch}
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
-              {cp.roomTypeLabel}
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              {ROOM_TYPES.map((rt) => (
-                <button
-                  key={rt}
-                  type="button"
-                  onClick={() => setRoomType(rt)}
-                  className={`min-h-[42px] rounded-xl border px-2 py-1.5 text-xs font-semibold transition-colors ${
-                    roomType === rt
-                      ? "border-[#0F766E] bg-[#0F766E] text-white"
-                      : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-teal-50/50"
-                  }`}
-                >
-                  {cp.roomTypes[rt]}
-                </button>
-              ))}
-            </div>
-          </div>
+          <p className="text-xs text-slate-600">
+            {lang === "hi"
+              ? "इलाज, शहर, कमरा व आयुष्मान विवरण ऊपर साझा स्थिति से लिए गए हैं।"
+              : "Treatment, home town, room preference, and Ayushman eligibility come from your shared situation above."}
+          </p>
 
           <div className="space-y-2">
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -535,48 +482,8 @@ function CompareContent() {
             )}
           </div>
 
-          {/* Asli Kharcha Real-Cost Context */}
-          <div className="space-y-2.5 border-t border-slate-100 pt-3">
-            <div className="space-y-1">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
-                {cmp.homeTownLabel}
-              </label>
-              <select
-                value={homeTownId}
-                onChange={(e) => setHomeTownId(e.target.value)}
-                className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-900"
-              >
-                {towns.map((tw) => (
-                  <option key={tw.id} value={tw.id}>
-                    {tw.name} ({tw.district})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <label className="flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800">
-                <input
-                  type="checkbox"
-                  checked={hasAyushman}
-                  onChange={(e) => setHasAyushman(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded text-[#0F766E]"
-                />
-                <span>{cmp.ayushmanToggle}</span>
-              </label>
-
-              <label className="flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800">
-                <input
-                  type="checkbox"
-                  checked={age70Plus}
-                  onChange={(e) => setAge70Plus(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded text-[#0F766E]"
-                />
-                <span>{cmp.age70Toggle}</span>
-              </label>
-            </div>
-
-            <label className="flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl border border-teal-200 bg-teal-50/60 px-3 text-xs font-bold text-[#0F766E]">
+          <div className="border-t border-slate-100 pt-3">
+            <label className="flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl border border-teal-200 bg-teal-50/60 px-3 text-xs font-bold text-[#0F766E]">
               <input
                 type="checkbox"
                 checked={useRealCostRanking}
@@ -720,35 +627,35 @@ function CompareContent() {
         </section>
       )}
 
-      {/* Charts: Estimated Cost Bar + Normalized Criteria Radar */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
-          <h2 className="mb-3 text-base font-bold text-slate-900">
-            {cmp.charts.costBarTitle}
-          </h2>
-          <CompareCostBarChart ranked={ranked} costLabel={cmp.rows.mlPoint} />
-        </section>
-
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
-          <h2 className="mb-3 text-base font-bold text-slate-900">
+      {/* Radar Chart (Criteria Balance — duplicate cost bar & compact Asli Kharcha cards removed) */}
+      <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 className="text-base font-bold text-slate-900">
             {cmp.charts.radarTitle}
           </h2>
-          <CompareCriteriaRadarChart
-            ranked={ranked}
-            axisLabels={cmp.charts.axes}
-          />
-        </section>
-      </div>
-
-      {/* Embedded Compact Asli Kharcha Card */}
-      {topPick && selectedTreatment && (
-        <AsliKharchaCompactCard
-          treatmentId={selectedTreatment.id}
-          hospitalId={topPick.candidate.hospital.id}
-          stickerSample={topPick.candidate.estimatedCost}
-          realSample={topPick.candidate.realOutOfPocket}
+          {selectedTreatment && topPick && (
+            <Link
+              href={`/cost?treatment=${encodeURIComponent(
+                selectedTreatment.id
+              )}&hospital=${encodeURIComponent(
+                topPick.candidate.hospital.id
+              )}&view=real`}
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#0F766E] hover:underline"
+            >
+              <span>
+                {lang === "hi"
+                  ? "पूरा खर्च विवरण / शहर तुलना खोलें"
+                  : "Open full cost breakdown & city charts"}
+              </span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          )}
+        </div>
+        <CompareCriteriaRadarChart
+          ranked={ranked}
+          axisLabels={cmp.charts.axes}
         />
-      )}
+      </section>
 
       {/* Side-by-Side Comparison: Horizontal Swipe Cards on Mobile + Full Table on Desktop */}
       <section className="space-y-4">
@@ -814,24 +721,46 @@ function CompareContent() {
                 </div>
 
                 <div className="space-y-2 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">{cmp.rows.costRange}</span>
-                    <span className="font-bold text-slate-900">
-                      {formatInr(item.candidate.costLow)} –{" "}
-                      {formatInr(item.candidate.costHigh)}
-                    </span>
-                  </div>
-                  {item.candidate.realOutOfPocket !== undefined && (
-                    <div className="flex justify-between rounded-lg bg-teal-50 px-2 py-1">
-                      <span className="font-semibold text-[#0F766E]">
-                        {cmp.rows.realCost}
-                      </span>
-                      <span className="font-extrabold text-[#0F766E]">
-                        {formatInr(item.candidate.realOutOfPocketLow ?? 0)} –{" "}
-                        {formatInr(item.candidate.realOutOfPocketHigh ?? 0)}
+                  <div className="rounded-xl border border-teal-100 bg-teal-50/50 p-2.5 space-y-1">
+                    {liveCompareMap[h.id]?.hbp_reference && (
+                      <div className="flex justify-between text-[11px] text-slate-600">
+                        <span>HBP Reference</span>
+                        <span className="font-bold text-slate-900">
+                          {formatInr(liveCompareMap[h.id]!.hbp_reference!)}
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex justify-between">
+                      <span className="text-slate-600">{cmp.rows.costRange}</span>
+                      <span className="font-bold text-slate-900">
+                        {formatInr(item.candidate.costLow)} –{" "}
+                        {formatInr(item.candidate.costHigh)}
                       </span>
                     </div>
-                  )}
+                    {item.candidate.realOutOfPocket !== undefined && (
+                      <div className="flex justify-between">
+                        <span className="font-bold text-[#0F766E]">
+                          {cmp.rows.realCost}
+                        </span>
+                        <span className="font-extrabold text-[#0F766E]">
+                          {formatInr(item.candidate.realOutOfPocketLow ?? 0)} –{" "}
+                          {formatInr(item.candidate.realOutOfPocketHigh ?? 0)}
+                        </span>
+                      </div>
+                    )}
+                    {selectedTreatment && (
+                      <Link
+                        href={`/cost?treatment=${encodeURIComponent(
+                          selectedTreatment.id
+                        )}&hospital=${encodeURIComponent(h.id)}&view=real`}
+                        className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-[#0F766E] underline"
+                      >
+                        {lang === "hi"
+                          ? "पूरा खर्च विवरण खोलें"
+                          : "Open full cost breakdown"} →
+                      </Link>
+                    )}
+                  </div>
                   {(() => {
                     const dm = computeDistanceMetrics(
                       referenceCoords.lat,
@@ -996,60 +925,95 @@ function CompareContent() {
                 ))}
               </tr>
 
-              {/* Cost Range */}
+              {/* Unified Price Block (HBP Ref + Modeled Range + Real Cost + /cost link) */}
               <tr>
-                <td className="p-4 text-xs font-bold text-slate-600">
-                  {cmp.rows.costRange}
+                <td className="p-4 align-top text-xs font-bold text-slate-600">
+                  {lang === "hi" ? "अनुमान और असली खर्च" : "Price & Real Cost"}
                 </td>
                 {ranked.map((item) => {
-                  const overrideMatch = item.candidate.hospital.hospitalReportedOverrides?.find(
+                  const h = item.candidate.hospital;
+                  const liveRow = liveCompareMap[h.id];
+                  const overrideMatch = h.hospitalReportedOverrides?.find(
                     (o) =>
                       o.procedureId === selectedTreatment?.id &&
                       o.roomType === roomType
                   );
                   return (
-                    <td key={item.candidate.hospital.id} className="p-4">
-                      <div className="text-base font-extrabold text-slate-900">
-                        {formatInr(overrideMatch ? overrideMatch.priceLow : item.candidate.costLow)} –{" "}
-                        {formatInr(overrideMatch ? overrideMatch.priceHigh : item.candidate.costHigh)}
-                      </div>
-                      {overrideMatch ? (
-                        <span className="mt-1 inline-flex rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-[#0F766E] ring-1 ring-teal-200">
-                          Hospital-reported
-                        </span>
-                      ) : (
-                        <div className="text-xs text-slate-500 font-semibold">
-                          {cmp.rows.mlPoint}:{" "}
-                          {formatInr(item.candidate.estimatedCost)}
+                    <td key={h.id} className="p-4 align-top space-y-2">
+                      {liveRow?.hbp_reference && (
+                        <div className="text-[11px] text-slate-600">
+                          HBP Ref:{" "}
+                          <span className="font-bold text-slate-900">
+                            {formatInr(liveRow.hbp_reference)}
+                          </span>{" "}
+                          <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+                            {liveRow.hbp_provenance === "official"
+                              ? "Official"
+                              : "Modeled"}
+                          </span>
                         </div>
+                      )}
+                      <div>
+                        <div className="text-[11px] text-slate-500">
+                          {cmp.rows.costRange}
+                        </div>
+                        <div className="text-sm font-bold text-slate-900">
+                          {formatInr(
+                            overrideMatch
+                              ? overrideMatch.priceLow
+                              : item.candidate.costLow
+                          )}{" "}
+                          –{" "}
+                          {formatInr(
+                            overrideMatch
+                              ? overrideMatch.priceHigh
+                              : item.candidate.costHigh
+                          )}
+                        </div>
+                        {overrideMatch && (
+                          <span className="mt-0.5 inline-flex rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-[#0F766E] ring-1 ring-teal-200">
+                            Hospital-reported
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="rounded-xl bg-teal-50/70 p-2.5 ring-1 ring-teal-100">
+                        <div className="text-[11px] font-bold text-[#0F766E]">
+                          {cmp.rows.realCost}
+                        </div>
+                        <div className="text-base font-extrabold text-[#0F766E]">
+                          {item.candidate.realOutOfPocket !== undefined
+                            ? `${formatInr(
+                                item.candidate.realOutOfPocketLow ?? 0
+                              )} – ${formatInr(
+                                item.candidate.realOutOfPocketHigh ?? 0
+                              )}`
+                            : "—"}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-slate-600">
+                          {cmp.rows.pmjayCover}:{" "}
+                          {formatInr(item.candidate.schemeCoverage ?? 0)}
+                        </div>
+                      </div>
+
+                      {selectedTreatment && (
+                        <Link
+                          href={`/cost?treatment=${encodeURIComponent(
+                            selectedTreatment.id
+                          )}&hospital=${encodeURIComponent(h.id)}&view=real`}
+                          className="inline-flex items-center gap-1 text-xs font-bold text-[#0F766E] hover:underline"
+                        >
+                          <span>
+                            {lang === "hi"
+                              ? "पूरा खर्च विवरण खोलें"
+                              : "Open full cost breakdown"}
+                          </span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
                       )}
                     </td>
                   );
                 })}
-              </tr>
-
-              {/* Real Cost (Asli Kharcha) Row */}
-              <tr className="bg-teal-50/40">
-                <td className="p-4 text-xs font-bold text-[#0F766E]">
-                  {cmp.rows.realCost}
-                </td>
-                {ranked.map((item) => (
-                  <td key={item.candidate.hospital.id} className="p-4">
-                    <div className="text-base font-extrabold text-[#0F766E]">
-                      {item.candidate.realOutOfPocket !== undefined
-                        ? `${formatInr(
-                            item.candidate.realOutOfPocketLow ?? 0
-                          )} – ${formatInr(
-                            item.candidate.realOutOfPocketHigh ?? 0
-                          )}`
-                        : "—"}
-                    </div>
-                    <div className="mt-0.5 text-[11px] font-medium text-slate-600">
-                      {cmp.rows.pmjayCover}:{" "}
-                      {formatInr(item.candidate.schemeCoverage ?? 0)}
-                    </div>
-                  </td>
-                ))}
               </tr>
 
               {/* Itemized Breakdown */}

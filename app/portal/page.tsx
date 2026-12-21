@@ -367,7 +367,7 @@ export default function HospitalPortalPage() {
             ["inbox", `Emergency Inbox (${pendingAlerts.length})`, Ambulance],
             ["profile", "Profile & Doctors", Building2],
             ["prices", "Price Editor", IndianRupee],
-            ["analytics", "Analytics", BarChart3],
+            ["analytics", "Hospital Analytics", BarChart3],
             ["subscription", "Subscription (Mock)", CreditCard],
           ] as const
         ).map(([id, label, Icon]) => (

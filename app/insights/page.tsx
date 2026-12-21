@@ -123,12 +123,6 @@ function InsightsContent() {
   const [searchTerm, setSearchTerm] = useState("");
   const [normalized, setNormalized] = useState(false);
   const [tierView, setTierView] = useState(false);
-  const [selectedProcs, setSelectedProcs] = useState<string[]>([
-    "trt-04",
-    "trt-06",
-    "trt-08",
-    "trt-09",
-  ]);
   const [rewrittenTakeaways, setRewrittenTakeaways] = useState<
     Record<string, string>
   >({});
@@ -230,15 +224,6 @@ function InsightsContent() {
     [selectedCities]
   );
 
-  // Available procedures from priceIndex
-  const availableProcedures = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const p of data?.priceIndex ?? []) {
-      m.set(p.procedure_id, p.procedure_name);
-    }
-    return Array.from(m.entries()).map(([id, name]) => ({ id, name }));
-  }, [data]);
-
   // Typeahead search matches
   const searchMatches = useMemo(() => {
     const list = data?.cityStats ?? [];
@@ -296,29 +281,15 @@ function InsightsContent() {
     updateUrlSlugs(selectedSlugs.filter((s) => s !== slug));
   };
 
-  const toggleProc = (procId: string) => {
-    setSelectedProcs((prev) => {
-      if (prev.includes(procId)) {
-        return prev.length > 1 ? prev.filter((id) => id !== procId) : prev;
-      }
-      if (prev.length >= 5) return [...prev.slice(1), procId];
-      return [...prev, procId];
-    });
-  };
-
-  // Code-generated Key Takeaways
+  // Code-generated Key Takeaways (focused strictly on city care coverage & distances)
   const deterministicTakeaways = useMemo(() => {
     if (!data) return [];
-    const scopedPrices = data.priceIndex.filter(
-      (p) => selectedCityIds.has(p.city_id) && selectedProcs.includes(p.procedure_id)
-    );
     return generateKeyTakeaways({
       selectedCities,
       distancesByCityId,
       completenessByCityId,
-      priceRows: scopedPrices,
     });
-  }, [data, selectedCities, selectedCityIds, selectedProcs, distancesByCityId, completenessByCityId]);
+  }, [data, selectedCities, distancesByCityId, completenessByCityId]);
 
   const handleGeminiRewrite = async () => {
     if (deterministicTakeaways.length === 0) return;
@@ -755,45 +726,29 @@ function InsightsContent() {
         </ul>
       </div>
 
-      {/* Procedure Selector (up to 5 for Price Chart) */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
-            {lang === "hi"
-              ? "मूल्य तुलना के लिए प्रक्रियाएं चुनें (अधिकतम 5):"
-              : "Select Procedures for Modeled vs HBP Chart (up to 5):"}
-          </div>
-          <ProvenanceBadge provenance="modeled" compact />
-        </div>
-        <div className="mt-2.5 flex flex-wrap gap-2">
-          {availableProcedures.map((proc) => {
-            const active = selectedProcs.includes(proc.id);
-            return (
-              <button
-                key={proc.id}
-                type="button"
-                onClick={() => toggleProc(proc.id)}
-                className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                  active
-                    ? "border-teal-700 bg-teal-700 text-white"
-                    : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                }`}
-              >
-                {proc.name}
-              </button>
-            );
-          })}
-        </div>
+      {/* Pricing Redirect Note (Price trends consolidated in /cost?view=cities) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-200 bg-teal-50/70 px-4 py-3 text-xs">
+        <span className="font-semibold text-teal-950">
+          {lang === "hi"
+            ? "इलाज व शहर-वार मूल्य तुलना अब एकीकृत 'खर्च और असली लागत' टूल में उपलब्ध है।"
+            : "Looking for treatment costs & city price trends? Compare sticker prices, real cost & trends in one place."}
+        </span>
+        <Link
+          href="/cost?view=cities"
+          className="inline-flex items-center gap-1 rounded-xl bg-[#0F766E] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#115E59]"
+        >
+          {lang === "hi"
+            ? "शहरवार खर्च तुलना खोलें"
+            : "Compare treatment prices on /cost"} →
+        </Link>
       </div>
 
-      {/* Lazy-loaded 5 Recharts Charts */}
+      {/* Lazy-loaded 4 Care Coverage Recharts Charts */}
       {!loading && selectedCities.length > 0 && (
         <CityInsightsCharts
           cities={selectedCities}
           distancesByCityId={distancesByCityId}
           specialtyCountsByCity={specialtyCountsByCity}
-          priceRows={data?.priceIndex ?? []}
-          selectedProcedureIds={selectedProcs}
           normalized={normalized}
           lang={lang}
           chartRefs={{ facilitiesRef: facilitiesChartRef }}

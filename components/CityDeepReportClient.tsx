@@ -161,7 +161,7 @@ export default function CityDeepReportClient({
             </p>
           </div>
           <Link
-            href={`/hospitals?city=${encodeURIComponent(city.city_name)}`}
+            href={`/find-care?tab=hospitals&city=${encodeURIComponent(city.city_name)}`}
             className="rounded-xl bg-teal-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-teal-800 print:hidden"
           >
             {lang === "hi" ? "यहाँ अस्पताल खोजें" : `Browse ${city.city_name} Hospitals`}

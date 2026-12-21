@@ -55,16 +55,13 @@ import { usePwa } from "@/components/PwaRegister";
 const EXISTING_ROUTES = new Set<string>([
   "/",
   "/assistant",
-  "/asli-kharcha",
   "/emergency",
-  "/hospitals",
-  "/doctors",
+  "/find-care",
   "/compare",
   "/cost",
-  "/bill-check",
+  "/scan",
   "/health",
   "/tools",
-  "/report",
   "/insights",
   "/appointments",
   "/trust",
@@ -114,25 +111,26 @@ const MORE_GROUPS: MoreGroup[] = [
     titleEn: "Find care",
     titleHi: "देखभाल खोजें",
     items: [
-      { href: "/hospitals", labelEn: "Hospitals", labelHi: "अस्पताल", icon: Building2 },
-      { href: "/doctors", labelEn: "Doctors", labelHi: "डॉक्टर", icon: UserRound },
+      { href: "/find-care?tab=hospitals", labelEn: "Hospitals", labelHi: "अस्पताल", icon: Building2 },
+      { href: "/find-care?tab=doctors", labelEn: "Doctors", labelHi: "डॉक्टर", icon: UserRound },
       { href: "/compare", labelEn: "Compare", labelHi: "तुलना", icon: GitCompare },
     ],
   },
   {
-    id: "money",
-    titleEn: "Money",
-    titleHi: "खर्च व बिल",
+    id: "scan",
+    titleEn: "Scan",
+    titleHi: "स्कैन और जांच",
     items: [
-      { href: "/cost", labelEn: "Cost Estimator", labelHi: "खर्च अनुमानक", icon: IndianRupee },
-      { href: "/bill-check", labelEn: "Bill Checker", labelHi: "बिल जांच", icon: ReceiptText },
+      { href: "/scan?mode=report", labelEn: "Medical Report", labelHi: "मेडिकल रिपोर्ट", icon: FileHeart },
+      { href: "/scan?mode=bill", labelEn: "Hospital Bill Check", labelHi: "अस्पताल बिल जांच", icon: ReceiptText },
     ],
   },
   {
-    id: "health",
-    titleEn: "Health",
-    titleHi: "स्वास्थ्य ज्ञान",
+    id: "learn",
+    titleEn: "Learn",
+    titleHi: "जानकारी और टूल",
     items: [
+      { href: "/cost", labelEn: "Cost Estimator", labelHi: "खर्च अनुमानक", icon: IndianRupee },
       { href: "/health", labelEn: "Health Library", labelHi: "स्वास्थ्य कोश", icon: BookOpen },
       {
         href: "/tools",
@@ -140,7 +138,6 @@ const MORE_GROUPS: MoreGroup[] = [
         labelHi: "स्वास्थ्य टूल",
         icon: Wrench,
       },
-      { href: "/report", labelEn: "Report Analyzer", labelHi: "रिपोर्ट विश्लेषण", icon: FileHeart },
     ],
   },
   {
@@ -393,7 +390,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const filteredMoreGroups = useMemo(() => {
     return MORE_GROUPS.map((g) => ({
       ...g,
-      items: g.items.filter((item) => EXISTING_ROUTES.has(item.href)),
+      items: g.items.filter((item) => EXISTING_ROUTES.has(item.href.split("?")[0])),
     })).filter((g) => g.items.length > 0);
   }, []);
 
@@ -408,8 +405,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     return [
       { href: "/", en: "Home", hi: "होम", icon: Home },
       { href: "/assistant", en: "Health Check", hi: "स्वास्थ्य जांच", icon: Stethoscope },
-      { href: "/hospitals", en: "Find care", hi: "देखभाल", icon: Building2 },
-      { href: "/asli-kharcha", en: "Asli Kharcha", hi: "असली खर्च", icon: Sparkles },
+      { href: "/find-care", en: "Find care", hi: "देखभाल", icon: Building2 },
+      { href: "/cost?view=real", en: "Asli Kharcha", hi: "असली खर्च", icon: Sparkles },
       { href: "/appointments", en: "Appointments", hi: "अपॉइंटमेंट्स", icon: Calendar },
     ];
   }, []);
@@ -456,9 +453,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             <nav aria-label="Primary Navigation" className="hidden md:flex items-center gap-1">
               {[
                 { href: "/assistant", en: "Health Check", hi: "स्वास्थ्य जांच" },
-                { href: "/asli-kharcha", en: "Asli Kharcha", hi: "असली खर्च" },
+                { href: "/cost?view=real", en: "Asli Kharcha", hi: "असली खर्च" },
               ].map((link) => {
-                const active = pathname.startsWith(link.href);
+                const baseHref = link.href.split("?")[0];
+                const active = pathname.startsWith(baseHref);
                 return (
                   <Link
                     key={link.href}
@@ -1015,10 +1013,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="grid grid-cols-5 px-1 py-1.5">
           {mobileBottomNav.map((item) => {
             const Icon = item.icon;
+            const baseHref = item.href.split("?")[0];
             const isActive =
-              item.href === "/"
+              baseHref === "/"
                 ? pathname === "/"
-                : pathname.startsWith(item.href);
+                : pathname.startsWith(baseHref);
 
             return (
               <Link

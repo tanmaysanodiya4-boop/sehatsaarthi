@@ -320,6 +320,7 @@ export function clearAllLocalUserData(storage?: Storage): void {
     store.removeItem(LEGACY_PENDING_PLAN_KEY);
     store.removeItem(ASSISTANT_MEMORY_KEY);
     store.removeItem(COMPARE_STORAGE_KEY);
+    store.removeItem("sehat_v1_situation");
     if (typeof window !== "undefined" && !storage) {
       window.dispatchEvent(new Event(APPOINTMENTS_EVENT));
     }

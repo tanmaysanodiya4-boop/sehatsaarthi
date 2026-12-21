@@ -664,7 +664,7 @@ function AssistantContent() {
                         msg.data.urgency !== "routine") && (
                         <div className="flex flex-wrap gap-2 pt-1">
                           <Link
-                            href={`/hospitals?specialty=${encodeURIComponent(
+                            href={`/find-care?tab=hospitals&specialty=${encodeURIComponent(
                               msg.data.specialty
                             )}`}
                             className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#0F766E] px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#115E59]"
@@ -678,7 +678,7 @@ function AssistantContent() {
                           </Link>
 
                           <Link
-                            href={`/doctors?specialty=${encodeURIComponent(
+                            href={`/find-care?tab=doctors&specialty=${encodeURIComponent(
                               msg.data.specialty
                             )}`}
                             className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-teal-200 bg-white px-3.5 py-2 text-xs font-bold text-[#0F766E] hover:bg-teal-50"

@@ -312,15 +312,15 @@ export default function AccountPage() {
               <FileHeart className="h-4 w-4 text-[#0F766E]" />
               <span>{lang === "hi" ? "सहेजी गई लैब रिपोर्ट (केवल मान)" : "Saved Lab Reports (Values Only)"}</span>
             </h2>
-            <Link href="/report" className="text-xs font-semibold text-[#0F766E] hover:underline">
-              {lang === "hi" ? "रिपोर्ट विश्लेषक" : "Open /report"}
+            <Link href="/scan?mode=report" className="text-xs font-semibold text-[#0F766E] hover:underline">
+              {lang === "hi" ? "स्कैन टूल खोलें" : "Open /scan"}
             </Link>
           </div>
           {data?.reports.length === 0 ? (
             <p className="text-xs text-slate-500">
               {lang === "hi"
-                ? "कोई रिपोर्ट सहेजी नहीं गई है। /report में विकल्प चुनने पर ही सहेजी जाती है।"
-                : "No reports saved. Reports are saved only when you opt in on /report."}
+                ? "कोई रिपोर्ट सहेजी नहीं गई है। /scan में विकल्प चुनने पर ही सहेजी जाती है।"
+                : "No reports saved. Reports are saved only when you opt in on /scan."}
             </p>
           ) : (
             <div className="space-y-2">

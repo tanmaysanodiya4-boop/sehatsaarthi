@@ -349,7 +349,7 @@ export function ConditionDetailClient({
             <div className="mt-4 space-y-3">
               {/* Find Specialty Hospitals */}
               <Link
-                href={`/hospitals?specialty=${encodeURIComponent(
+                href={`/find-care?tab=hospitals&specialty=${encodeURIComponent(
                   condition.specialty
                 )}`}
                 className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl bg-[#0F766E] px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#0D655E]"
@@ -366,7 +366,7 @@ export function ConditionDetailClient({
 
               {/* Find Specialty Doctors */}
               <Link
-                href={`/doctors?specialty=${encodeURIComponent(
+                href={`/find-care?tab=doctors&specialty=${encodeURIComponent(
                   condition.specialty
                 )}&condition=${encodeURIComponent(condition.slug)}`}
                 className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-semibold text-[#0F766E] hover:bg-teal-100"
@@ -401,7 +401,7 @@ export function ConditionDetailClient({
                   </Link>
 
                   <Link
-                    href={`/asli-kharcha?treatment=${encodeURIComponent(
+                    href={`/cost?view=real&treatment=${encodeURIComponent(
                       primaryTreatment.id
                     )}`}
                     className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 hover:bg-amber-100"

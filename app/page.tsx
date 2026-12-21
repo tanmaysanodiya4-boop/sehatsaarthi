@@ -68,7 +68,7 @@ export default function HomePage() {
       accent: "bg-emerald-50 text-emerald-700",
     },
     {
-      href: "/hospitals",
+      href: "/find-care",
       key: "hospitals" as const,
       icon: Building2,
       accent: "bg-sky-50 text-sky-700",
@@ -134,21 +134,21 @@ export default function HomePage() {
         lang === "hi"
           ? "अस्पताल बिल के अलावा आयुष्मान PM-JAY, जन औषधि जेनेरिक, गांव से यात्रा, परिजन खर्च और दिहाड़ी नुकसान जोड़कर सही अस्पताल चुनें।"
           : "Go beyond hospital sticker price: include Ayushman PM-JAY, Jan Aushadhi generics, travel, attendant food/stay, and lost wages, then compare side by side.",
-      href: "/asli-kharcha",
+      href: "/cost?view=real",
       cta: lang === "hi" ? "असली खर्च देखें" : "Open Asli Kharcha",
     },
     {
       num: "03",
       title:
         lang === "hi"
-          ? "बिल/रिपोर्ट जांचें और प्लान सेव करें"
-          : "Audit Bills & Track Your Care Plan",
+          ? "बिल/रिपोर्ट जांचें और अपॉइंटमेंट सहेजें"
+          : "Scan Bills/Reports & Track Appointments",
       desc:
         lang === "hi"
-          ? "बढ़ाए गए अस्पताल बिल या लैब रिपोर्ट को सीधे ब्राउज़र में पढ़ें और कैलेंडर रिमाइंडर (.ics) व बजट ट्रैकर के साथ सेव करें।"
-          : "Scan hospital bills and lab reports privately in-browser with Tesseract OCR, flag overcharges, and save checklists with .ics calendar reminders locally.",
-      href: "/bill-check",
-      cta: lang === "hi" ? "बिल जांच खोलें" : "Open Bill Checker",
+          ? "बढ़ाए गए अस्पताल बिल या लैब रिपोर्ट को सीधे ब्राउज़र में पढ़ें और कैलेंडर रिमाइंडर (.ics) व बजट के साथ अपॉइंटमेंट सहेजें।"
+          : "Scan hospital bills and lab reports privately in-browser with Tesseract OCR, flag overcharges, and save appointments with .ics calendar reminders locally.",
+      href: "/scan?mode=bill",
+      cta: lang === "hi" ? "बिल/रिपोर्ट स्कैन खोलें" : "Open Scan Tool",
     },
   ];
 
@@ -186,7 +186,7 @@ export default function HomePage() {
             {/* Primary Actions: Signature Asli Kharcha + Guided Demo + Assistant */}
             <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
               <Link
-                href="/asli-kharcha"
+                href="/cost?view=real"
                 className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[#0F766E] px-6 py-3.5 text-base font-bold text-white shadow-sm transition-colors hover:bg-[#115E59]"
               >
                 <Sparkles className="h-5 w-5" />
@@ -290,7 +290,7 @@ export default function HomePage() {
 
             <div className="flex flex-wrap gap-3 pt-1">
               <Link
-                href="/asli-kharcha"
+                href="/cost?view=real"
                 className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#115E59]"
               >
                 <span>
@@ -301,7 +301,7 @@ export default function HomePage() {
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
-                href="/bill-check"
+                href="/scan?mode=bill"
                 className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 hover:border-[#0F766E] hover:text-[#0F766E]"
               >
                 <ReceiptText className="h-4 w-4 text-[#0F766E]" />
@@ -434,7 +434,7 @@ export default function HomePage() {
             </p>
           </div>
           <Link
-            href="/report"
+            href="/scan?mode=report"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F766E] hover:underline"
           >
             <FileHeart className="h-4 w-4" />

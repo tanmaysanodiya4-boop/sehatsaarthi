@@ -171,7 +171,7 @@ export default function TrustPage() {
               <span>112</span>
             </a>
             <Link
-              href="/hospitals?mode=emergency"
+              href="/find-care?mode=emergency"
               className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-red-300 bg-white px-3.5 py-2 text-xs font-bold text-red-700 hover:bg-red-100"
             >
               <span>{lang === "hi" ? "आपातकालीन अस्पताल" : "ER Hospitals"}</span>
@@ -268,8 +268,8 @@ export default function TrustPage() {
               <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
               <span>
                 {lang === "hi"
-                  ? "ब्राउज़र में 100% OCR: बिल जांच (/bill-check) और लैब रिपोर्ट (/report) फ़ोटो व PDF आपके डिवाइस पर Tesseract.js / PDF.js से पढ़े जाते हैं — सर्वर पर कोई फ़ाइल अपलोड नहीं होती।"
-                  : "100% in-browser OCR: Bill Checker (/bill-check) and Report Summarizer (/report) process images & PDFs locally via Tesseract.js + PDF.js — zero file uploads."}
+                  ? "ब्राउज़र में 100% OCR: बिल जांच और लैब रिपोर्ट स्कैनर (/scan) फ़ोटो व PDF आपके डिवाइस पर Tesseract.js / PDF.js से पढ़ता है — सर्वर पर कोई फ़ाइल अपलोड नहीं होती।"
+                  : "100% in-browser OCR: Bill Checker and Report Summarizer (/scan) process images & PDFs locally via Tesseract.js + PDF.js — zero file uploads."}
               </span>
             </li>
             <li className="flex items-start gap-2">
@@ -337,7 +337,10 @@ export default function TrustPage() {
       </div>
 
       {/* Model Card Section */}
-      <section className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <section
+        id="model-card"
+        className="scroll-mt-24 space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
           <div className="flex items-center gap-2">
             <Cpu className="h-5 w-5 text-[#0F766E]" />
