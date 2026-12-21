@@ -12,6 +12,7 @@
     "db:migrate": "tsx db/apply-migrations.ts",
     "db:seed-demo": "tsx db/seed-demo.ts",
     "db:import-hbp": "tsx db/import-hbp.ts",
+    "db:export-snapshot": "tsx db/export-snapshot.ts",
     "db:stage-b": "tsx db/run-stage-b.ts",
     "db:stage-c": "tsx db/seed-stage-c.ts",
     "test:trust": "tsx lib/__tests__/trustLayer.test.ts",

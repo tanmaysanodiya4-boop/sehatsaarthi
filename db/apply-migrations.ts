@@ -24,6 +24,10 @@ async function main() {
     path.resolve(process.cwd(), "db/migrations/addendum_treatments.sql"),
     "utf8"
   );
+  const insightsSql = fs.readFileSync(
+    path.resolve(process.cwd(), "db/migrations/insights_views.sql"),
+    "utf8"
+  );
 
   // Separate ALTER TYPE ... ADD VALUE statements so PostgreSQL runs them outside multi-statement tx
   const alterLines: string[] = [];
@@ -61,6 +65,9 @@ async function main() {
 
     await client.query(addendumSql);
     console.log("Applied db/migrations/addendum_treatments.sql successfully.");
+
+    await client.query(insightsSql);
+    console.log("Applied db/migrations/insights_views.sql (5 City Insights views) successfully.");
 
     const tables = await client.query<{
       tablename: string;
