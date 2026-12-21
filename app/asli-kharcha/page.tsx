@@ -41,6 +41,7 @@ import type { RoomType } from "@/lib/types";
 import { TreatmentPicker } from "@/components/TreatmentPicker";
 import { RealCostWaterfallChart } from "@/components/RealCostWaterfallChart";
 import { formatInr } from "@/components/CostCharts";
+import { SensitiveCareBanner } from "@/components/SensitiveCareBanner";
 
 const ROOM_TYPES: RoomType[] = ["general", "semi-private", "private"];
 
@@ -558,6 +559,8 @@ function AsliKharchaContent() {
       {/* Step 4: Full Results Dashboard */}
       {step === 3 && result && (
         <div className="space-y-6">
+          {selectedTreatment?.sensitive && <SensitiveCareBanner />}
+
           {/* Hero: Sticker vs Real Cost + Worst-Case P90 Toggle */}
           <section className="rounded-2xl border-2 border-[#0F766E] bg-white p-6 shadow-sm">
             <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">

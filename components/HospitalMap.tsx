@@ -4,15 +4,17 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import {
+  Circle,
   MapContainer,
   Marker,
+  Polyline,
   Popup,
   TileLayer,
   useMap,
   useMapEvents,
 } from "react-leaflet";
 import type { Hospital, HospitalType } from "@/lib/types";
-import type { Coordinates } from "@/lib/geo";
+import { computeDistanceMetrics, type Coordinates } from "@/lib/geo";
 
 if (typeof window !== "undefined") {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -29,6 +31,13 @@ export interface MapHospitalItem extends Hospital {
   estimatedCost?: number;
 }
 
+export interface MapPolylineTarget {
+  id: string;
+  to: Coordinates;
+  label?: string;
+  color?: string;
+}
+
 interface HospitalMapProps {
   hospitals: MapHospitalItem[];
   center: Coordinates;
@@ -36,6 +45,9 @@ interface HospitalMapProps {
   panTrigger: number;
   emergencyMode: boolean;
   userHasGps: boolean;
+  accuracyMeters?: number | null;
+  radiusKm?: number;
+  polylines?: MapPolylineTarget[];
   onSelectHospital: (id: string) => void;
   labels: {
     youLabel: string;
@@ -43,6 +55,7 @@ interface HospitalMapProps {
     estCost: string;
     call: string;
     directions: string;
+    recentre?: string;
     types: Record<HospitalType, string>;
   };
 }
@@ -121,12 +134,14 @@ function MapSyncController({
   center,
   selectedHospital,
   panTrigger,
+  recentreTick,
   markerRefs,
   onZoomChange,
 }: {
   center: Coordinates;
   selectedHospital: MapHospitalItem | undefined;
   panTrigger: number;
+  recentreTick: number;
   markerRefs: React.MutableRefObject<Record<string, L.Marker | null>>;
   onZoomChange: (zoom: number) => void;
 }) {
@@ -146,6 +161,12 @@ function MapSyncController({
       map.flyTo([center.lat, center.lng], 12, { duration: 0.6 });
     }
   }, [center, map]);
+
+  useEffect(() => {
+    if (recentreTick > 0) {
+      map.flyTo([center.lat, center.lng], 12, { duration: 0.55 });
+    }
+  }, [recentreTick, center, map]);
 
   useEffect(() => {
     if (!selectedHospital || panTrigger === 0) return;
@@ -172,11 +193,15 @@ export default function HospitalMap({
   panTrigger,
   emergencyMode,
   userHasGps,
+  accuracyMeters,
+  radiusKm,
+  polylines,
   onSelectHospital,
   labels,
 }: HospitalMapProps) {
   const markerRefs = useRef<Record<string, L.Marker | null>>({});
   const [zoom, setZoom] = useState(12);
+  const [recentreTick, setRecentreTick] = useState(0);
   const selectedHospital = hospitals.find((h) => h.id === selectedId);
 
   // Spatial grid clustering when rendering large datasets so Leaflet stays fast
@@ -235,9 +260,67 @@ export default function HospitalMap({
           center={center}
           selectedHospital={selectedHospital}
           panTrigger={panTrigger}
+          recentreTick={recentreTick}
           markerRefs={markerRefs}
           onZoomChange={setZoom}
         />
+
+        {/* GPS Accuracy Circle when user GPS active */}
+        {userHasGps && accuracyMeters && accuracyMeters > 0 && (
+          <Circle
+            center={[center.lat, center.lng]}
+            radius={Math.min(5000, Math.max(50, accuracyMeters))}
+            pathOptions={{
+              color: "#0F766E",
+              fillColor: "#0F766E",
+              fillOpacity: 0.12,
+              weight: 1.5,
+            }}
+          />
+        )}
+
+        {/* Active Search Radius Ring */}
+        {radiusKm && radiusKm > 0 && radiusKm < 50 && (
+          <Circle
+            center={[center.lat, center.lng]}
+            radius={radiusKm * 1000}
+            pathOptions={{
+              color: emergencyMode ? "#DC2626" : "#0F766E",
+              fillColor: "transparent",
+              dashArray: "6 6",
+              weight: 1.5,
+              opacity: 0.65,
+            }}
+          />
+        )}
+
+        {/* Polyline routes to selected or Nearest Care facilities */}
+        {(polylines && polylines.length > 0
+          ? polylines
+          : selectedHospital
+          ? [
+              {
+                id: selectedHospital.id,
+                to: { lat: selectedHospital.lat, lng: selectedHospital.lng },
+                color: emergencyMode ? "#DC2626" : "#0F766E",
+              },
+            ]
+          : []
+        ).map((line) => (
+          <Polyline
+            key={`line-${line.id}`}
+            positions={[
+              [center.lat, center.lng],
+              [line.to.lat, line.to.lng],
+            ]}
+            pathOptions={{
+              color: line.color ?? (emergencyMode ? "#DC2626" : "#0F766E"),
+              weight: 3,
+              dashArray: "7 7",
+              opacity: 0.8,
+            }}
+          />
+        ))}
 
         {/* User / City Centre Reference Pin */}
         <Marker position={[center.lat, center.lng]} icon={USER_LOCATION_ICON}>
@@ -245,6 +328,7 @@ export default function HospitalMap({
             <div className="text-xs font-semibold text-slate-800">
               {userHasGps ? "GPS " : ""}
               {labels.youLabel}
+              {userHasGps && accuracyMeters ? ` (±${accuracyMeters} m)` : ""}
             </div>
           </Popup>
         </Marker>
@@ -277,12 +361,27 @@ export default function HospitalMap({
               <Popup>
                 <div className="min-w-[190px] space-y-1.5 text-xs">
                   <div className="font-bold text-slate-900">{hospital.name}</div>
-                  <div className="flex items-center justify-between gap-2 text-slate-600">
-                    <span>{labels.types[hospital.type]}</span>
-                    <span className="font-semibold text-[#0F766E]">
-                      {hospital.distanceKm} {labels.kmAway}
-                    </span>
-                  </div>
+                  {(() => {
+                    const dm = computeDistanceMetrics(
+                      center.lat,
+                      center.lng,
+                      hospital.lat,
+                      hospital.lng
+                    );
+                    return (
+                      <div className="space-y-0.5 text-slate-600">
+                        <div className="flex items-center justify-between gap-2">
+                          <span>{labels.types[hospital.type]}</span>
+                          <span className="font-semibold text-[#0F766E]">
+                            {hospital.distanceKm} {labels.kmAway}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          {dm.travelLabelEn}
+                        </div>
+                      </div>
+                    );
+                  })()}
                   {hospital.qualityIndex !== undefined && (
                     <div className="text-[11px] font-semibold text-emerald-700">
                       Quality Index: {hospital.qualityIndex}/100 (Modeled)
@@ -315,6 +414,15 @@ export default function HospitalMap({
           );
         })}
       </MapContainer>
+
+      {/* Floating Recentre Button */}
+      <button
+        type="button"
+        onClick={() => setRecentreTick((n) => n + 1)}
+        className="absolute top-3 right-3 z-20 inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-800 shadow-md hover:bg-teal-50 hover:text-[#0F766E]"
+      >
+        <span>⌖ {labels.recentre ?? "Recentre"}</span>
+      </button>
 
       {/* Pin Legend Overlay */}
       <div className="pointer-events-none absolute bottom-3 left-3 z-20 flex flex-wrap gap-1.5 rounded-xl bg-white/95 px-3 py-1.5 text-[11px] font-medium text-slate-700 shadow-sm ring-1 ring-slate-200">

@@ -37,6 +37,27 @@ export function getHospitalById(id: string): Hospital | undefined {
   return hospitals.find((h) => h.id === id);
 }
 
+const SPECIALTY_ALIASES: Record<string, string[]> = {
+  "obstetrics and gynecology": ["gynecology & obstetrics"],
+  "gynecology & obstetrics": ["gynecology & obstetrics", "obstetrics and gynecology"],
+  "orthopedics and physiotherapy": ["orthopedics", "physiotherapy"],
+  "plastic and burns": ["plastic & burns"],
+  "plastic & burns": ["plastic & burns", "plastic and burns"],
+  radiology: ["radiology & diagnostics", "radiology"],
+  "pathology (lab packages)": ["pathology"],
+  "clinical psychology": ["clinical psychology/counselling"],
+  psychology: ["clinical psychology/counselling", "psychiatry"],
+};
+
+export function matchesSpecialty(candidate: string, query: string): boolean {
+  const c = candidate.trim().toLowerCase();
+  const q = query.trim().toLowerCase();
+  if (!q || q === "all") return true;
+  if (c === q) return true;
+  const targets = SPECIALTY_ALIASES[q] ?? [q];
+  return targets.includes(c);
+}
+
 /**
  * Filters hospitals by city, category, specialty, emergency status, and text query.
  */
@@ -51,9 +72,7 @@ export function queryHospitals(query: HospitalQuery = {}): Hospital[] {
     if (
       specialty &&
       specialty !== "All" &&
-      !hospital.specialties.some(
-        (s) => s.toLowerCase() === specialty.toLowerCase()
-      )
+      !hospital.specialties.some((s) => matchesSpecialty(s, specialty))
     ) {
       return false;
     }
@@ -90,9 +109,7 @@ export function getTreatmentById(id: string): Treatment | undefined {
  * Returns treatments matching a given medical specialty.
  */
 export function getTreatmentsBySpecialty(specialty: string): Treatment[] {
-  return treatments.filter(
-    (t) => t.specialty.toLowerCase() === specialty.toLowerCase()
-  );
+  return treatments.filter((t) => matchesSpecialty(t.specialty, specialty));
 }
 
 /**
@@ -103,12 +120,15 @@ export function getCostFactors(): CostFactors {
 }
 
 /**
- * Returns sorted list of unique specialties available across seeded hospitals.
+ * Returns sorted list of unique specialties available across seeded hospitals and treatments.
  */
 export function getAllSpecialties(): string[] {
   const set = new Set<string>();
   for (const h of hospitals) {
     for (const s of h.specialties) set.add(s);
+  }
+  for (const t of treatments) {
+    if (t.specialty) set.add(t.specialty);
   }
   return Array.from(set).sort();
 }

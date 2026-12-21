@@ -3,6 +3,8 @@ import { Inter, Noto_Sans_Devanagari } from "next/font/google";
 import { LanguageProvider } from "@/lib/i18n";
 import { CompareProvider } from "@/lib/compareStore";
 import { DataProvider } from "@/lib/dataProvider";
+import { LocationProvider } from "@/lib/locationProvider";
+import { LocationPermissionSheet } from "@/components/LocationPermissionSheet";
 import { AppShell } from "@/components/AppShell";
 import { PwaProvider } from "@/components/PwaRegister";
 import "./globals.css";
@@ -56,9 +58,12 @@ export default function RootLayout({
         <LanguageProvider>
           <PwaProvider>
             <DataProvider>
-              <CompareProvider>
-                <AppShell>{children}</AppShell>
-              </CompareProvider>
+              <LocationProvider>
+                <CompareProvider>
+                  <AppShell>{children}</AppShell>
+                  <LocationPermissionSheet />
+                </CompareProvider>
+              </LocationProvider>
             </DataProvider>
           </PwaProvider>
         </LanguageProvider>

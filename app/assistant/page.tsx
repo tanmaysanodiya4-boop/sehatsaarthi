@@ -22,6 +22,7 @@ import {
   Send,
   ShieldAlert,
   Sparkles,
+  Stethoscope,
   Trash2,
   User,
 } from "lucide-react";
@@ -674,6 +675,20 @@ function AssistantContent() {
                               {ap.hospitalsSuffix}
                             </span>
                             <ArrowRight className="h-3.5 w-3.5" />
+                          </Link>
+
+                          <Link
+                            href={`/doctors?specialty=${encodeURIComponent(
+                              msg.data.specialty
+                            )}`}
+                            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-teal-200 bg-white px-3.5 py-2 text-xs font-bold text-[#0F766E] hover:bg-teal-50"
+                          >
+                            <Stethoscope className="h-3.5 w-3.5" />
+                            <span>
+                              {lang === "hi"
+                                ? `${msg.data.specialty} डॉक्टर खोजें`
+                                : `Find ${msg.data.specialty} doctors`}
+                            </span>
                           </Link>
 
                           {msg.data.suggestedTreatmentId && (

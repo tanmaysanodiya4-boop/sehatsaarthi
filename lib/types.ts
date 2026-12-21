@@ -81,10 +81,19 @@ export interface TreatmentBreakdown {
   followUp: number;
 }
 
+export type TreatmentCategory =
+  | "consultation"
+  | "diagnostic"
+  | "procedure"
+  | "inpatient"
+  | "course";
+
 export interface Treatment {
   id: string;
   name: string;
   specialty: string;
+  category?: TreatmentCategory;
+  sensitive?: boolean;
   basePrice: number;
   breakdown: TreatmentBreakdown;
   typicalStayDays: number;
@@ -95,6 +104,36 @@ export interface Treatment {
   provenance?: "official" | "osm" | "derived" | "modeled" | "demo";
   hbpProcedureCodes?: string[];
   isCore20?: boolean;
+}
+
+export interface DoctorListing {
+  doctorId: string;
+  displayName: string;
+  gender: "Female" | "Male" | string;
+  specialty: string;
+  qualification: string;
+  experienceYears: number;
+  languages: string[];
+  consultationFee: number;
+  feeMin: number;
+  feeMax: number;
+  role: string;
+  opdSchedule: string;
+  availableDays: string[];
+  isDemo: boolean;
+  provenance: string;
+  facilityId: string;
+  facilityName: string;
+  facilityType: HospitalType;
+  facilityTypeRaw?: string;
+  cityName: string;
+  districtName?: string;
+  lat: number;
+  lng: number;
+  distanceKm: number;
+  approxRoadKm: number;
+  estimatedMinutes: number;
+  hasPortal?: boolean;
 }
 
 export interface CostFactors {

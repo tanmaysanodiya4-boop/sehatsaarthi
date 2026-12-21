@@ -294,8 +294,8 @@ export default function TrustPage() {
             <li>
               <strong>{lang === "hi" ? "डेटासेट:" : "Seeded Synthetic Data:"}</strong>{" "}
               {lang === "hi"
-                ? "भोपाल, इंदौर व जबलपुर के 30 सिंथेटिक अस्पताल, 20 पैकेज, 15 कस्बे/गांव, 3,000 सिमुलेटेड खर्च केस और 41 स्वास्थ्य कोश गाइड।"
-                : "30 synthetic hospitals across Bhopal, Indore & Jabalpur (with synthetic PM-JAY flags), 20 treatments, 15 regional MP towns, 3,000 simulated billing episodes, and 41 AI-drafted Health Library guides."}
+                ? "भोपाल, इंदौर व जबलपुर के 30 सिंथेटिक ऑफ़लाइन अस्पताल (और पोस्टग्रेस में 14,800+ एमपी सुविधाएं), 140 उपचार व पैकेज (25 विभाग), 18 क्षेत्रीय कस्बे/गांव, 7,000 सिमुलेटेड खर्च केस और 41 स्वास्थ्य कोश गाइड।"
+                : "30 synthetic offline hospitals (plus 14,800+ MP facilities in Postgres), 140 treatments & packages across 25 specialties, 18 regional MP towns, 7,000 simulated billing episodes, and 41 AI-drafted Health Library guides."}
             </li>
             <li>
               <strong>{lang === "hi" ? "सीमा 1 — वास्तविक कोटेशन नहीं:" : "Limitation 1 — Not Real Quotes:"}</strong>{" "}

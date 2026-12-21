@@ -27,6 +27,7 @@ import {
   formatInr,
 } from "@/components/CostCharts";
 import { AsliKharchaCompactCard } from "@/components/AsliKharchaCompactCard";
+import { SensitiveCareBanner } from "@/components/SensitiveCareBanner";
 
 const CITIES: City[] = ["Bhopal", "Indore", "Jabalpur"];
 const HOSPITAL_TYPES: HospitalType[] = ["government", "trust", "private"];
@@ -460,6 +461,8 @@ function CostEstimatorContent() {
 
           {result && (
             <>
+              {result.treatment.sensitive && <SensitiveCareBanner />}
+
               {/* Hero Total Range & Confidence Meter */}
               <section className="rounded-2xl border border-teal-200/80 bg-white p-6 shadow-sm">
                 <div className="flex flex-wrap items-start justify-between gap-4">

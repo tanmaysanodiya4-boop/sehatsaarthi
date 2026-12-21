@@ -364,6 +364,24 @@ export function ConditionDetailClient({
                 <ArrowRight className="h-4 w-4 shrink-0" />
               </Link>
 
+              {/* Find Specialty Doctors */}
+              <Link
+                href={`/doctors?specialty=${encodeURIComponent(
+                  condition.specialty
+                )}&condition=${encodeURIComponent(condition.slug)}`}
+                className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-semibold text-[#0F766E] hover:bg-teal-100"
+              >
+                <span className="flex items-center gap-2">
+                  <Stethoscope className="h-4 w-4 shrink-0" />
+                  <span>
+                    {lang === "hi"
+                      ? `${condition.specialty} डॉक्टर खोजें`
+                      : `Find ${condition.specialty} doctors`}
+                  </span>
+                </span>
+                <ArrowRight className="h-4 w-4 shrink-0" />
+              </Link>
+
               {/* Cost & Asli Kharcha ONLY when matching treatmentIds exist */}
               {primaryTreatment && (
                 <>

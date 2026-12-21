@@ -72,8 +72,10 @@ const SPECIALTY_QUALIFICATIONS: Record<string, string[]> = {
   "General Medicine": ["MBBS, MD (General Medicine)", "MBBS, DNB (Medicine)", "MBBS"],
   "General Surgery": ["MBBS, MS (General Surgery)", "MBBS, DNB (Surgery)"],
   Orthopedics: ["MBBS, MS (Orthopedics)", "MBBS, D.Ortho"],
+  Physiotherapy: ["BPT, MPT (Orthopedics & Rehab)", "BPT (Physiotherapy)"],
   "Gynecology & Obstetrics": ["MBBS, MS (OBG)", "MBBS, DGO"],
   Pediatrics: ["MBBS, MD (Pediatrics)", "MBBS, DCH"],
+  "Neonatology (NICU)": ["MBBS, MD (Pediatrics), DM (Neonatology)", "MBBS, MD, Fellowship (NICU)"],
   Cardiology: ["MBBS, MD, DM (Cardiology)", "MBBS, DNB (Cardiology)"],
   Ophthalmology: ["MBBS, MS (Ophthalmology)", "MBBS, DOMS"],
   ENT: ["MBBS, MS (ENT)", "MBBS, DLO"],
@@ -81,8 +83,17 @@ const SPECIALTY_QUALIFICATIONS: Record<string, string[]> = {
   Nephrology: ["MBBS, MD, DM (Nephrology)"],
   Neurology: ["MBBS, MD, DM (Neurology)", "MBBS, MS, MCh (Neurosurgery)"],
   Pulmonology: ["MBBS, MD (Pulmonary Medicine)"],
+  Gastroenterology: ["MBBS, MD, DM (Gastroenterology)", "MBBS, DNB (Gastroenterology)"],
+  Endocrinology: ["MBBS, MD, DM (Endocrinology)"],
+  Oncology: ["MBBS, MD, DM (Medical Oncology)", "MBBS, MD (Radiation Oncology)"],
+  Dermatology: ["MBBS, MD (Dermatology, Venereology & Leprosy)", "MBBS, DDVL"],
+  Psychiatry: ["MBBS, MD (Psychiatry)", "MBBS, DPM (Psychiatry)"],
+  "Clinical Psychology/Counselling": ["M.Phil (Clinical Psychology), RCI Reg.", "MA (Counselling Psychology)"],
+  "Plastic & Burns": ["MBBS, MS, MCh (Plastic & Reconstructive Surgery)"],
+  "Emergency/Trauma": ["MBBS, MD (Emergency Medicine)", "MBBS, MEM (Trauma Care)"],
   Dental: ["BDS, MDS", "BDS"],
   "Radiology & Diagnostics": ["MBBS, MD (Radiodiagnosis)", "MBBS, DMRD"],
+  Pathology: ["MBBS, MD (Pathology)", "MBBS, DCP (Clinical Pathology)"],
 };
 
 interface FacilityRow {
@@ -253,30 +264,45 @@ function chooseSpecialtiesForFacility(
 ): string[] {
   const lower = f.name_display.toLowerCase();
   if (f.facility_type === "diagnostic_center") {
-    return ["Radiology & Diagnostics"];
+    return ["Radiology & Diagnostics", "Pathology"];
   }
   if (f.facility_type === "phc") {
-    return servicesSet.has("maternity")
-      ? ["General Medicine", "Gynecology & Obstetrics"]
-      : ["General Medicine"];
+    const specs = ["General Medicine"];
+    if (servicesSet.has("maternity")) specs.push("Gynecology & Obstetrics");
+    if (servicesSet.has("lab") && rng() < 0.35) specs.push("Pathology");
+    return specs;
   }
   if (f.facility_type === "clinic") {
     if (lower.includes("dental") || servicesSet.has("dental")) return ["Dental"];
     if (lower.includes("eye") || lower.includes("netra")) return ["Ophthalmology"];
     if (lower.includes("child") || lower.includes("pediat")) return ["Pediatrics"];
-    if (lower.includes("ortho")) return ["Orthopedics"];
+    if (lower.includes("ortho")) return rng() < 0.5 ? ["Orthopedics", "Physiotherapy"] : ["Orthopedics"];
+    if (lower.includes("skin") || lower.includes("derma")) return ["Dermatology"];
+    if (lower.includes("physio") || lower.includes("rehab")) return ["Physiotherapy"];
+    if (lower.includes("mind") || lower.includes("psych") || lower.includes("counsel")) {
+      return f.tier_label === "Y" ? ["Psychiatry", "Clinical Psychology/Counselling"] : ["Clinical Psychology/Counselling"];
+    }
     if (lower.includes("women") || lower.includes("maternity")) return ["Gynecology & Obstetrics"];
-    return rng() < 0.75 ? ["General Medicine"] : ["General Medicine", "Pediatrics"];
+    const base = rng() < 0.72 ? ["General Medicine"] : ["General Medicine", "Pediatrics"];
+    if (f.tier_label === "Y" && rng() < 0.14) base.push("Dermatology");
+    if (f.tier_label === "Y" && rng() < 0.08) base.push("Physiotherapy");
+    return base;
   }
   if (f.facility_type === "chc" || f.facility_type === "nursing_home") {
     const specs = new Set<string>(["General Medicine", "Gynecology & Obstetrics"]);
     if (rng() < 0.65) specs.add("Pediatrics");
     if (servicesSet.has("ot") && rng() < 0.55) specs.add("General Surgery");
     if (servicesSet.has("eye_ot")) specs.add("Ophthalmology");
+    if (servicesSet.has("emergency_24x7")) specs.add("Emergency/Trauma");
+    if (servicesSet.has("lab") && rng() < 0.45) specs.add("Pathology");
+    if (f.facility_type === "nursing_home" && rng() < 0.25) specs.add("Physiotherapy");
+    if (f.facility_type === "nursing_home" && rng() < 0.18) specs.add("Dermatology");
+    // Reflect real Tier 3 mental health gap: rare in CHCs (~6%)
+    if (f.facility_type === "chc" && rng() < 0.06) specs.add("Clinical Psychology/Counselling");
     return [...specs];
   }
   if (f.facility_type === "district_hospital") {
-    // Reflect real Tier 2/3 staffing gaps: strong core specialties, limited super-specialists
+    // Reflect real Tier 2/3 staffing gaps: strong core specialties, DMHP mental health & limited super-specialists
     const specs = new Set<string>([
       "General Medicine",
       "General Surgery",
@@ -284,12 +310,27 @@ function chooseSpecialtiesForFacility(
       "Pediatrics",
       "Orthopedics",
     ]);
+    if (servicesSet.has("emergency_24x7") || servicesSet.has("trauma")) specs.add("Emergency/Trauma");
+    if (servicesSet.has("nicu") || rng() < 0.55) specs.add("Neonatology (NICU)");
     if (servicesSet.has("eye_ot") || rng() < 0.65) specs.add("Ophthalmology");
     if (servicesSet.has("dental") || rng() < 0.5) specs.add("Dental");
     if (rng() < 0.55) specs.add("ENT");
+    if (rng() < 0.58) specs.add("Dermatology");
+    if (rng() < 0.65) specs.add("Physiotherapy");
+    // District Mental Health Programme (DMHP): psychiatry/counselling at ~62% of district hospitals (fewer in smaller Tier 3)
+    const dmhpProb = f.tier_label === "Y" ? 0.8 : 0.52;
+    if (rng() < dmhpProb) specs.add("Psychiatry");
+    if (rng() < dmhpProb) specs.add("Clinical Psychology/Counselling");
     if (servicesSet.has("dialysis")) specs.add("Nephrology");
-    if (rng() < 0.25) specs.add("Pulmonology");
-    if (servicesSet.has("lab")) specs.add("Radiology & Diagnostics");
+    if (rng() < 0.28) specs.add("Pulmonology");
+    if (rng() < 0.22) specs.add("Gastroenterology");
+    if (rng() < 0.16) specs.add("Endocrinology");
+    if (rng() < 0.18) specs.add("Oncology");
+    if (rng() < 0.22) specs.add("Plastic & Burns");
+    if (servicesSet.has("lab")) {
+      specs.add("Radiology & Diagnostics");
+      specs.add("Pathology");
+    }
     return [...specs];
   }
   if (f.facility_type === "medical_college") {
@@ -298,33 +339,57 @@ function chooseSpecialtiesForFacility(
       "General Surgery",
       "Gynecology & Obstetrics",
       "Pediatrics",
+      "Neonatology (NICU)",
       "Orthopedics",
+      "Physiotherapy",
       "Ophthalmology",
       "ENT",
+      "Dermatology",
       "Pulmonology",
+      "Psychiatry",
+      "Clinical Psychology/Counselling",
       "Radiology & Diagnostics",
+      "Pathology",
       "Dental",
+      "Emergency/Trauma",
     ]);
-    if (servicesSet.has("cath_lab") || rng() < 0.78) specs.add("Cardiology");
-    if (servicesSet.has("dialysis") || rng() < 0.75) specs.add("Nephrology");
-    if (rng() < 0.72) specs.add("Urology");
-    if (rng() < 0.7) specs.add("Neurology");
+    if (servicesSet.has("cath_lab") || rng() < 0.82) specs.add("Cardiology");
+    if (servicesSet.has("dialysis") || rng() < 0.78) specs.add("Nephrology");
+    if (rng() < 0.78) specs.add("Urology");
+    if (rng() < 0.76) specs.add("Neurology");
+    if (rng() < 0.82) specs.add("Gastroenterology");
+    if (rng() < 0.76) specs.add("Endocrinology");
+    if (rng() < 0.78) specs.add("Oncology");
+    if (rng() < 0.75) specs.add("Plastic & Burns");
     return [...specs];
   }
 
   // private_multispecialty / trust_hospital
   const specs = new Set<string>(["General Medicine", "General Surgery"]);
+  const isTier2 = f.tier_label === "Y" || f.tier_label === "X";
+  if (servicesSet.has("emergency_24x7") || f.care_level >= 3) specs.add("Emergency/Trauma");
   if (servicesSet.has("maternity") || rng() < 0.75) specs.add("Gynecology & Obstetrics");
   if (rng() < 0.72) specs.add("Orthopedics");
+  if (rng() < 0.45) specs.add("Physiotherapy");
   if (rng() < 0.62) specs.add("Pediatrics");
+  if (servicesSet.has("nicu") || (f.care_level >= 4 && rng() < 0.55)) specs.add("Neonatology (NICU)");
   if (servicesSet.has("eye_ot") || lower.includes("eye") || lower.includes("netra")) specs.add("Ophthalmology");
   if (servicesSet.has("cath_lab") || lower.includes("heart") || lower.includes("card")) specs.add("Cardiology");
   if (servicesSet.has("dialysis")) specs.add("Nephrology");
   if (rng() < 0.45) specs.add("ENT");
+  if (rng() < 0.42) specs.add("Dermatology");
   if (rng() < 0.38) specs.add("Urology");
-  if (f.care_level >= 4 && rng() < 0.5) specs.add("Neurology");
+  if (f.care_level >= 4 && rng() < 0.52) specs.add("Neurology");
   if (rng() < 0.35) specs.add("Pulmonology");
+  if (rng() < (isTier2 ? 0.48 : 0.18)) specs.add("Gastroenterology");
+  if (rng() < (isTier2 ? 0.4 : 0.12)) specs.add("Endocrinology");
+  if (f.care_level >= 4 && rng() < (isTier2 ? 0.42 : 0.1)) specs.add("Oncology");
+  if (f.care_level >= 4 && rng() < 0.3) specs.add("Plastic & Burns");
+  // Psychiatry much rarer in Tier 3 private facilities than Tier 2
+  if (rng() < (isTier2 ? 0.34 : 0.09)) specs.add("Psychiatry");
+  if (rng() < (isTier2 ? 0.38 : 0.12)) specs.add("Clinical Psychology/Counselling");
   if (servicesSet.has("ct") || servicesSet.has("mri")) specs.add("Radiology & Diagnostics");
+  if (servicesSet.has("lab")) specs.add("Pathology");
   return [...specs];
 }
 
@@ -340,7 +405,18 @@ function modelConsultationFee(
   if (ft === "medical_college") {
     return rng() < 0.65 ? 20 : Math.round((250 + rng() * 250) / 50) * 50;
   }
-  const isSuper = ["Cardiology", "Neurology", "Nephrology", "Urology"].includes(specialty);
+  const isSuper = [
+    "Cardiology",
+    "Neurology",
+    "Nephrology",
+    "Urology",
+    "Gastroenterology",
+    "Endocrinology",
+    "Oncology",
+    "Plastic & Burns",
+    "Neonatology (NICU)",
+    "Psychiatry",
+  ].includes(specialty);
   const tierFactor = tier === "Y" ? 1.25 : 0.92;
   const base =
     ft === "trust_hospital"

@@ -3,6 +3,8 @@
     "id": "trt-01",
     "name": "Specialist OPD Consultation",
     "specialty": "General Medicine",
+    "category": "consultation",
+    "sensitive": false,
     "basePrice": 600,
     "breakdown": {
       "consultation": 65,
@@ -13,12 +15,19 @@
     },
     "typicalStayDays": 0,
     "pmjayCovered": false,
-    "coveredShare": 0
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "GM-OPD-01"
+    ],
+    "isCore20": true
   },
   {
     "id": "trt-02",
     "name": "MRI Brain / Spine Scan",
     "specialty": "Radiology & Diagnostics",
+    "category": "diagnostic",
+    "sensitive": false,
     "basePrice": 6500,
     "breakdown": {
       "consultation": 10,
@@ -29,12 +38,19 @@
     },
     "typicalStayDays": 0,
     "pmjayCovered": false,
-    "coveredShare": 0
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "RD-MRI-01"
+    ],
+    "isCore20": true
   },
   {
     "id": "trt-03",
     "name": "CT Scan (Chest / Abdomen)",
     "specialty": "Radiology & Diagnostics",
+    "category": "diagnostic",
+    "sensitive": false,
     "basePrice": 3800,
     "breakdown": {
       "consultation": 12,
@@ -45,12 +61,19 @@
     },
     "typicalStayDays": 0,
     "pmjayCovered": false,
-    "coveredShare": 0
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "RD-CT-01"
+    ],
+    "isCore20": true
   },
   {
     "id": "trt-04",
     "name": "Laparoscopic Appendectomy",
     "specialty": "General Surgery",
+    "category": "procedure",
+    "sensitive": false,
     "basePrice": 36000,
     "breakdown": {
       "consultation": 8,
@@ -61,12 +84,19 @@
     },
     "typicalStayDays": 3,
     "pmjayCovered": true,
-    "coveredShare": 0.75
+    "coveredShare": 0.75,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "GS-APP-01"
+    ],
+    "isCore20": true
   },
   {
     "id": "trt-05",
     "name": "Normal Delivery (Maternity)",
     "specialty": "Gynecology & Obstetrics",
+    "category": "procedure",
+    "sensitive": false,
     "basePrice": 22000,
     "breakdown": {
       "consultation": 12,
@@ -77,12 +107,19 @@
     },
     "typicalStayDays": 2,
     "pmjayCovered": true,
-    "coveredShare": 0.68
+    "coveredShare": 0.68,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OG-DEL-01"
+    ],
+    "isCore20": true
   },
   {
     "id": "trt-06",
     "name": "Caesarean Section (C-Section)",
     "specialty": "Gynecology & Obstetrics",
+    "category": "procedure",
+    "sensitive": false,
     "basePrice": 42000,
     "breakdown": {
       "consultation": 10,
@@ -93,12 +130,19 @@
     },
     "typicalStayDays": 4,
     "pmjayCovered": true,
-    "coveredShare": 0.72
+    "coveredShare": 0.72,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OG-LSC-01"
+    ],
+    "isCore20": true
   },
   {
     "id": "trt-07",
     "name": "Total Knee Replacement (Unilateral)",
     "specialty": "Orthopedics",
+    "category": "procedure",
+    "sensitive": false,
     "basePrice": 135000,
     "breakdown": {
       "consultation": 6,
@@ -109,12 +153,19 @@
     },
     "typicalStayDays": 6,
     "pmjayCovered": true,
-    "coveredShare": 0.77
+    "coveredShare": 0.77,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OR-TKR-01"
+    ],
+    "isCore20": true
   },
   {
     "id": "trt-08",
     "name": "Cataract Surgery (Phaco + IOL)",
     "specialty": "Ophthalmology",
+    "category": "procedure",
+    "sensitive": false,
     "basePrice": 18000,
     "breakdown": {
       "consultation": 10,
@@ -125,12 +176,19 @@
     },
     "typicalStayDays": 0,
     "pmjayCovered": true,
-    "coveredShare": 0.76
+    "coveredShare": 0.76,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OP-CAT-01"
+    ],
+    "isCore20": true
   },
   {
     "id": "trt-09",
     "name": "Coronary Angioplasty (PTCA + Stent)",
     "specialty": "Cardiology",
+    "category": "procedure",
+    "sensitive": false,
     "basePrice": 145000,
     "breakdown": {
       "consultation": 6,
@@ -141,12 +199,19 @@
     },
     "typicalStayDays": 4,
     "pmjayCovered": true,
-    "coveredShare": 0.78
+    "coveredShare": 0.78,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MC-PTC-01"
+    ],
+    "isCore20": true
   },
   {
     "id": "trt-10",
     "name": "Hemodialysis (Per Session)",
     "specialty": "Nephrology",
+    "category": "procedure",
+    "sensitive": false,
     "basePrice": 2200,
     "breakdown": {
       "consultation": 12,
@@ -157,12 +222,19 @@
     },
     "typicalStayDays": 0,
     "pmjayCovered": true,
-    "coveredShare": 0.73
+    "coveredShare": 0.73,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MN-DIA-01"
+    ],
+    "isCore20": true
   },
   {
     "id": "trt-11",
     "name": "Fracture Fixation (ORIF Plating)",
     "specialty": "Orthopedics",
+    "category": "procedure",
+    "sensitive": false,
     "basePrice": 52000,
     "breakdown": {
       "consultation": 8,
@@ -173,12 +245,19 @@
     },
     "typicalStayDays": 4,
     "pmjayCovered": true,
-    "coveredShare": 0.74
+    "coveredShare": 0.74,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OR-ORF-01"
+    ],
+    "isCore20": true
   },
   {
     "id": "trt-12",
     "name": "Laparoscopic Gallbladder Removal",
     "specialty": "General Surgery",
+    "category": "procedure",
+    "sensitive": false,
     "basePrice": 44000,
     "breakdown": {
       "consultation": 8,
@@ -189,12 +268,19 @@
     },
     "typicalStayDays": 3,
     "pmjayCovered": true,
-    "coveredShare": 0.75
+    "coveredShare": 0.75,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "GS-CHO-01"
+    ],
+    "isCore20": true
   },
   {
     "id": "trt-13",
     "name": "Inguinal Hernia Repair",
     "specialty": "General Surgery",
+    "category": "procedure",
+    "sensitive": false,
     "basePrice": 34000,
     "breakdown": {
       "consultation": 8,
@@ -205,12 +291,19 @@
     },
     "typicalStayDays": 2,
     "pmjayCovered": true,
-    "coveredShare": 0.75
+    "coveredShare": 0.75,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "GS-HER-01"
+    ],
+    "isCore20": true
   },
   {
     "id": "trt-14",
     "name": "Kidney Stone Removal (URSL / Laser)",
     "specialty": "Urology",
+    "category": "procedure",
+    "sensitive": false,
     "basePrice": 39000,
     "breakdown": {
       "consultation": 8,
@@ -221,12 +314,19 @@
     },
     "typicalStayDays": 2,
     "pmjayCovered": true,
-    "coveredShare": 0.76
+    "coveredShare": 0.76,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "SU-URS-01"
+    ],
+    "isCore20": true
   },
   {
     "id": "trt-15",
     "name": "Dengue / Severe Fever Ward Care",
     "specialty": "General Medicine",
+    "category": "inpatient",
+    "sensitive": false,
     "basePrice": 16000,
     "breakdown": {
       "consultation": 14,
@@ -237,12 +337,19 @@
     },
     "typicalStayDays": 4,
     "pmjayCovered": true,
-    "coveredShare": 0.65
+    "coveredShare": 0.65,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MG-FEV-01"
+    ],
+    "isCore20": true
   },
   {
     "id": "trt-16",
     "name": "Tonsillectomy (ENT Surgery)",
     "specialty": "ENT",
+    "category": "procedure",
+    "sensitive": false,
     "basePrice": 24000,
     "breakdown": {
       "consultation": 10,
@@ -253,12 +360,19 @@
     },
     "typicalStayDays": 2,
     "pmjayCovered": true,
-    "coveredShare": 0.73
+    "coveredShare": 0.73,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "SL-TON-01"
+    ],
+    "isCore20": true
   },
   {
     "id": "trt-17",
     "name": "Root Canal Treatment & Crown",
     "specialty": "Dental",
+    "category": "procedure",
+    "sensitive": false,
     "basePrice": 5500,
     "breakdown": {
       "consultation": 12,
@@ -269,12 +383,19 @@
     },
     "typicalStayDays": 0,
     "pmjayCovered": false,
-    "coveredShare": 0
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "DN-RCT-01"
+    ],
+    "isCore20": true
   },
   {
     "id": "trt-18",
     "name": "Neonatal ICU (NICU) 3-Day Care",
     "specialty": "Pediatrics",
+    "category": "inpatient",
+    "sensitive": false,
     "basePrice": 32000,
     "breakdown": {
       "consultation": 12,
@@ -285,12 +406,19 @@
     },
     "typicalStayDays": 3,
     "pmjayCovered": true,
-    "coveredShare": 0.66
+    "coveredShare": 0.66,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MP-NIC-01"
+    ],
+    "isCore20": true
   },
   {
     "id": "trt-19",
     "name": "Acute Stroke Emergency Stabilization",
     "specialty": "Neurology",
+    "category": "inpatient",
+    "sensitive": false,
     "basePrice": 68000,
     "breakdown": {
       "consultation": 10,
@@ -301,12 +429,19 @@
     },
     "typicalStayDays": 5,
     "pmjayCovered": true,
-    "coveredShare": 0.65
+    "coveredShare": 0.65,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MN-STR-01"
+    ],
+    "isCore20": true
   },
   {
     "id": "trt-20",
     "name": "Cardiac & Pulmonary Diagnostic Workup",
     "specialty": "Cardiology",
+    "category": "diagnostic",
+    "sensitive": false,
     "basePrice": 4500,
     "breakdown": {
       "consultation": 22,
@@ -317,6 +452,2771 @@
     },
     "typicalStayDays": 0,
     "pmjayCovered": false,
-    "coveredShare": 0
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "CD-WKP-01"
+    ],
+    "isCore20": true
+  },
+  {
+    "id": "trt-21",
+    "name": "Coronary Angiography (CAG Diagnostic)",
+    "specialty": "Cardiology",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 14500,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 1,
+    "pmjayCovered": true,
+    "coveredShare": 0.76,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MC-CAG-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-22",
+    "name": "Single-Chamber Permanent Pacemaker Implant",
+    "specialty": "Cardiology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 88000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 3,
+    "pmjayCovered": true,
+    "coveredShare": 0.78,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MC-PAC-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-23",
+    "name": "Dual-Chamber Permanent Pacemaker Implant",
+    "specialty": "Cardiology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 128000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 4,
+    "pmjayCovered": true,
+    "coveredShare": 0.78,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MC-PAC-02"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-24",
+    "name": "Coronary Artery Bypass Grafting (CABG)",
+    "specialty": "Cardiology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 165000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 8,
+    "pmjayCovered": true,
+    "coveredShare": 0.8,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "SV-CAB-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-25",
+    "name": "Heart Valve Replacement (Single Valve)",
+    "specialty": "Cardiology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 158000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 8,
+    "pmjayCovered": true,
+    "coveredShare": 0.79,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "SV-VLV-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-26",
+    "name": "Acute Heart Failure / Pulmonary Edema ICU (4 Days)",
+    "specialty": "Cardiology",
+    "category": "inpatient",
+    "sensitive": false,
+    "basePrice": 42000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 4,
+    "pmjayCovered": true,
+    "coveredShare": 0.7,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MC-ICU-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-27",
+    "name": "ASD / VSD Device Closure (Congenital Heart)",
+    "specialty": "Cardiology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 118000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 3,
+    "pmjayCovered": true,
+    "coveredShare": 0.76,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MC-ASD-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-28",
+    "name": "Umbilical / Ventral Hernia Repair with Mesh",
+    "specialty": "General Surgery",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 38000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 3,
+    "pmjayCovered": true,
+    "coveredShare": 0.75,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "GS-VHR-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-29",
+    "name": "Haemorrhoidectomy (Piles Surgery / Stapler)",
+    "specialty": "General Surgery",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 26000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 2,
+    "pmjayCovered": true,
+    "coveredShare": 0.74,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "GS-HEM-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-30",
+    "name": "Fistulectomy / Anal Fissure Surgery",
+    "specialty": "General Surgery",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 22000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 2,
+    "pmjayCovered": true,
+    "coveredShare": 0.73,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "GS-FIS-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-31",
+    "name": "Hydrocele Repair (Eversion of Sac)",
+    "specialty": "General Surgery",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 16500,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 1,
+    "pmjayCovered": true,
+    "coveredShare": 0.74,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "GS-HYD-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-32",
+    "name": "Thyroidectomy (Hemi / Subtotal)",
+    "specialty": "General Surgery",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 46000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 4,
+    "pmjayCovered": true,
+    "coveredShare": 0.75,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "GS-THY-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-33",
+    "name": "Breast Lump Excision (Fibroadenoma Biopsy)",
+    "specialty": "General Surgery",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 18000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 1,
+    "pmjayCovered": true,
+    "coveredShare": 0.72,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "GS-BRS-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-34",
+    "name": "Perforated Ulcer / Exploratory Laparotomy",
+    "specialty": "General Surgery",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 58000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 6,
+    "pmjayCovered": true,
+    "coveredShare": 0.76,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "GS-LAP-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-35",
+    "name": "Varicose Veins Endovenous / Stripping",
+    "specialty": "General Surgery",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 36000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 2,
+    "pmjayCovered": true,
+    "coveredShare": 0.73,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "GS-VAR-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-36",
+    "name": "Diabetic Foot Debridement & Wound Care",
+    "specialty": "General Surgery",
+    "category": "inpatient",
+    "sensitive": false,
+    "basePrice": 24000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 4,
+    "pmjayCovered": true,
+    "coveredShare": 0.7,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "GS-DBF-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-37",
+    "name": "Mastectomy (Modified Radical Breast Surgery)",
+    "specialty": "General Surgery",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 54000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 5,
+    "pmjayCovered": true,
+    "coveredShare": 0.76,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "SO-MAS-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-38",
+    "name": "Total Hip Replacement (THR Unilateral)",
+    "specialty": "Orthopedics",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 132000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 6,
+    "pmjayCovered": true,
+    "coveredShare": 0.77,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OR-THR-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-39",
+    "name": "ACL Ligament Reconstruction (Arthroscopic)",
+    "specialty": "Orthopedics",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 64000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 3,
+    "pmjayCovered": true,
+    "coveredShare": 0.75,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OR-ACL-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-40",
+    "name": "Lumbar Discectomy / Spine Decompression",
+    "specialty": "Orthopedics",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 74000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 5,
+    "pmjayCovered": true,
+    "coveredShare": 0.76,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OR-DSC-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-41",
+    "name": "Femur / Hip Interlocking Nail Fixation",
+    "specialty": "Orthopedics",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 48000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 5,
+    "pmjayCovered": true,
+    "coveredShare": 0.75,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OR-FMN-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-42",
+    "name": "Implant Removal Surgery (Orthopedic Plate/Nail)",
+    "specialty": "Orthopedics",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 19000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 1,
+    "pmjayCovered": true,
+    "coveredShare": 0.74,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OR-IMR-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-43",
+    "name": "Closed Reduction & POP Cast (Forearm/Ankle)",
+    "specialty": "Orthopedics",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 8500,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": true,
+    "coveredShare": 0.68,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OR-POP-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-44",
+    "name": "Knee Arthroscopy (Diagnostic / Meniscectomy)",
+    "specialty": "Orthopedics",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 36000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 2,
+    "pmjayCovered": true,
+    "coveredShare": 0.74,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OR-ART-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-45",
+    "name": "Shoulder Rotator Cuff / Dislocation Repair",
+    "specialty": "Orthopedics",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 58000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 3,
+    "pmjayCovered": true,
+    "coveredShare": 0.74,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OR-SHD-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-46",
+    "name": "Total Abdominal / Laparoscopic Hysterectomy",
+    "specialty": "Gynecology & Obstetrics",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 48000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 4,
+    "pmjayCovered": true,
+    "coveredShare": 0.76,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OG-HYS-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-47",
+    "name": "Dilation & Curettage (D&C Diagnostic/Incomplete)",
+    "specialty": "Gynecology & Obstetrics",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 12500,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 1,
+    "pmjayCovered": true,
+    "coveredShare": 0.72,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OG-DAC-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-48",
+    "name": "Ovarian Cystectomy (Laparoscopic)",
+    "specialty": "Gynecology & Obstetrics",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 42000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 3,
+    "pmjayCovered": true,
+    "coveredShare": 0.75,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OG-OVC-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-49",
+    "name": "Ectopic Pregnancy Emergency Surgery",
+    "specialty": "Gynecology & Obstetrics",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 44000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 4,
+    "pmjayCovered": true,
+    "coveredShare": 0.76,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OG-ECT-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-50",
+    "name": "Fibroid Removal (Myomectomy)",
+    "specialty": "Gynecology & Obstetrics",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 52000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 4,
+    "pmjayCovered": true,
+    "coveredShare": 0.75,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OG-MYO-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-51",
+    "name": "Pregnancy Antenatal Package (Visits + USG + Labs)",
+    "specialty": "Gynecology & Obstetrics",
+    "category": "course",
+    "sensitive": false,
+    "basePrice": 9500,
+    "breakdown": {
+      "consultation": 30,
+      "diagnostics": 28,
+      "procedure": 22,
+      "medicines": 12,
+      "followUp": 8
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "OG-ANC-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-52",
+    "name": "High-Risk Pregnancy / Preeclampsia Stabilization",
+    "specialty": "Gynecology & Obstetrics",
+    "category": "inpatient",
+    "sensitive": false,
+    "basePrice": 26000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 3,
+    "pmjayCovered": true,
+    "coveredShare": 0.7,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OG-HRP-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-53",
+    "name": "Tubectomy / Laparoscopic Sterilization",
+    "specialty": "Gynecology & Obstetrics",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 11000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 1,
+    "pmjayCovered": true,
+    "coveredShare": 0.74,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OG-TUB-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-54",
+    "name": "SICS Cataract Surgery (Small Incision + IOL)",
+    "specialty": "Ophthalmology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 11000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": true,
+    "coveredShare": 0.76,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OP-SIC-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-55",
+    "name": "Glaucoma Trabeculectomy Surgery",
+    "specialty": "Ophthalmology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 21000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 1,
+    "pmjayCovered": true,
+    "coveredShare": 0.74,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OP-TRB-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-56",
+    "name": "Retinal Laser Photocoagulation (Diabetic Retinopathy)",
+    "specialty": "Ophthalmology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 9500,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": true,
+    "coveredShare": 0.72,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OP-PRP-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-57",
+    "name": "Vitrectomy (Retinal Detachment / Haemorrhage)",
+    "specialty": "Ophthalmology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 54000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 2,
+    "pmjayCovered": true,
+    "coveredShare": 0.76,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OP-VIT-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-58",
+    "name": "Pterygium Excision with Conjunctival Graft",
+    "specialty": "Ophthalmology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 11500,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": true,
+    "coveredShare": 0.73,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OP-PTE-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-59",
+    "name": "Squint (Strabismus) Correction Surgery",
+    "specialty": "Ophthalmology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 22000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 1,
+    "pmjayCovered": true,
+    "coveredShare": 0.73,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OP-SQT-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-60",
+    "name": "PCNL Kidney Stone Surgery (Large/Staghorn)",
+    "specialty": "Urology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 49000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 3,
+    "pmjayCovered": true,
+    "coveredShare": 0.76,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "SU-PCN-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-61",
+    "name": "TURP Prostate Surgery (Benign Enlargement)",
+    "specialty": "Urology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 45000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 3,
+    "pmjayCovered": true,
+    "coveredShare": 0.76,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "SU-TRP-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-62",
+    "name": "DJ Stent Placement / Removal (Cystoscopic)",
+    "specialty": "Urology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 14000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 1,
+    "pmjayCovered": true,
+    "coveredShare": 0.74,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "SU-DJS-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-63",
+    "name": "ESWL Shockwave Lithotripsy (Non-Invasive Stone)",
+    "specialty": "Urology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 22000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": true,
+    "coveredShare": 0.74,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "SU-ESW-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-64",
+    "name": "Circumcision / Phimosis Surgery",
+    "specialty": "Urology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 13000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": true,
+    "coveredShare": 0.72,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "SU-CIR-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-65",
+    "name": "AV Fistula Creation (For Dialysis Access)",
+    "specialty": "Nephrology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 19500,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 1,
+    "pmjayCovered": true,
+    "coveredShare": 0.74,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "SU-AVF-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-66",
+    "name": "Permacath / Tunnelled Dialysis Catheter Insertion",
+    "specialty": "Nephrology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 18000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 1,
+    "pmjayCovered": true,
+    "coveredShare": 0.73,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MN-PRM-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-67",
+    "name": "Acute Kidney Injury (AKI) Ward Stabilization (4 Days)",
+    "specialty": "Nephrology",
+    "category": "inpatient",
+    "sensitive": false,
+    "basePrice": 28000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 4,
+    "pmjayCovered": true,
+    "coveredShare": 0.68,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MN-AKI-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-68",
+    "name": "Urethral Stricture Optical Internal Urethrotomy",
+    "specialty": "Urology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 25000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 2,
+    "pmjayCovered": true,
+    "coveredShare": 0.74,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "SU-OIU-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-69",
+    "name": "EEG & Nerve Conduction Study (NCS) Workup",
+    "specialty": "Neurology",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 4200,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "NR-EEG-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-70",
+    "name": "Status Epilepticus / Severe Seizure ICU (3 Days)",
+    "specialty": "Neurology",
+    "category": "inpatient",
+    "sensitive": false,
+    "basePrice": 36000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 3,
+    "pmjayCovered": true,
+    "coveredShare": 0.68,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MN-EPI-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-71",
+    "name": "Head Trauma / Subdural Haematoma Craniotomy",
+    "specialty": "Neurology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 98000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 7,
+    "pmjayCovered": true,
+    "coveredShare": 0.77,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "SN-CRN-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-72",
+    "name": "VP Shunt Placement (Hydrocephalus)",
+    "specialty": "Neurology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 54000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 5,
+    "pmjayCovered": true,
+    "coveredShare": 0.75,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "SN-VPS-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-73",
+    "name": "Guillain-Barré Syndrome (GBS) Neurology Ward Care",
+    "specialty": "Neurology",
+    "category": "inpatient",
+    "sensitive": false,
+    "basePrice": 64000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 7,
+    "pmjayCovered": true,
+    "coveredShare": 0.68,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MN-GBS-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-74",
+    "name": "Chronic Migraine & Vertigo Specialist Workup",
+    "specialty": "Neurology",
+    "category": "consultation",
+    "sensitive": false,
+    "basePrice": 2800,
+    "breakdown": {
+      "consultation": 68,
+      "diagnostics": 14,
+      "procedure": 0,
+      "medicines": 10,
+      "followUp": 8
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "NR-MIG-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-75",
+    "name": "Severe Pneumonia / COPD Exacerbation Ward (5 Days)",
+    "specialty": "Pulmonology",
+    "category": "inpatient",
+    "sensitive": false,
+    "basePrice": 24000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 5,
+    "pmjayCovered": true,
+    "coveredShare": 0.68,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MP-PNE-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-76",
+    "name": "Acute Asthma / Respiratory Distress HDU (3 Days)",
+    "specialty": "Pulmonology",
+    "category": "inpatient",
+    "sensitive": false,
+    "basePrice": 19000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 3,
+    "pmjayCovered": true,
+    "coveredShare": 0.67,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MP-AST-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-77",
+    "name": "Pleural Effusion Tapping & Chest Tube (ICD)",
+    "specialty": "Pulmonology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 16000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 3,
+    "pmjayCovered": true,
+    "coveredShare": 0.72,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MP-ICD-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-78",
+    "name": "Diagnostic Bronchoscopy + BAL Wash",
+    "specialty": "Pulmonology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 14500,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 1,
+    "pmjayCovered": true,
+    "coveredShare": 0.72,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MP-BRO-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-79",
+    "name": "Pulmonary Function Test (PFT) + Chest X-Ray",
+    "specialty": "Pulmonology",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 1800,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "PL-PFT-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-80",
+    "name": "ARDS / Ventilator ICU Stabilization (5 Days)",
+    "specialty": "Pulmonology",
+    "category": "inpatient",
+    "sensitive": false,
+    "basePrice": 72000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 5,
+    "pmjayCovered": true,
+    "coveredShare": 0.72,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MC-VEN-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-81",
+    "name": "Pediatric Severe Dehydration / Gastroenteritis IPD (3 Days)",
+    "specialty": "Pediatrics",
+    "category": "inpatient",
+    "sensitive": false,
+    "basePrice": 11500,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 3,
+    "pmjayCovered": true,
+    "coveredShare": 0.66,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "PE-GE-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-82",
+    "name": "Pediatric Pneumonia Ward / Oxygen Care (4 Days)",
+    "specialty": "Pediatrics",
+    "category": "inpatient",
+    "sensitive": false,
+    "basePrice": 16500,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 4,
+    "pmjayCovered": true,
+    "coveredShare": 0.67,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "PE-PNE-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-83",
+    "name": "Neonatal Phototherapy (Newborn Jaundice 2 Days)",
+    "specialty": "Pediatrics",
+    "category": "inpatient",
+    "sensitive": false,
+    "basePrice": 7500,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 2,
+    "pmjayCovered": true,
+    "coveredShare": 0.68,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "PE-JAU-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-84",
+    "name": "Pediatric Febrile Seizure Observation (2 Days)",
+    "specialty": "Pediatrics",
+    "category": "inpatient",
+    "sensitive": false,
+    "basePrice": 10500,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 2,
+    "pmjayCovered": true,
+    "coveredShare": 0.66,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "PE-FSE-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-85",
+    "name": "Childhood Vaccination & Growth Checkup (OPD)",
+    "specialty": "Pediatrics",
+    "category": "consultation",
+    "sensitive": false,
+    "basePrice": 1200,
+    "breakdown": {
+      "consultation": 68,
+      "diagnostics": 14,
+      "procedure": 0,
+      "medicines": 10,
+      "followUp": 8
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "PE-OPD-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-86",
+    "name": "Septoplasty (Deviated Nasal Septum)",
+    "specialty": "ENT",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 28000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 2,
+    "pmjayCovered": true,
+    "coveredShare": 0.74,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "SL-SEP-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-87",
+    "name": "FESS Sinus Surgery (Endoscopic Sinusitis)",
+    "specialty": "ENT",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 38000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 2,
+    "pmjayCovered": true,
+    "coveredShare": 0.74,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "SL-FES-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-88",
+    "name": "Tympanoplasty (Eardrum Perforation Repair)",
+    "specialty": "ENT",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 29000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 2,
+    "pmjayCovered": true,
+    "coveredShare": 0.74,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "SL-TYM-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-89",
+    "name": "Foreign Body Removal (Ear/Nose/Throat Endoscopic)",
+    "specialty": "ENT",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 7500,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": true,
+    "coveredShare": 0.7,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "SL-FBR-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-90",
+    "name": "Impacted Wisdom Tooth Surgical Extraction",
+    "specialty": "Dental",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 4800,
+    "breakdown": {
+      "consultation": 30,
+      "diagnostics": 28,
+      "procedure": 22,
+      "medicines": 12,
+      "followUp": 8
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "DN-EXT-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-91",
+    "name": "Full Scaling, Polishing & Periodontal Care",
+    "specialty": "Dental",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 1800,
+    "breakdown": {
+      "consultation": 30,
+      "diagnostics": 28,
+      "procedure": 22,
+      "medicines": 12,
+      "followUp": 8
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "DN-SCL-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-92",
+    "name": "Jaw Fracture Wiring / Mandible Fixation",
+    "specialty": "Dental",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 26000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 3,
+    "pmjayCovered": true,
+    "coveredShare": 0.74,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "OM-JAW-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-93",
+    "name": "Typhoid / Enteric Fever Inpatient Care (4 Days)",
+    "specialty": "General Medicine",
+    "category": "inpatient",
+    "sensitive": false,
+    "basePrice": 13500,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 4,
+    "pmjayCovered": true,
+    "coveredShare": 0.65,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MG-TYP-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-94",
+    "name": "Severe Malaria / Complicated Fever Ward (4 Days)",
+    "specialty": "General Medicine",
+    "category": "inpatient",
+    "sensitive": false,
+    "basePrice": 15500,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 4,
+    "pmjayCovered": true,
+    "coveredShare": 0.66,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MG-MAL-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-95",
+    "name": "Acute Jaundice / Viral Hepatitis Inpatient Support",
+    "specialty": "General Medicine",
+    "category": "inpatient",
+    "sensitive": false,
+    "basePrice": 17000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 4,
+    "pmjayCovered": true,
+    "coveredShare": 0.66,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MG-HEP-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-96",
+    "name": "Diabetic Ketoacidosis / Severe Hyperglycemia ICU (3 Days)",
+    "specialty": "General Medicine",
+    "category": "inpatient",
+    "sensitive": false,
+    "basePrice": 31000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 3,
+    "pmjayCovered": true,
+    "coveredShare": 0.68,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MG-DKA-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-97",
+    "name": "Ultrasound Abdomen & Pelvis + Doppler",
+    "specialty": "Radiology & Diagnostics",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 1600,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "RD-USG-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-98",
+    "name": "Digital X-Ray + Complete Blood Count & Metabolic Panel",
+    "specialty": "Radiology & Diagnostics",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 1400,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "RD-LAB-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-99",
+    "name": "2D Echocardiography + TMT Stress Test",
+    "specialty": "Radiology & Diagnostics",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 3200,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "RD-ECO-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-100",
+    "name": "Upper GI Endoscopy (Diagnostic OGD)",
+    "specialty": "Radiology & Diagnostics",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 4500,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": true,
+    "coveredShare": 0.65,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "GS-END-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-101",
+    "name": "Psychiatric Consultation (First Visit)",
+    "specialty": "Psychiatry",
+    "category": "consultation",
+    "sensitive": true,
+    "basePrice": 800,
+    "breakdown": {
+      "consultation": 70,
+      "diagnostics": 10,
+      "procedure": 0,
+      "medicines": 0,
+      "followUp": 20
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "MH-PSY-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-102",
+    "name": "Psychiatric Follow-Up Consultation",
+    "specialty": "Psychiatry",
+    "category": "consultation",
+    "sensitive": true,
+    "basePrice": 500,
+    "breakdown": {
+      "consultation": 70,
+      "diagnostics": 10,
+      "procedure": 0,
+      "medicines": 0,
+      "followUp": 20
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "MH-PSY-02"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-103",
+    "name": "Inpatient Psychiatric Stabilization Care (Per Day)",
+    "specialty": "Psychiatry",
+    "category": "inpatient",
+    "sensitive": true,
+    "basePrice": 2800,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 1,
+    "pmjayCovered": true,
+    "coveredShare": 0.68,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MH-IPD-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-104",
+    "name": "De-Addiction & Rehabilitation Programme (Per Month)",
+    "specialty": "Psychiatry",
+    "category": "course",
+    "sensitive": true,
+    "basePrice": 18000,
+    "breakdown": {
+      "consultation": 20,
+      "diagnostics": 10,
+      "procedure": 60,
+      "medicines": 0,
+      "followUp": 10
+    },
+    "typicalStayDays": 15,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "MH-DAD-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-105",
+    "name": "Counselling / Psychotherapy Course (8 Sessions)",
+    "specialty": "Clinical Psychology/Counselling",
+    "category": "course",
+    "sensitive": true,
+    "basePrice": 6400,
+    "breakdown": {
+      "consultation": 20,
+      "diagnostics": 10,
+      "procedure": 60,
+      "medicines": 0,
+      "followUp": 10
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "MH-CBT-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-106",
+    "name": "Psychological Assessment & Psychometric Evaluation",
+    "specialty": "Clinical Psychology/Counselling",
+    "category": "diagnostic",
+    "sensitive": true,
+    "basePrice": 2200,
+    "breakdown": {
+      "consultation": 25,
+      "diagnostics": 65,
+      "procedure": 0,
+      "medicines": 0,
+      "followUp": 10
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "MH-ASM-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-107",
+    "name": "Hearing Evaluation & Pure-Tone Audiometry (PTA)",
+    "specialty": "ENT",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 900,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "SL-AUD-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-108",
+    "name": "Dermatology Consultation + Minor Skin Procedure",
+    "specialty": "Dermatology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 1800,
+    "breakdown": {
+      "consultation": 30,
+      "diagnostics": 28,
+      "procedure": 22,
+      "medicines": 12,
+      "followUp": 8
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "DR-SKN-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-109",
+    "name": "Skin Patch & Allergy Sensitivity Test",
+    "specialty": "Dermatology",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 2400,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "DR-PAT-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-110",
+    "name": "Glaucoma Evaluation & Medical/Laser Management",
+    "specialty": "Ophthalmology",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 2100,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "OP-GLC-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-111",
+    "name": "Spectacle Refraction & Comprehensive Eye Check",
+    "specialty": "Ophthalmology",
+    "category": "consultation",
+    "sensitive": false,
+    "basePrice": 450,
+    "breakdown": {
+      "consultation": 68,
+      "diagnostics": 14,
+      "procedure": 0,
+      "medicines": 10,
+      "followUp": 8
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "OP-REF-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-112",
+    "name": "Simple Tooth Extraction (Non-Surgical)",
+    "specialty": "Dental",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 1200,
+    "breakdown": {
+      "consultation": 30,
+      "diagnostics": 28,
+      "procedure": 22,
+      "medicines": 12,
+      "followUp": 8
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "DN-SMP-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-113",
+    "name": "Pediatric Specialist OPD Consultation",
+    "specialty": "Pediatrics",
+    "category": "consultation",
+    "sensitive": false,
+    "basePrice": 550,
+    "breakdown": {
+      "consultation": 68,
+      "diagnostics": 14,
+      "procedure": 0,
+      "medicines": 10,
+      "followUp": 8
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "PE-CON-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-114",
+    "name": "Neonatology NICU Intensive Care (Per Day)",
+    "specialty": "Neonatology (NICU)",
+    "category": "inpatient",
+    "sensitive": false,
+    "basePrice": 9500,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 1,
+    "pmjayCovered": true,
+    "coveredShare": 0.68,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "NC-DAY-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-115",
+    "name": "Pregnancy Anomaly & Growth Ultrasound (Level-2 USG)",
+    "specialty": "Gynecology & Obstetrics",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 2200,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "OG-USG-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-116",
+    "name": "Urine Culture & Renal/Bladder Urology Work-up",
+    "specialty": "Urology",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 1600,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "SU-WKP-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-117",
+    "name": "Nephrology Specialist CKD & Dialysis Review",
+    "specialty": "Nephrology",
+    "category": "consultation",
+    "sensitive": false,
+    "basePrice": 900,
+    "breakdown": {
+      "consultation": 68,
+      "diagnostics": 14,
+      "procedure": 0,
+      "medicines": 10,
+      "followUp": 8
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "MN-OPD-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-118",
+    "name": "Epilepsy & Seizure Specialist Work-up",
+    "specialty": "Neurology",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 4800,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "NR-SEP-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-119",
+    "name": "Sleep Apnea & Chronic Respiratory Assessment",
+    "specialty": "Pulmonology",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 3500,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "PL-SLP-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-120",
+    "name": "Diagnostic Colonoscopy + Biopsy",
+    "specialty": "Gastroenterology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 6800,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": true,
+    "coveredShare": 0.66,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "GE-COL-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-121",
+    "name": "Gastroenterology & Liver Specialist Work-up",
+    "specialty": "Gastroenterology",
+    "category": "consultation",
+    "sensitive": false,
+    "basePrice": 900,
+    "breakdown": {
+      "consultation": 68,
+      "diagnostics": 14,
+      "procedure": 0,
+      "medicines": 10,
+      "followUp": 8
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "GE-CON-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-122",
+    "name": "Endocrinology Diabetes & Thyroid Management Work-up",
+    "specialty": "Endocrinology",
+    "category": "consultation",
+    "sensitive": false,
+    "basePrice": 1100,
+    "breakdown": {
+      "consultation": 68,
+      "diagnostics": 14,
+      "procedure": 0,
+      "medicines": 10,
+      "followUp": 8
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "ED-CON-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-123",
+    "name": "Metabolic, PCOS & Endocrine Hormone Panel",
+    "specialty": "Endocrinology",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 2800,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "ED-LAB-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-124",
+    "name": "Chemotherapy Daycare Infusion Cycle",
+    "specialty": "Oncology",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 16500,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": true,
+    "coveredShare": 0.75,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "MO-CHM-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-125",
+    "name": "External Beam Radiotherapy Course (Package)",
+    "specialty": "Oncology",
+    "category": "course",
+    "sensitive": false,
+    "basePrice": 62000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": true,
+    "coveredShare": 0.76,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "RO-EBR-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-126",
+    "name": "Preventive Cancer Screening Package (Oral / Breast / Cervical)",
+    "specialty": "Oncology",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 3200,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "ON-SCR-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-127",
+    "name": "Post-Fracture / Arthritis Physiotherapy Course (10 Sessions)",
+    "specialty": "Physiotherapy",
+    "category": "course",
+    "sensitive": false,
+    "basePrice": 4500,
+    "breakdown": {
+      "consultation": 15,
+      "diagnostics": 5,
+      "procedure": 68,
+      "medicines": 4,
+      "followUp": 8
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "PT-REH-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-128",
+    "name": "Acute Burns Dressing & Ward Care (4 Days)",
+    "specialty": "Plastic & Burns",
+    "category": "inpatient",
+    "sensitive": false,
+    "basePrice": 26000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 4,
+    "pmjayCovered": true,
+    "coveredShare": 0.7,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "SB-BRN-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-129",
+    "name": "Burn Contracture Release / Skin Graft Surgery",
+    "specialty": "Plastic & Burns",
+    "category": "procedure",
+    "sensitive": false,
+    "basePrice": 42000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 4,
+    "pmjayCovered": true,
+    "coveredShare": 0.74,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "SB-GRF-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-130",
+    "name": "Emergency & Trauma First-Hour Stabilization (ER Bay)",
+    "specialty": "Emergency/Trauma",
+    "category": "inpatient",
+    "sensitive": false,
+    "basePrice": 5500,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 1,
+    "pmjayCovered": true,
+    "coveredShare": 0.65,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "EM-STB-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-131",
+    "name": "Road Traffic Polytrauma Stabilization (3 Days)",
+    "specialty": "Emergency/Trauma",
+    "category": "inpatient",
+    "sensitive": false,
+    "basePrice": 48000,
+    "breakdown": {
+      "consultation": 9,
+      "diagnostics": 14,
+      "procedure": 57,
+      "medicines": 14,
+      "followUp": 6
+    },
+    "typicalStayDays": 3,
+    "pmjayCovered": true,
+    "coveredShare": 0.72,
+    "provenance": "official",
+    "hbpProcedureCodes": [
+      "EM-TRM-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-132",
+    "name": "Complete Blood Count (CBC) Lab Test",
+    "specialty": "Pathology",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 350,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "PA-CBC-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-133",
+    "name": "Blood Sugar (FBS/PPBS) & HbA1c Diabetes Panel",
+    "specialty": "Pathology",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 750,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "PA-SUG-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-134",
+    "name": "Lipid, Liver (LFT) & Kidney (KFT) Combined Panel",
+    "specialty": "Pathology",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 1650,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "PA-MET-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-135",
+    "name": "Thyroid Function Panel (TSH, T3, T4)",
+    "specialty": "Pathology",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 650,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "PA-THY-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-136",
+    "name": "12-Lead ECG (Electrocardiogram)",
+    "specialty": "Cardiology",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 350,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "CD-ECG-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-137",
+    "name": "2D Echocardiography (Standalone Cardiac Echo)",
+    "specialty": "Cardiology",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 1900,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "CD-ECH-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-138",
+    "name": "Digital X-Ray (Single Region Chest / Limb)",
+    "specialty": "Radiology & Diagnostics",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 550,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "RD-XRY-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-139",
+    "name": "Diagnostic Ultrasound (Whole Abdomen Standalone)",
+    "specialty": "Radiology & Diagnostics",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 1100,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "RD-ABD-01"
+    ],
+    "isCore20": false
+  },
+  {
+    "id": "trt-140",
+    "name": "CT Brain / Head Scan (Plain)",
+    "specialty": "Radiology & Diagnostics",
+    "category": "diagnostic",
+    "sensitive": false,
+    "basePrice": 2800,
+    "breakdown": {
+      "consultation": 8,
+      "diagnostics": 82,
+      "procedure": 0,
+      "medicines": 4,
+      "followUp": 6
+    },
+    "typicalStayDays": 0,
+    "pmjayCovered": false,
+    "coveredShare": 0,
+    "provenance": "modeled",
+    "hbpProcedureCodes": [
+      "RD-CTB-01"
+    ],
+    "isCore20": false
   }
 ]

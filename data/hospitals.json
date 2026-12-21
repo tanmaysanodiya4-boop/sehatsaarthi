@@ -14,7 +14,19 @@
       "Orthopedics",
       "Neurology",
       "Gynecology & Obstetrics",
-      "Pediatrics"
+      "Pediatrics",
+      "Emergency/Trauma",
+      "Psychiatry",
+      "Clinical Psychology/Counselling",
+      "Dermatology",
+      "Neonatology (NICU)",
+      "Gastroenterology",
+      "Endocrinology",
+      "Oncology",
+      "Physiotherapy",
+      "Plastic & Burns",
+      "Pathology",
+      "Radiology & Diagnostics"
     ],
     "facilities": [
       "24x7 Emergency",
@@ -49,7 +61,19 @@
       "General Surgery",
       "Ophthalmology",
       "ENT",
-      "Pulmonology"
+      "Pulmonology",
+      "Emergency/Trauma",
+      "Psychiatry",
+      "Clinical Psychology/Counselling",
+      "Dermatology",
+      "Neonatology (NICU)",
+      "Gastroenterology",
+      "Endocrinology",
+      "Oncology",
+      "Physiotherapy",
+      "Plastic & Burns",
+      "Pathology",
+      "Radiology & Diagnostics"
     ],
     "facilities": [
       "24x7 Emergency",
@@ -80,7 +104,15 @@
       "Gynecology & Obstetrics",
       "Pediatrics",
       "General Surgery",
-      "Dental"
+      "Dental",
+      "Emergency/Trauma",
+      "Psychiatry",
+      "Clinical Psychology/Counselling",
+      "Dermatology",
+      "Neonatology (NICU)",
+      "Physiotherapy",
+      "Pathology",
+      "Radiology & Diagnostics"
     ],
     "facilities": [
       "24x7 Emergency",
@@ -111,7 +143,14 @@
       "General Surgery",
       "Orthopedics",
       "Nephrology",
-      "Pulmonology"
+      "Pulmonology",
+      "Emergency/Trauma",
+      "Dermatology",
+      "Gastroenterology",
+      "Endocrinology",
+      "Physiotherapy",
+      "Pathology",
+      "Radiology & Diagnostics"
     ],
     "facilities": [
       "24x7 Emergency",
@@ -142,7 +181,11 @@
       "General Surgery",
       "Orthopedics",
       "Gynecology & Obstetrics",
-      "Urology"
+      "Urology",
+      "Emergency/Trauma",
+      "Dermatology",
+      "Physiotherapy",
+      "Pathology"
     ],
     "facilities": [
       "24x7 Emergency",
@@ -171,7 +214,8 @@
       "Orthopedics",
       "Neurology",
       "General Surgery",
-      "Radiology & Diagnostics"
+      "Radiology & Diagnostics",
+      "Emergency/Trauma"
     ],
     "facilities": [
       "24x7 Emergency",
@@ -199,7 +243,17 @@
     "specialties": [
       "Gynecology & Obstetrics",
       "Pediatrics",
-      "General Medicine"
+      "General Medicine",
+      "Dermatology",
+      "Gastroenterology",
+      "Endocrinology",
+      "Physiotherapy",
+      "Pathology",
+      "Radiology & Diagnostics",
+      "Oncology",
+      "Plastic & Burns",
+      "Psychiatry",
+      "Clinical Psychology/Counselling"
     ],
     "facilities": [
       "NICU",
@@ -228,7 +282,8 @@
       "Ophthalmology",
       "ENT",
       "General Surgery",
-      "Dental"
+      "Dental",
+      "Emergency/Trauma"
     ],
     "facilities": [
       "24x7 Emergency",
@@ -281,7 +336,8 @@
     "specialties": [
       "Nephrology",
       "Urology",
-      "General Medicine"
+      "General Medicine",
+      "Emergency/Trauma"
     ],
     "facilities": [
       "24x7 Emergency",
@@ -312,7 +368,19 @@
       "Orthopedics",
       "Neurology",
       "Nephrology",
-      "Pediatrics"
+      "Pediatrics",
+      "Emergency/Trauma",
+      "Psychiatry",
+      "Clinical Psychology/Counselling",
+      "Dermatology",
+      "Neonatology (NICU)",
+      "Gastroenterology",
+      "Endocrinology",
+      "Oncology",
+      "Physiotherapy",
+      "Plastic & Burns",
+      "Pathology",
+      "Radiology & Diagnostics"
     ],
     "facilities": [
       "24x7 Emergency",
@@ -342,7 +410,15 @@
     "specialties": [
       "Gynecology & Obstetrics",
       "Pediatrics",
-      "General Medicine"
+      "General Medicine",
+      "Emergency/Trauma",
+      "Psychiatry",
+      "Clinical Psychology/Counselling",
+      "Dermatology",
+      "Neonatology (NICU)",
+      "Physiotherapy",
+      "Pathology",
+      "Radiology & Diagnostics"
     ],
     "facilities": [
       "24x7 Emergency",
@@ -373,7 +449,18 @@
       "Orthopedics",
       "General Surgery",
       "Urology",
-      "Pulmonology"
+      "Pulmonology",
+      "Emergency/Trauma",
+      "Dermatology",
+      "Gastroenterology",
+      "Endocrinology",
+      "Physiotherapy",
+      "Pathology",
+      "Radiology & Diagnostics",
+      "Oncology",
+      "Plastic & Burns",
+      "Psychiatry",
+      "Clinical Psychology/Counselling"
     ],
     "facilities": [
       "24x7 Emergency",
@@ -404,7 +491,11 @@
       "General Surgery",
       "Orthopedics",
       "Gynecology & Obstetrics",
-      "Nephrology"
+      "Nephrology",
+      "Emergency/Trauma",
+      "Dermatology",
+      "Physiotherapy",
+      "Pathology"
     ],
     "facilities": [
       "24x7 Emergency",
@@ -433,7 +524,13 @@
       "Cardiology",
       "Pulmonology",
       "General Medicine",
-      "Radiology & Diagnostics"
+      "Radiology & Diagnostics",
+      "Emergency/Trauma",
+      "Dermatology",
+      "Gastroenterology",
+      "Endocrinology",
+      "Physiotherapy",
+      "Pathology"
     ],
     "facilities": [
       "24x7 Emergency",
@@ -461,7 +558,8 @@
     "specialties": [
       "Orthopedics",
       "General Surgery",
-      "Radiology & Diagnostics"
+      "Radiology & Diagnostics",
+      "Emergency/Trauma"
     ],
     "facilities": [
       "24x7 Emergency",
@@ -517,7 +615,9 @@
       "Nephrology",
       "Gynecology & Obstetrics",
       "Pediatrics",
-      "General Surgery"
+      "General Surgery",
+      "Emergency/Trauma",
+      "Physiotherapy"
     ],
     "facilities": [
       "24x7 Emergency",
@@ -547,7 +647,9 @@
       "General Medicine",
       "Pediatrics",
       "ENT",
-      "Dental"
+      "Dental",
+      "Emergency/Trauma",
+      "Physiotherapy"
     ],
     "facilities": [
       "24x7 Emergency",
@@ -605,7 +707,19 @@
       "Orthopedics",
       "General Surgery",
       "Gynecology & Obstetrics",
-      "Pediatrics"
+      "Pediatrics",
+      "Emergency/Trauma",
+      "Psychiatry",
+      "Clinical Psychology/Counselling",
+      "Dermatology",
+      "Neonatology (NICU)",
+      "Gastroenterology",
+      "Endocrinology",
+      "Oncology",
+      "Physiotherapy",
+      "Plastic & Burns",
+      "Pathology",
+      "Radiology & Diagnostics"
     ],
     "facilities": [
       "24x7 Emergency",
@@ -637,7 +751,15 @@
       "Gynecology & Obstetrics",
       "Pediatrics",
       "Ophthalmology",
-      "ENT"
+      "ENT",
+      "Emergency/Trauma",
+      "Psychiatry",
+      "Clinical Psychology/Counselling",
+      "Dermatology",
+      "Neonatology (NICU)",
+      "Physiotherapy",
+      "Pathology",
+      "Radiology & Diagnostics"
     ],
     "facilities": [
       "24x7 Emergency",
@@ -666,7 +788,11 @@
       "Cardiology",
       "Pulmonology",
       "General Medicine",
-      "General Surgery"
+      "General Surgery",
+      "Emergency/Trauma",
+      "Dermatology",
+      "Physiotherapy",
+      "Pathology"
     ],
     "facilities": [
       "24x7 Emergency",
@@ -697,7 +823,18 @@
       "General Surgery",
       "Orthopedics",
       "Ophthalmology",
-      "Urology"
+      "Urology",
+      "Emergency/Trauma",
+      "Dermatology",
+      "Gastroenterology",
+      "Endocrinology",
+      "Physiotherapy",
+      "Pathology",
+      "Radiology & Diagnostics",
+      "Oncology",
+      "Plastic & Burns",
+      "Psychiatry",
+      "Clinical Psychology/Counselling"
     ],
     "facilities": [
       "24x7 Emergency",
@@ -725,7 +862,9 @@
     "specialties": [
       "Gynecology & Obstetrics",
       "Pediatrics",
-      "General Medicine"
+      "General Medicine",
+      "Emergency/Trauma",
+      "Physiotherapy"
     ],
     "facilities": [
       "24x7 Emergency",
@@ -752,7 +891,8 @@
     "specialties": [
       "Orthopedics",
       "Neurology",
-      "Radiology & Diagnostics"
+      "Radiology & Diagnostics",
+      "Emergency/Trauma"
     ],
     "facilities": [
       "24x7 Emergency",
@@ -780,7 +920,9 @@
       "General Medicine",
       "Pediatrics",
       "Gynecology & Obstetrics",
-      "Dental"
+      "Dental",
+      "Emergency/Trauma",
+      "Physiotherapy"
     ],
     "facilities": [
       "24x7 Emergency",
@@ -834,7 +976,8 @@
       "General Surgery",
       "General Medicine",
       "Orthopedics",
-      "ENT"
+      "ENT",
+      "Emergency/Trauma"
     ],
     "facilities": [
       "24x7 Emergency",

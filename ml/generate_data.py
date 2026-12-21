@@ -54,7 +54,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "data"
 OUTPUT_CSV = Path(__file__).resolve().parent / "data.csv"
 
-NUM_ROWS = 3000
+NUM_ROWS = 7000
 RANDOM_SEED = 42
 
 AGE_BANDS = ["0-17", "18-35", "36-55", "56+"]
@@ -91,6 +91,12 @@ PRIVATE_TREATMENT_PREMIUM = {
     "trt-12": 0.12,  # Laparoscopic gallbladder
     "trt-14": 0.12,  # Kidney stone laser
     "trt-06": 0.10,  # C-section
+    "trt-24": 0.22,  # CABG bypass
+    "trt-25": 0.20,  # Heart valve replacement
+    "trt-38": 0.20,  # Total hip replacement
+    "trt-71": 0.18,  # Craniotomy
+    "trt-125": 0.16, # Radiotherapy course
+    "trt-131": 0.16, # Polytrauma stabilization
 }
 
 

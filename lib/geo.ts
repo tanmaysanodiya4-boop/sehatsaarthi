@@ -42,6 +42,51 @@ export function haversineDistanceKm(
   return Math.round(EARTH_RADIUS_KM * c * 10) / 10;
 }
 
+export interface DistanceMetrics {
+  straightKm: number;
+  approxRoadKm: number;
+  estimatedMinutes: number;
+  travelLabelEn: string;
+  travelLabelHi: string;
+}
+
+/**
+ * Computes straight-line distance (haversine), approx road distance (x1.3),
+ * and rough Tier 2/3 travel-time estimate cleanly labelled as approximate.
+ */
+export function computeDistanceMetrics(
+  fromLat: number,
+  fromLng: number,
+  toLat: number,
+  toLng: number
+): DistanceMetrics {
+  const straightKm = haversineDistanceKm(fromLat, fromLng, toLat, toLng);
+  const approxRoadKm = Math.round(straightKm * 1.3 * 10) / 10;
+  // Assume ~24 km/h within city (<10 km) and ~40 km/h on inter-town highways
+  const avgSpeedKmh = approxRoadKm <= 10 ? 24 : 40;
+  const estimatedMinutes = Math.max(
+    4,
+    Math.round((approxRoadKm / avgSpeedKmh) * 60)
+  );
+
+  const timeStrEn =
+    estimatedMinutes >= 60
+      ? `~${Math.floor(estimatedMinutes / 60)}h ${estimatedMinutes % 60}m approx.`
+      : `~${estimatedMinutes} min approx.`;
+  const timeStrHi =
+    estimatedMinutes >= 60
+      ? `लगभग ${Math.floor(estimatedMinutes / 60)} घं ${estimatedMinutes % 60} मि`
+      : `लगभग ${estimatedMinutes} मि`;
+
+  return {
+    straightKm,
+    approxRoadKm,
+    estimatedMinutes,
+    travelLabelEn: `${approxRoadKm} km approx. road · ${timeStrEn}`,
+    travelLabelHi: `${approxRoadKm} किमी लगभग सड़क · ${timeStrHi}`,
+  };
+}
+
 /**
  * Returns the nearest seeded city to a given GPS coordinate.
  */

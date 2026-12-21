@@ -187,6 +187,8 @@ export async function GET() {
       id: string;
       name: string;
       specialty: string;
+      category: Treatment["category"] | null;
+      sensitive: boolean | null;
       base_price: string;
       breakdown: Treatment["breakdown"];
       typical_stay_days: number;
@@ -196,7 +198,7 @@ export async function GET() {
       hbp_procedure_codes: string[];
       is_core_20: boolean;
     }>(
-      "SELECT id, name, specialty, base_price::text, breakdown, typical_stay_days, pmjay_covered, covered_share::text, provenance::text, hbp_procedure_codes, is_core_20 FROM treatments ORDER BY is_core_20 DESC, id ASC;"
+      "SELECT id, name, specialty, category, sensitive, base_price::text, breakdown, typical_stay_days, pmjay_covered, covered_share::text, provenance::text, hbp_procedure_codes, is_core_20 FROM treatments ORDER BY is_core_20 DESC, id ASC;"
     ),
     queryDb<{
       id: string;
@@ -350,6 +352,8 @@ export async function GET() {
         id: t.id,
         name: t.name,
         specialty: t.specialty,
+        category: t.category ?? undefined,
+        sensitive: Boolean(t.sensitive),
         basePrice: Number(t.base_price),
         breakdown: t.breakdown,
         typicalStayDays: t.typical_stay_days,

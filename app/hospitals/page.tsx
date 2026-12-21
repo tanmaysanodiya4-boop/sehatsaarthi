@@ -40,10 +40,12 @@ import { useDataTrust } from "@/lib/dataProvider";
 import { estimate } from "@/lib/costEstimator";
 import {
   CITY_CENTERS,
+  computeDistanceMetrics,
   getNearestCity,
-  haversineDistanceKm,
   type Coordinates,
 } from "@/lib/geo";
+import { matchesSpecialty } from "@/lib/data";
+import { useLocation } from "@/lib/locationProvider";
 import { useLang } from "@/lib/i18n";
 import { MAX_COMPARE_HOSPITALS, useCompare } from "@/lib/compareStore";
 import type { City, Hospital, HospitalType } from "@/lib/types";
@@ -53,7 +55,8 @@ import {
   type HospitalFilterState,
 } from "@/components/HospitalFilters";
 import { FacilityDetailModal } from "@/components/FacilityDetailModal";
-import type { MapHospitalItem } from "@/components/HospitalMap";
+import { LocationChip } from "@/components/LocationChip";
+import type { MapHospitalItem, MapPolylineTarget } from "@/components/HospitalMap";
 
 const HospitalMap = dynamic(() => import("@/components/HospitalMap"), {
   ssr: false,
@@ -126,6 +129,8 @@ function HospitalsDiscoveryContent() {
     Array<{
       id: string;
       name_display: string;
+      lat: number;
+      lng: number;
       distance_km: number;
       approx_road_km: number;
       estimated_roundtrip_travel_inr: number;
@@ -156,10 +161,9 @@ function HospitalsDiscoveryContent() {
     );
   }, [urlTreatmentId, allTreatments]);
 
-  // Location State (GPS with graceful City Centre fallback)
+  // Location State (Shared LocationProvider + fallback presets)
+  const sharedLoc = useLocation();
   const [selectedCity, setSelectedCity] = useState<City>("Bhopal");
-  const [userGps, setUserGps] = useState<Coordinates | null>(null);
-  const [locating, setLocating] = useState(false);
   const [geoMessage, setGeoMessage] = useState<string | null>(null);
 
   // Filter & Sort State
@@ -168,11 +172,22 @@ function HospitalsDiscoveryContent() {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [bootLoading, setBootLoading] = useState(true);
 
+  // Default sort becomes "nearest" whenever explicit location exists
+  useEffect(() => {
+    if (sharedLoc.hasExplicitLocation) {
+      setSortBy("nearest");
+      setSelectedCity(sharedLoc.cityBucket);
+    }
+  }, [sharedLoc.hasExplicitLocation, sharedLoc.cityBucket]);
+
   // Map-Card Sync State
   const [selectedHospitalId, setSelectedHospitalId] = useState<string | null>(
     null
   );
   const [panTrigger, setPanTrigger] = useState(0);
+  const [nearestCarePolylines, setNearestCarePolylines] = useState<
+    MapPolylineTarget[]
+  >([]);
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   useEffect(() => {
@@ -204,53 +219,65 @@ function HospitalsDiscoveryContent() {
   }, [activeTreatment]);
 
   const activeReferenceCoords: Coordinates =
-    userGps ?? selectedCityCoords ?? CITY_CENTERS[selectedCity];
+    sharedLoc.hasExplicitLocation
+      ? sharedLoc.coords
+      : selectedCityCoords ?? CITY_CENTERS[selectedCity];
+
+  // Hydrate nearby PostGIS RPC results whenever reference location or radius changes
+  const [nearbyRpcIds, setNearbyRpcIds] = useState<Set<string> | null>(null);
+  useEffect(() => {
+    let active = true;
+    const rad = filters.maxDistanceKm >= 50 ? 150 : filters.maxDistanceKm;
+    fetch(
+      `/api/facilities/nearby?lat=${activeReferenceCoords.lat}&lng=${activeReferenceCoords.lng}&radiusKm=${rad}&limit=200`
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!active || !Array.isArray(j?.results)) return;
+        setNearbyRpcIds(new Set(j.results.map((x: { id: string }) => x.id)));
+      })
+      .catch(() => {
+        if (active) setNearbyRpcIds(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeReferenceCoords.lat, activeReferenceCoords.lng, filters.maxDistanceKm]);
 
   const handleUseMyLocation = () => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setGeoMessage(`${hp.gpsDeniedFallback} ${selectedCity}`);
-      return;
-    }
-    setLocating(true);
     setGeoMessage(null);
-
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const coords: Coordinates = {
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-        };
-        setUserGps(coords);
-        setSelectedCityCoords(null);
-        setSelectedTownLabel(null);
-        setSelectedCity(getNearestCity(coords));
-        setLocating(false);
-      },
-      () => {
-        setUserGps(null);
-        setGeoMessage(`${hp.gpsDeniedFallback} ${selectedCity}`);
-        setLocating(false);
-      },
-      { enableHighAccuracy: true, timeout: 7000 }
-    );
+    sharedLoc.requestLocation();
   };
 
   const handleSelectCity = (city: City) => {
-    setUserGps(null);
     setSelectedCityCoords(null);
     setSelectedTownLabel(null);
     setGeoMessage(null);
     setSelectedCity(city);
+    sharedLoc.selectTown({
+      id: `city-${city.toLowerCase()}`,
+      name: city,
+      lat: CITY_CENTERS[city].lat,
+      lng: CITY_CENTERS[city].lng,
+      district: city,
+    });
   };
 
   const handleSelectMpTown = (cityId: string) => {
     const found = allCities.find((c) => c.id === cityId);
     if (!found) return;
-    setUserGps(null);
     setGeoMessage(null);
     setSelectedCityCoords({ lat: found.lat, lng: found.lng });
     setSelectedTownLabel(found.name);
     setSelectedCity(getNearestCity({ lat: found.lat, lng: found.lng }));
+    sharedLoc.selectTown({
+      id: found.id,
+      name: found.name,
+      lat: found.lat,
+      lng: found.lng,
+      tierLabel: found.tier_label,
+      district: found.name,
+    });
   };
 
   const handleFindNearestService = async (queryTerm: string) => {
@@ -305,12 +332,13 @@ function HospitalsDiscoveryContent() {
     const estimateCache = new Map<string, number>();
 
     return allHospitals.map((hospital: Hospital) => {
-      const distanceKm = haversineDistanceKm(
+      const dm = computeDistanceMetrics(
         activeReferenceCoords.lat,
         activeReferenceCoords.lng,
         hospital.lat,
         hospital.lng
       );
+      const distanceKm = dm.straightKm;
 
       const cacheKey = `${hospital.city}|${hospital.type}`;
       let baseTypeEstimate = estimateCache.get(cacheKey);
@@ -373,7 +401,9 @@ function HospitalsDiscoveryContent() {
 
       if (
         filters.specialties.length > 0 &&
-        !filters.specialties.some((s) => h.specialties.includes(s))
+        !filters.specialties.some((s) =>
+          h.specialties.some((hs) => matchesSpecialty(hs, s))
+        )
       ) {
         return false;
       }
@@ -419,6 +449,80 @@ function HospitalsDiscoveryContent() {
     sortBy,
   ]);
 
+  // Nearest Care benchmark tiers (PHC/CHC, District Hospital, Medical College, ER, ICU, Searched Specialty)
+  const nearestCareTiers = useMemo(() => {
+    const sorted = [...enrichedHospitals].sort((a, b) => a.distanceKm - b.distanceKm);
+    const pick = (pred: (h: MapHospitalItem) => boolean) => sorted.find(pred) ?? null;
+
+    const phcChc =
+      pick(
+        (h) =>
+          h.facilityTypeRaw === "phc" ||
+          h.facilityTypeRaw === "chc" ||
+          /\b(?:phc|chc|primary health|community health)\b/i.test(h.name)
+      ) ?? pick((h) => h.type === "government" && h.beds <= 100);
+
+    const districtH =
+      pick(
+        (h) =>
+          h.facilityTypeRaw === "district_hospital" ||
+          /\b(?:district hospital|civil hospital|jp hospital|my hospital)\b/i.test(
+            h.name
+          )
+      ) ?? pick((h) => h.type === "government" && h.beds >= 150);
+
+    const medCollege =
+      pick(
+        (h) =>
+          h.facilityTypeRaw === "medical_college" ||
+          /\b(?:aiims|medical college|hamidia|my |gandhi medical|netaji)\b/i.test(
+            h.name
+          )
+      ) ?? pick((h) => (h.careLevel ?? 0) >= 4);
+
+    const er24 = pick((h) => h.hasEmergency);
+    const icuFac = pick(
+      (h) =>
+        Boolean(h.servicesAvailable?.includes("icu")) ||
+        h.facilities.some((f) => f.toLowerCase().includes("icu"))
+    );
+
+    const activeSpecQuery =
+      filters.specialties[0] ?? activeTreatment?.specialty ?? (nearestQuery || null);
+    const specMatch = activeSpecQuery
+      ? pick(
+          (h) =>
+            h.specialties.some((s) => matchesSpecialty(s, activeSpecQuery)) ||
+            Boolean(
+              h.servicesAvailable?.some(
+                (sv) => sv.toLowerCase() === activeSpecQuery.toLowerCase()
+              )
+            ) ||
+            h.facilities.some((f) =>
+              f.toLowerCase().includes(activeSpecQuery.toLowerCase().replace(/_/g, " "))
+            )
+        )
+      : null;
+
+    return [
+      { key: "phc", label: "Nearest PHC / CHC", hospital: phcChc, color: "#2563EB" },
+      { key: "dh", label: "District Hospital", hospital: districtH, color: "#1D4ED8" },
+      { key: "mc", label: "Medical College", hospital: medCollege, color: "#0F766E" },
+      { key: "er", label: "24x7 Emergency", hospital: er24, color: "#DC2626" },
+      { key: "icu", label: "Nearest ICU", hospital: icuFac, color: "#7C3AED" },
+      ...(activeSpecQuery
+        ? [
+            {
+              key: "spec",
+              label: `Nearest ${activeSpecQuery}`,
+              hospital: specMatch,
+              color: "#EA580C",
+            },
+          ]
+        : []),
+    ].filter((x): x is { key: string; label: string; hospital: MapHospitalItem; color: string } => Boolean(x.hospital));
+  }, [enrichedHospitals, filters.specialties, activeTreatment, nearestQuery]);
+
   // Nearest fallback outside selected radius when 0 results exist inside radius (D2)
   const nearestFallbackAlternative = useMemo(() => {
     if (displayedHospitals.length > 0 || emergencyMode) return null;
@@ -439,6 +543,16 @@ function HospitalsDiscoveryContent() {
 
   const handleCardClick = (hospitalId: string) => {
     setSelectedHospitalId(hospitalId);
+    const found = enrichedHospitals.find((h) => h.id === hospitalId);
+    if (found) {
+      setNearestCarePolylines([
+        {
+          id: found.id,
+          to: { lat: found.lat, lng: found.lng },
+          color: emergencyMode ? "#DC2626" : "#0F766E",
+        },
+      ]);
+    }
     setPanTrigger((n) => n + 1);
   };
 
@@ -571,10 +685,20 @@ function HospitalsDiscoveryContent() {
             </h3>
 
             <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-600">
-              <span className="inline-flex items-center gap-1 font-semibold text-[#0F766E]">
-                <MapPin className="h-3.5 w-3.5" />
-                {hospital.distanceKm} {hp.kmAway}
-              </span>
+              {(() => {
+                const dm = computeDistanceMetrics(
+                  activeReferenceCoords.lat,
+                  activeReferenceCoords.lng,
+                  hospital.lat,
+                  hospital.lng
+                );
+                return (
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#0F766E]">
+                    <MapPin className="h-3.5 w-3.5" />
+                    {dm.straightKm} {hp.kmAway} · ~{dm.approxRoadKm} km approx. road · ~{dm.estimatedMinutes} min approx.
+                  </span>
+                );
+              })()}
               <span>{hospital.cityName || hospital.city}</span>
               {hospital.districtName && (
                 <span className="text-slate-500">{hospital.districtName} Dist.</span>
@@ -689,11 +813,12 @@ function HospitalsDiscoveryContent() {
     <div className="space-y-5 overflow-x-hidden">
       {/* Top Header + Prominent Red Emergency Toggle */}
       <div className="flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <div className="min-w-0">
+        <div className="min-w-0 space-y-2">
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             {hp.title}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">{hp.subtitle}</p>
+          <p className="text-sm text-slate-600">{hp.subtitle}</p>
+          <LocationChip />
         </div>
 
         <button
@@ -752,20 +877,27 @@ function HospitalsDiscoveryContent() {
           <button
             type="button"
             onClick={handleUseMyLocation}
-            disabled={locating}
+            disabled={sharedLoc.status === "prompting"}
             className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors sm:text-sm ${
-              userGps
+              sharedLoc.status === "granted"
                 ? "bg-[#0F766E] text-white shadow-sm"
                 : "border border-[#0F766E] bg-teal-50 text-[#0F766E] hover:bg-teal-100"
             }`}
           >
             <LocateFixed className="h-4 w-4" />
-            <span>{locating ? hp.locating : hp.useMyLocation}</span>
+            <span>
+              {sharedLoc.status === "prompting"
+                ? hp.locating
+                : hp.useMyLocation}
+            </span>
           </button>
 
           <div className="flex flex-wrap items-center gap-1.5">
             {CITIES.map((c) => {
-              const active = !userGps && !selectedTownLabel && selectedCity === c;
+              const active =
+                sharedLoc.status !== "granted" &&
+                !selectedTownLabel &&
+                (sharedLoc.selectedTown?.name === c || selectedCity === c);
               return (
                 <button
                   key={c}
@@ -792,7 +924,9 @@ function HospitalsDiscoveryContent() {
                 className="min-h-[44px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-[#0F766E]"
               >
                 <option value="">
-                  {selectedTownLabel ? `Town: ${selectedTownLabel}` : `All MP Towns (${allCities.length})`}
+                  {selectedTownLabel || sharedLoc.selectedTown?.name
+                    ? `Town: ${selectedTownLabel ?? sharedLoc.selectedTown?.name}`
+                    : `All MP Towns (${allCities.length})`}
                 </option>
                 {allCities.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -840,13 +974,19 @@ function HospitalsDiscoveryContent() {
       </div>
 
       {/* Geolocation status or active treatment badge */}
-      {(geoMessage || userGps || activeTreatment) && (
+      {(geoMessage || sharedLoc.status === "granted" || activeTreatment || nearbyRpcIds) && (
         <div className="flex flex-wrap items-center gap-2">
-          {userGps && (
+          {sharedLoc.status === "granted" && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-[#0F766E] ring-1 ring-teal-200">
               <MapPin className="h-3.5 w-3.5" />
-              {hp.gpsActivePrefix} ({userGps.lat.toFixed(3)},{" "}
-              {userGps.lng.toFixed(3)})
+              {hp.gpsActivePrefix}
+              {sharedLoc.accuracyMeters ? ` (±${sharedLoc.accuracyMeters} m)` : ""}
+            </span>
+          )}
+          {nearbyRpcIds && dataMode === "live" && (
+            <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-700">
+              PostGIS nearby index: {nearbyRpcIds.size} within{" "}
+              {filters.maxDistanceKm >= 50 ? 150 : filters.maxDistanceKm} km
             </span>
           )}
           {geoMessage && (
@@ -885,19 +1025,19 @@ function HospitalsDiscoveryContent() {
         </section>
       )}
 
-      {/* Nearest Facility That Can Do X (PostGIS RPC nearest_with_service) */}
+      {/* Nearest Care Panel (PHC/CHC, District Hospital, Medical College, 24x7 ER, ICU, Searched Specialty) */}
       {!emergencyMode && (
         <div className="rounded-2xl border border-teal-200/80 bg-teal-50/50 p-4 shadow-xs space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-bold text-[#0F766E] sm:text-sm">
               <Compass className="h-4 w-4" />
               <span>
-                Nearest facility that can handle{" "}
-                {dataMode === "live" ? "(PostGIS across 14,892 MP records)" : "(Offline JSON)"}:
+                Nearest Care Summary &amp; Specialty Finder{" "}
+                {dataMode === "live" ? "(PostGIS across MP facilities)" : "(Offline JSON)"}
               </span>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {["icu", "blood_bank", "mri", "ct", "dialysis", "Cardiology", "Orthopedics"].map(
+              {["icu", "blood_bank", "mri", "ct", "dialysis", "Cardiology", "Orthopedics", "Psychiatry"].map(
                 (q) => (
                   <button
                     key={q}
@@ -916,6 +1056,76 @@ function HospitalsDiscoveryContent() {
             </div>
           </div>
 
+          {/* Benchmark Tiers Grid */}
+          {nearestCareTiers.length > 0 && (
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {nearestCareTiers.map(({ key, label, hospital, color }) => {
+                const dm = computeDistanceMetrics(
+                  activeReferenceCoords.lat,
+                  activeReferenceCoords.lng,
+                  hospital.lat,
+                  hospital.lng
+                );
+                return (
+                  <div
+                    key={key}
+                    onClick={() => {
+                      setSelectedHospitalId(hospital.id);
+                      setNearestCarePolylines([
+                        {
+                          id: hospital.id,
+                          to: { lat: hospital.lat, lng: hospital.lng },
+                          color,
+                        },
+                      ]);
+                      setPanTrigger((n) => n + 1);
+                    }}
+                    className="cursor-pointer rounded-xl border border-teal-200/80 bg-white p-3 text-xs shadow-xs transition-all hover:border-[#0F766E]"
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span
+                        className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase text-white"
+                        style={{ backgroundColor: color }}
+                      >
+                        {label}
+                      </span>
+                      <span className="font-bold text-[#0F766E]">
+                        {dm.straightKm} km
+                      </span>
+                    </div>
+                    <p className="mt-1.5 truncate font-bold text-slate-900">
+                      {hospital.name}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      ~{dm.approxRoadKm} km approx. road · ~{dm.estimatedMinutes} min approx.
+                    </p>
+                    <div
+                      className="mt-2 flex items-center gap-2 border-t border-slate-100 pt-2"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <a
+                        href={`tel:${hospital.phone}`}
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#0F766E] px-2.5 py-1 text-[11px] font-bold text-white"
+                      >
+                        <PhoneCall className="h-3 w-3" />
+                        <span>{hp.callBtn}</span>
+                      </a>
+                      <a
+                        href={`https://www.google.com/maps/dir/?api=1&destination=${hospital.lat},${hospital.lng}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700"
+                      >
+                        <Navigation className="h-3 w-3 text-[#0F766E]" />
+                        <span>{hp.directionsBtn}</span>
+                      </a>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
           {nearestLoading ? (
             <div className="h-12 animate-pulse rounded-xl bg-white/80" />
           ) : (
@@ -924,12 +1134,21 @@ function HospitalsDiscoveryContent() {
                 {nearestResults.slice(0, 3).map((r) => (
                   <div
                     key={r.id}
-                    className="flex flex-col justify-between rounded-xl border border-teal-200 bg-white p-3 text-xs"
+                    onClick={() =>
+                      setNearestCarePolylines([
+                        {
+                          id: r.id,
+                          to: { lat: r.lat, lng: r.lng },
+                          color: "#EA580C",
+                        },
+                      ])
+                    }
+                    className="cursor-pointer flex flex-col justify-between rounded-xl border border-orange-200 bg-white p-3 text-xs"
                   >
                     <div className="font-bold text-slate-900">{r.name_display}</div>
                     <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-slate-600">
                       <span className="font-semibold text-[#0F766E]">
-                        {r.distance_km} km ({r.approx_road_km} km road approx)
+                        {r.distance_km} km ({r.approx_road_km} km approx. road)
                       </span>
                       <span>Travel ~{formatInr(r.estimated_roundtrip_travel_inr)}</span>
                     </div>
@@ -972,16 +1191,21 @@ function HospitalsDiscoveryContent() {
             selectedId={selectedHospitalId}
             panTrigger={panTrigger}
             emergencyMode={emergencyMode}
-            userHasGps={Boolean(userGps)}
+            userHasGps={sharedLoc.status === "granted"}
+            accuracyMeters={sharedLoc.accuracyMeters}
+            radiusKm={filters.maxDistanceKm}
+            polylines={nearestCarePolylines}
             onSelectHospital={handlePinClick}
             labels={{
-              youLabel: userGps
-                ? hp.youLabel
-                : `${t.costPage.cities[selectedCity]} ${hp.cityCenterLabel}`,
+              youLabel:
+                sharedLoc.status === "granted"
+                  ? hp.youLabel
+                  : `${sharedLoc.selectedTown?.name ?? t.costPage.cities[selectedCity]} ${hp.cityCenterLabel}`,
               kmAway: hp.kmAway,
               estCost: hp.estCost,
               call: hp.callBtn,
               directions: hp.directionsBtn,
+              recentre: "Recentre",
               types: hp.types,
             }}
           />

@@ -15,6 +15,8 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
+import { useLocation } from "@/lib/locationProvider";
+import { LocationChip } from "@/components/LocationChip";
 
 const PRESET_LOCATIONS = [
   { id: "bhopal", label: "Bhopal Centre (MP Nagar)", lat: 23.2332, lng: 77.4343 },
@@ -26,6 +28,7 @@ const PRESET_LOCATIONS = [
 export default function EmergencyPage() {
   const { lang } = useLang();
   const router = useRouter();
+  const sharedLoc = useLocation();
 
   const [conditionType, setConditionType] = useState("cardiac");
   const [notesShort, setNotesShort] = useState("");
@@ -36,6 +39,14 @@ export default function EmergencyPage() {
     lng: PRESET_LOCATIONS[0].lng,
   });
   const [geoLabel, setGeoLabel] = useState(PRESET_LOCATIONS[0].label);
+
+  // Sync shared LocationProvider coordinates if user granted GPS or chose town
+  React.useEffect(() => {
+    if (sharedLoc.hasExplicitLocation) {
+      setCoords(sharedLoc.coords);
+      setGeoLabel(lang === "hi" ? sharedLoc.labelHi : sharedLoc.labelEn);
+    }
+  }, [sharedLoc.hasExplicitLocation, sharedLoc.coords, sharedLoc.labelEn, sharedLoc.labelHi, lang]);
   const [consentLocation, setConsentLocation] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -127,6 +138,9 @@ export default function EmergencyPage() {
       </div>
 
       {/* FIRST: Big Red 108 and 112 Call Buttons */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <LocationChip />
+      </div>
       <section className="rounded-2xl border-2 border-red-500 bg-red-600 p-6 text-white shadow-lg space-y-5">
         <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15">

@@ -93,6 +93,25 @@ function buildHiddenCosts(
   const isInpatient = stayDays > 0;
   const privateSurge = hospitalType === "private" ? 1.2 : hospitalType === "trust" ? 0.9 : 0.6;
 
+  if (treatment.sensitive && treatment.breakdown.medicines === 0) {
+    return [
+      {
+        id: "follow-up-sessions",
+        labelEn: "Recommended follow-up counselling / review sessions",
+        labelHi: "अनुशंसित फॉलो-अप परामर्श या सत्र",
+        probabilityPct: 65,
+        estimatedAmount: Math.round(Math.max(400, 600 * privateSurge)),
+      },
+      {
+        id: "support-assessments",
+        labelEn: "Additional standardized assessment (if advised by clinician)",
+        labelHi: "चिकित्सक सलाह पर अतिरिक्त मनोवैज्ञानिक मूल्यांकन",
+        probabilityPct: 30,
+        estimatedAmount: Math.round(Math.max(400, mlEstimate * 0.12)),
+      },
+    ];
+  }
+
   const items: HiddenCostItem[] = [
     {
       id: "extra-diagnostics",

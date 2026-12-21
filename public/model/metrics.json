@@ -2,101 +2,101 @@
   "modelType": "GradientBoostingRegressor",
   "targetTransform": "log(total_cost)",
   "hyperparameters": {
-    "n_estimators": 120,
+    "n_estimators": 250,
     "max_depth": 3,
-    "learning_rate": 0.1,
+    "learning_rate": 0.12,
     "subsample": 0.9,
     "random_state": 42
   },
-  "totalRows": 50000,
-  "trainRows": 40000,
-  "testRows": 10000,
-  "maeInr": 11415.85,
-  "rmseInr": 26355.87,
-  "r2Inr": 0.8316,
-  "r2Log": 0.9534,
-  "holdoutResidualStd": 0.331343,
+  "totalRows": 7000,
+  "trainRows": 5600,
+  "testRows": 1400,
+  "maeInr": 7498.19,
+  "rmseInr": 15922.95,
+  "r2Inr": 0.8573,
+  "r2Log": 0.9673,
+  "holdoutResidualStd": 0.305933,
   "intervalCalibration": {
-    "q10": -0.43638,
-    "q90": 0.430102,
-    "rawGaussianCoverage80": 0.7905,
-    "calibratedCoverage80": 0.7986,
-    "avgIntervalWidthInr": 31659.48,
+    "q10": -0.378309,
+    "q90": 0.42091,
+    "rawGaussianCoverage80": 0.8143,
+    "calibratedCoverage80": 0.8036,
+    "avgIntervalWidthInr": 21948.96,
     "method": "gaussian"
   },
   "baselineComparison": {
     "formula": "basePrice x cityFactor x hospitalTypeFactor x roomFactor",
-    "baselineMaeInr": 9620.06,
-    "baselineRmseInr": 26488.11,
-    "baselineR2Inr": 0.8299,
-    "mlMaeInr": 11415.85,
-    "maeImprovementPct": -18.67
+    "baselineMaeInr": 4610.07,
+    "baselineRmseInr": 11070.22,
+    "baselineR2Inr": 0.931,
+    "mlMaeInr": 7498.19,
+    "maeImprovementPct": -62.65
   },
   "segmentComparison": [
     {
       "segment": "Outpatient / Scans (0 days)",
-      "count": 2963,
-      "baselineMaeInr": 669.85,
-      "mlMaeInr": 1288.98,
+      "count": 593,
+      "baselineMaeInr": 712.98,
+      "mlMaeInr": 1285.03,
       "winner": "Formula"
     },
     {
       "segment": "Routine Inpatient (1-3 days)",
-      "count": 3175,
-      "baselineMaeInr": 5071.39,
-      "mlMaeInr": 9112.17,
+      "count": 298,
+      "baselineMaeInr": 4261.33,
+      "mlMaeInr": 8692.71,
       "winner": "Formula"
     },
     {
       "segment": "Extended / Complex Stay (4+ days)",
-      "count": 3862,
-      "baselineMaeInr": 20226.36,
-      "mlMaeInr": 21079.27,
+      "count": 509,
+      "baselineMaeInr": 9354.48,
+      "mlMaeInr": 14037.35,
       "winner": "Formula"
     }
   ],
   "topFeatureImportances": [
     {
       "feature": "stay_days",
-      "importance": 0.638913
+      "importance": 0.661148
     },
     {
       "feature": "hospital_type=government",
-      "importance": 0.091292
-    },
-    {
-      "feature": "treatment_id=trt-01",
-      "importance": 0.052386
+      "importance": 0.044732
     },
     {
       "feature": "hospital_type=private",
-      "importance": 0.045929
+      "importance": 0.033752
     },
     {
-      "feature": "room_type=general",
-      "importance": 0.025108
+      "feature": "treatment_id=trt-125",
+      "importance": 0.031576
     },
     {
       "feature": "treatment_id=trt-08",
-      "importance": 0.02203
+      "importance": 0.011026
     },
     {
-      "feature": "treatment_id=trt-09",
-      "importance": 0.021609
+      "feature": "treatment_id=trt-124",
+      "importance": 0.010227
     },
     {
-      "feature": "treatment_id=trt-15",
-      "importance": 0.011336
+      "feature": "treatment_id=trt-132",
+      "importance": 0.010152
+    },
+    {
+      "feature": "treatment_id=trt-136",
+      "importance": 0.009581
     }
   ],
   "groupedFeatureImportances": {
-    "stay_days": 0.638913,
-    "treatment_id": 0.183285,
-    "hospital_type": 0.137221,
-    "room_type": 0.033648,
-    "city": 0.006522,
-    "city_tier": 0.000306,
-    "patient_age_band": 0.000105
+    "stay_days": 0.661148,
+    "treatment_id": 0.24928,
+    "hospital_type": 0.078603,
+    "city": 0.006803,
+    "room_type": 0.0035,
+    "patient_age_band": 0.000393,
+    "city_tier": 0.000273
   },
   "simulationAssumptions": [
     "Stay days are drawn from a treatment- and age-dependent distribution (older age bands shift longer).",

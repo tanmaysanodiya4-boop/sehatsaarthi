@@ -6,12 +6,16 @@ import { getAllHospitals } from "@/lib/data";
 export async function GET(req: NextRequest) {
   const specialty = req.nextUrl.searchParams.get("specialty")?.trim() || "General Medicine";
   const city = req.nextUrl.searchParams.get("city")?.trim() || "Bhopal";
+  const latParam = Number(req.nextUrl.searchParams.get("lat"));
+  const lngParam = Number(req.nextUrl.searchParams.get("lng"));
 
   const origin =
-    CITY_CENTERS[city as keyof typeof CITY_CENTERS] ??
-    (city === "Vidisha"
-      ? { lat: 23.5251, lng: 77.8081 }
-      : CITY_CENTERS.Bhopal);
+    Number.isFinite(latParam) && Number.isFinite(lngParam)
+      ? { lat: latParam, lng: lngParam }
+      : CITY_CENTERS[city as keyof typeof CITY_CENTERS] ??
+        (city === "Vidisha"
+          ? { lat: 23.5251, lng: 77.8081 }
+          : CITY_CENTERS.Bhopal);
 
   const dbRes = await queryDb<{
     doctor_id: string;

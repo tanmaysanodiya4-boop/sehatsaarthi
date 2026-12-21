@@ -34,6 +34,8 @@ import {
 } from "@/lib/reportParser";
 import { usePlans } from "@/lib/planStore";
 import { getAllTreatments } from "@/lib/data";
+import { useLocation } from "@/lib/locationProvider";
+import { LocationChip } from "@/components/LocationChip";
 
 interface DoctorSuggestion {
   doctorId: string;
@@ -99,9 +101,16 @@ export default function ReportAnalyzerPage() {
   const [planSaved, setPlanSaved] = useState(false);
 
   // Doctor suggestions & appointment booking
+  const sharedLoc = useLocation();
   const [city, setCity] = useState("Bhopal");
   const [doctors, setDoctors] = useState<DoctorSuggestion[]>([]);
   const [loadingDocs, setLoadingDocs] = useState(false);
+
+  useEffect(() => {
+    if (sharedLoc.hasExplicitLocation) {
+      setCity(sharedLoc.cityBucket);
+    }
+  }, [sharedLoc.hasExplicitLocation, sharedLoc.cityBucket]);
   const [bookingFac, setBookingFac] = useState<DoctorSuggestion | null>(null);
   const [bookName, setBookName] = useState("");
   const [bookPhone, setBookPhone] = useState("");
@@ -143,28 +152,45 @@ export default function ReportAnalyzerPage() {
     setRecordMsg(null);
   }, [items, lang]);
 
-  const loadDoctorSuggestions = useCallback(async (spec: string, targetCity: string) => {
-    setLoadingDocs(true);
-    try {
-      const res = await fetch(
-        `/api/report/doctors?specialty=${encodeURIComponent(spec)}&city=${encodeURIComponent(
-          targetCity
-        )}`
-      );
-      const json = await res.json();
-      setDoctors(json.doctors ?? []);
-    } catch {
-      setDoctors([]);
-    } finally {
-      setLoadingDocs(false);
-    }
-  }, []);
+  const loadDoctorSuggestions = useCallback(
+    async (spec: string, targetCity: string, lat?: number, lng?: number) => {
+      setLoadingDocs(true);
+      try {
+        const coordsQs =
+          lat !== undefined && lng !== undefined ? `&lat=${lat}&lng=${lng}` : "";
+        const res = await fetch(
+          `/api/report/doctors?specialty=${encodeURIComponent(
+            spec
+          )}&city=${encodeURIComponent(targetCity)}${coordsQs}`
+        );
+        const json = await res.json();
+        setDoctors(json.doctors ?? []);
+      } catch {
+        setDoctors([]);
+      } finally {
+        setLoadingDocs(false);
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     if (analysis?.suggestedSpecialty) {
-      loadDoctorSuggestions(analysis.suggestedSpecialty, city);
+      loadDoctorSuggestions(
+        analysis.suggestedSpecialty,
+        city,
+        sharedLoc.hasExplicitLocation ? sharedLoc.coords.lat : undefined,
+        sharedLoc.hasExplicitLocation ? sharedLoc.coords.lng : undefined
+      );
     }
-  }, [analysis?.suggestedSpecialty, city, loadDoctorSuggestions]);
+  }, [
+    analysis?.suggestedSpecialty,
+    city,
+    sharedLoc.hasExplicitLocation,
+    sharedLoc.coords.lat,
+    sharedLoc.coords.lng,
+    loadDoctorSuggestions,
+  ]);
 
   const applyParsedFromText = (text: string) => {
     const detailed = parseReportTextDetailed(text);
@@ -444,10 +470,15 @@ export default function ReportAnalyzerPage() {
               : "Guest mode: browser-only, nothing stored server-side"}
           </span>
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-          {lang === "hi" ? "मेडिकल रिपोर्ट विश्लेषक" : "Medical Report Analyzer"}
-        </h1>
-        <p className="text-sm text-slate-600">{rp.subtitle}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+              {lang === "hi" ? "मेडिकल रिपोर्ट विश्लेषक" : "Medical Report Analyzer"}
+            </h1>
+            <p className="text-sm text-slate-600">{rp.subtitle}</p>
+          </div>
+          <LocationChip />
+        </div>
       </section>
 
       {/* Input Card: Upload / Paste / 3 Sample Reports */}
@@ -1020,7 +1051,7 @@ export default function ReportAnalyzerPage() {
                         {d.specialty} · {d.qualification}
                       </p>
                       <p className="text-slate-600">
-                        {d.facilityName} · {d.distanceKm} km away
+                        {d.facilityName} · {d.distanceKm} km (~{Math.round(d.distanceKm * 1.3 * 10) / 10} km road approx.)
                       </p>
                       <p className="text-slate-600">
                         Languages: {d.languages.join(", ")} · Est. OPD Fee:{" "}
@@ -1045,10 +1076,10 @@ export default function ReportAnalyzerPage() {
                         </button>
                       ) : (
                         <Link
-                          href={`/hospitals?specialty=${encodeURIComponent(d.specialty)}`}
+                          href={`/doctors?specialty=${encodeURIComponent(d.specialty)}`}
                           className="font-bold text-[#0F766E] hover:underline"
                         >
-                          View Hospitals →
+                          {lang === "hi" ? "सभी डॉक्टर देखें →" : "Browse All Doctors →"}
                         </Link>
                       )}
                     </div>

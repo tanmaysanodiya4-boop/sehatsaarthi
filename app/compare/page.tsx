@@ -34,10 +34,13 @@ import { estimate } from "@/lib/costEstimator";
 import { calculateRealCost } from "@/lib/realCost";
 import {
   CITY_CENTERS,
+  computeDistanceMetrics,
   getNearestCity,
   haversineDistanceKm,
   type Coordinates,
 } from "@/lib/geo";
+import { useLocation } from "@/lib/locationProvider";
+import { LocationChip } from "@/components/LocationChip";
 import { useCompare } from "@/lib/compareStore";
 import { useLang } from "@/lib/i18n";
 import {
@@ -56,6 +59,7 @@ import {
 } from "@/components/CompareCharts";
 import { formatInr } from "@/components/CostCharts";
 import { AsliKharchaCompactCard } from "@/components/AsliKharchaCompactCard";
+import { SensitiveCareBanner } from "@/components/SensitiveCareBanner";
 
 const CITIES: City[] = ["Bhopal", "Indore", "Jabalpur"];
 const ROOM_TYPES: RoomType[] = ["general", "semi-private", "private"];
@@ -150,6 +154,7 @@ function CompareContent() {
   const [userGps, setUserGps] = useState<Coordinates | null>(null);
   const [locating, setLocating] = useState(false);
   const [geoWarning, setGeoWarning] = useState<string | null>(null);
+  const sharedLoc = useLocation();
   const [preferences, setPreferences] =
     useState<PreferenceSliders>(DEFAULT_PREFERENCES);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -171,7 +176,11 @@ function CompareContent() {
       .filter((h): h is Hospital => Boolean(h));
   }, [activeIds, liveFacilities]);
 
-  const referenceCoords: Coordinates = userGps ?? CITY_CENTERS[selectedCity];
+  const referenceCoords: Coordinates =
+    userGps ??
+    (sharedLoc.hasExplicitLocation
+      ? sharedLoc.coords
+      : CITY_CENTERS[selectedCity]);
 
   // Fetch server-side PostGIS / HBP / Demo Doctors comparison details when activeIds/treatment change
   useEffect(() => {
@@ -454,11 +463,12 @@ function CompareContent() {
 
       {/* Header */}
       <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <div>
+        <div className="space-y-2">
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             {cmp.title}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">{cmp.subtitle}</p>
+          <p className="text-sm text-slate-600">{cmp.subtitle}</p>
+          <LocationChip />
         </div>
         <Link
           href="/hospitals"
@@ -677,6 +687,9 @@ function CompareContent() {
         </section>
       </div>
 
+      {/* Sensitive Care Banner (Mental Health items) */}
+      {selectedTreatment?.sensitive && <SensitiveCareBanner />}
+
       {/* Highlighted "Our Recommendation" Card */}
       {topPick && (
         <section className="rounded-2xl border-2 border-[#0F766E] bg-gradient-to-br from-teal-50/80 via-white to-white p-6 shadow-sm">
@@ -852,12 +865,22 @@ function CompareContent() {
                       </span>
                     </div>
                   )}
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">{cmp.rows.distance}</span>
-                    <span className="font-semibold text-[#0F766E]">
-                      {item.candidate.distanceKm} km
-                    </span>
-                  </div>
+                  {(() => {
+                    const dm = computeDistanceMetrics(
+                      referenceCoords.lat,
+                      referenceCoords.lng,
+                      h.lat,
+                      h.lng
+                    );
+                    return (
+                      <div className="flex justify-between gap-2">
+                        <span className="text-slate-500">{cmp.rows.distance}</span>
+                        <span className="text-right font-semibold text-[#0F766E]">
+                          {dm.straightKm} km · {lang === "hi" ? dm.travelLabelHi : dm.travelLabelEn}
+                        </span>
+                      </div>
+                    );
+                  })()}
                   <div className="flex justify-between">
                     <span className="text-slate-500">{cmp.rows.rating}</span>
                     <span className="font-semibold text-amber-600">
@@ -1118,9 +1141,13 @@ function CompareContent() {
                 </td>
                 {ranked.map((item) => {
                   const liveRow = liveCompareMap[item.candidate.hospital.id];
-                  const roadKm =
-                    liveRow?.approx_road_km ??
-                    Math.round(item.candidate.distanceKm * 1.3 * 10) / 10;
+                  const dm = computeDistanceMetrics(
+                    referenceCoords.lat,
+                    referenceCoords.lng,
+                    item.candidate.hospital.lat,
+                    item.candidate.hospital.lng
+                  );
+                  const roadKm = liveRow?.approx_road_km ?? dm.approxRoadKm;
                   return (
                     <td
                       key={item.candidate.hospital.id}
@@ -1133,7 +1160,7 @@ function CompareContent() {
                         </span>
                       </div>
                       <div className="mt-0.5 text-[11px] font-medium text-slate-500">
-                        ~{roadKm} km approximate road (haversine × 1.3)
+                        ~{roadKm} km approx. road · {lang === "hi" ? dm.travelLabelHi : dm.travelLabelEn.split(" · ")[1]}
                       </div>
                     </td>
                   );

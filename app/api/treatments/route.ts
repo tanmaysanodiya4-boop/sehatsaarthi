@@ -15,6 +15,8 @@ export async function GET(request: NextRequest) {
     id: string;
     name: string;
     specialty: string;
+    category: Treatment["category"] | null;
+    sensitive: boolean | null;
     base_price: string;
     breakdown: Treatment["breakdown"];
     typical_stay_days: number;
@@ -24,12 +26,12 @@ export async function GET(request: NextRequest) {
     hbp_procedure_codes: string[];
   }>(
     specialty
-      ? `SELECT id, name, specialty, base_price::text, breakdown, typical_stay_days,
+      ? `SELECT id, name, specialty, category, sensitive, base_price::text, breakdown, typical_stay_days,
                 pmjay_covered, covered_share::text, provenance::text, hbp_procedure_codes
          FROM treatments
          WHERE LOWER(specialty) = LOWER($1)
          ORDER BY is_core_20 DESC, id ASC;`
-      : `SELECT id, name, specialty, base_price::text, breakdown, typical_stay_days,
+      : `SELECT id, name, specialty, category, sensitive, base_price::text, breakdown, typical_stay_days,
                 pmjay_covered, covered_share::text, provenance::text, hbp_procedure_codes
          FROM treatments
          ORDER BY is_core_20 DESC, id ASC;`,
@@ -41,6 +43,8 @@ export async function GET(request: NextRequest) {
       id: row.id,
       name: row.name,
       specialty: row.specialty,
+      category: row.category ?? undefined,
+      sensitive: Boolean(row.sensitive),
       basePrice: Number(row.base_price),
       breakdown: row.breakdown,
       typicalStayDays: row.typical_stay_days,

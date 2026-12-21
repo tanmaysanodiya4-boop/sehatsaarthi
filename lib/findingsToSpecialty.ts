@@ -86,8 +86,8 @@ const FINDING_RULES: FindingMappingRule[] = [
   },
   {
     matchTerms: ["tsh", "t4", "t3", "thyroid"],
-    clinicalLabel: "General Medicine / Endocrinology (Thyroid)",
-    hospitalSpecialty: "General Medicine",
+    clinicalLabel: "Endocrinology / General Medicine (Thyroid)",
+    hospitalSpecialty: "Endocrinology",
     meaningEn:
       "TSH or thyroid hormone values outside the range can be associated with an underactive or overactive thyroid pattern, often confirmed alongside symptoms.",
     meaningHi:
@@ -105,8 +105,8 @@ const FINDING_RULES: FindingMappingRule[] = [
   },
   {
     matchTerms: ["sgpt", "sgot", "alt", "ast", "bilirubin"],
-    clinicalLabel: "General Surgery / Gastroenterology & Hepatology (Liver)",
-    hospitalSpecialty: "General Surgery",
+    clinicalLabel: "Gastroenterology & Hepatology (Liver)",
+    hospitalSpecialty: "Gastroenterology",
     meaningEn:
       "Elevated liver enzymes or bilirubin can be seen with fatty liver, viral infections, gallbladder stress, or certain medicines.",
     meaningHi:

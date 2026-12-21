@@ -125,7 +125,7 @@ async function runTests() {
   assert.equal(fallbackRes.status, 200);
   assert.equal(fallbackJson.mode, "offline");
   assert.equal(fallbackJson.facilities.length, 30);
-  assert.equal(fallbackJson.treatments.length, 20);
+  assert.ok(fallbackJson.treatments.length >= 120, `Expected >=120 treatments, got ${fallbackJson.treatments.length}`);
   console.log(
     `[PASS] Fallback test (DATABASE_URL unset): status=${fallbackRes.status}, mode=${fallbackJson.mode}, facilities=${fallbackJson.facilities.length}, treatments=${fallbackJson.treatments.length}`
   );

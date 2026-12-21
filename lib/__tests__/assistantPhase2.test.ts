@@ -115,8 +115,8 @@ function runTests() {
 
   // 8. Curated knowledgeMapper checks (strictly via /lib/data.ts)
   const catalog = getCuratedCatalogSummary();
-  assert.equal(catalog.specialties.length, 14);
-  assert.equal(catalog.treatments.length, 20);
+  assert.ok(catalog.specialties.length >= 22, `Expected >=22 specialties, got ${catalog.specialties.length}`);
+  assert.ok(catalog.treatments.length >= 120, `Expected >=120 treatments, got ${catalog.treatments.length}`);
 
   const bpCond = findRelatedConditionForContext(
     hBp.currentNormalized,

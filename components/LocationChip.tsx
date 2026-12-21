@@ -1,0 +1,41 @@
+"use client";
+
+import React from "react";
+import { LocateFixed, MapPin, RefreshCw } from "lucide-react";
+import { useLang } from "@/lib/i18n";
+import { useLocation } from "@/lib/locationProvider";
+
+export function LocationChip({ className = "" }: { className?: string }) {
+  const { lang } = useLang();
+  const { status, labelEn, labelHi, openSheet, hasExplicitLocation } =
+    useLocation();
+
+  const isGps = status === "granted";
+
+  return (
+    <button
+      type="button"
+      onClick={openSheet}
+      className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
+        isGps
+          ? "border-[#0F766E]/40 bg-teal-50 text-[#0F766E] hover:bg-teal-100"
+          : hasExplicitLocation
+          ? "border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-100"
+          : "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+      } ${className}`}
+    >
+      {isGps ? (
+        <LocateFixed className="h-3.5 w-3.5 shrink-0 text-[#0F766E]" />
+      ) : status === "stale" ? (
+        <RefreshCw className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+      ) : (
+        <MapPin className="h-3.5 w-3.5 shrink-0" />
+      )}
+      <span>{lang === "hi" ? labelHi : labelEn}</span>
+      <span className="text-slate-400">·</span>
+      <span className="underline">
+        {lang === "hi" ? "बदलें" : "Change"}
+      </span>
+    </button>
+  );
+}

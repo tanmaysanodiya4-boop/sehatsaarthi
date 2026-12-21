@@ -22,6 +22,7 @@ import {
   ReceiptText,
   Sparkles,
   Stethoscope,
+  UserRound,
   WifiOff,
   X,
 } from "lucide-react";
@@ -40,6 +41,7 @@ interface NavItem {
     | "billCheck"
     | "report"
     | "hospitals"
+    | "doctors"
     | "compare"
     | "insights"
     | "plan";
@@ -55,6 +57,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/bill-check", key: "billCheck", icon: ReceiptText },
   { href: "/report", key: "report", icon: FileHeart },
   { href: "/hospitals", key: "hospitals", icon: Building2 },
+  { href: "/doctors", key: "doctors", icon: UserRound },
   { href: "/compare", key: "compare", icon: GitCompare },
   { href: "/insights", key: "insights", icon: BarChart3 },
   { href: "/plan", key: "plan", icon: ClipboardList },

@@ -161,6 +161,116 @@ const SPECIALTY_METADATA: Record<string, SpecialtyMeta> = {
         "Radiology & Diagnostics center doctor ke kehne par MRI, CT scan, X-ray aur ultrasound jaanch karte hain.",
     },
   },
+  Psychiatry: {
+    specialty: "Psychiatry",
+    requiredTopics: ["duration", "severity", "red_flag_check"],
+    whySuggested: {
+      en: "Psychiatry offers confidential medical evaluation and care for depression, severe anxiety, sleep issues, and emotional distress. For 24x7 helpline support call Tele-MANAS at 14416.",
+      hi: "मनोरोग (साइकियाट्री) विभाग अवसाद, गंभीर चिंता, नींद की समस्या और मानसिक तनाव के लिए गोपनीय देखभाल देता है। 24x7 निःशुल्क मदद के लिए Tele-MANAS 14416 उपलब्ध है।",
+      hinglish:
+        "Psychiatry department depression, ghabrahat, neend na aane aur mansik pareshani ke liye confidential care deta hai. 24x7 madad ke liye Tele-MANAS 14416 par bhi baat ki ja sakti hai.",
+    },
+  },
+  "Clinical Psychology/Counselling": {
+    specialty: "Clinical Psychology/Counselling",
+    requiredTopics: ["duration", "severity", "red_flag_check"],
+    whySuggested: {
+      en: "Clinical psychologists and counsellors provide structured talk therapy, stress support, and behavioral assessments in a private setting.",
+      hi: "क्लिनिकल साइकोलॉजिस्ट और काउंसलर गोपनीय बातचीत थेरेपी, तनाव प्रबंधन और मनोवैज्ञानिक मूल्यांकन में मदद करते हैं।",
+      hinglish:
+        "Clinical Psychology / Counselling mein baat-cheet therapy, stress support aur psychological assessment ki jaati hai.",
+    },
+  },
+  Dermatology: {
+    specialty: "Dermatology",
+    requiredTopics: ["body_location", "duration"],
+    whySuggested: {
+      en: "Dermatology diagnoses and treats skin rashes, itching, fungal infections, allergies, and scalp concerns.",
+      hi: "त्वचा रोग (डर्मेटोलॉजी) विभाग चकत्ते, खुजली, फंगल संक्रमण और एलर्जी की जांच करता है।",
+      hinglish:
+        "Dermatology twacha par daane, khujli, allergy aur fungal infection ki jaanch karta hai.",
+    },
+  },
+  Gastroenterology: {
+    specialty: "Gastroenterology",
+    requiredTopics: ["duration", "severity", "associated_symptoms"],
+    whySuggested: {
+      en: "Gastroenterology evaluates persistent acidity, reflux, liver enzymes, jaundice, and digestive endoscopy needs.",
+      hi: "गैस्ट्रोएंटरोलॉजी विभाग लगातार एसिडिटी, पीलिया, लिवर और पाचन तंत्र से जुड़ी जांच करता है।",
+      hinglish:
+        "Gastroenterology lagatar acidity, liver, piliya aur pachan se judi samasyaon ki jaanch karta hai.",
+    },
+  },
+  Endocrinology: {
+    specialty: "Endocrinology",
+    requiredTopics: ["duration", "associated_symptoms"],
+    whySuggested: {
+      en: "Endocrinology specializes in thyroid balance, diabetes control, PCOS, and hormone-related evaluations.",
+      hi: "एंडोक्रिनोलॉजी विभाग थायरॉइड, डायबिटीज, पीसीओएस और हार्मोन संतुलन की विशेषज्ञ देखभाल करता है।",
+      hinglish:
+        "Endocrinology thyroid, diabetes aur hormone balance se judi jaanch aur dekhbhal ke liye hai.",
+    },
+  },
+  Oncology: {
+    specialty: "Oncology",
+    requiredTopics: ["duration", "associated_symptoms"],
+    whySuggested: {
+      en: "Oncology evaluates suspicious lumps, biopsy needs, cancer screening, chemotherapy, and radiotherapy care.",
+      hi: "ऑन्कोलॉजी विभाग कैंसर स्क्रीनिंग, बायोप्सी, कीमोथेरेपी और रेडियोथेरेपी से जुड़ी देखभाल करता है।",
+      hinglish:
+        "Oncology screening, biopsy report aur cancer care options ke mulyankan ke liye sahi vibhag hai.",
+    },
+  },
+  Physiotherapy: {
+    specialty: "Physiotherapy",
+    requiredTopics: ["body_location", "duration"],
+    whySuggested: {
+      en: "Physiotherapy supports post-fracture mobility recovery, joint stiffness, back pain rehab, and guided exercises.",
+      hi: "फिजियोथेरेपी फ्रैक्चर के बाद रिकवरी, जोड़ों की जकड़न और कमर दर्द के पुनर्वास में मदद करती है।",
+      hinglish:
+        "Physiotherapy haddi tootne ke baad recovery, kamar ya jodon ki jakdan kam karne mein madad karti hai.",
+    },
+  },
+  "Plastic & Burns": {
+    specialty: "Plastic & Burns",
+    requiredTopics: ["severity", "red_flag_check"],
+    whySuggested: {
+      en: "Plastic & Burns units handle burn dressing, reconstructive wound care, and contracture release.",
+      hi: "प्लास्टिक एवं बर्न्स विभाग जलने के घाव, ड्रेसिंग और पुनर्निर्माण सर्जरी की देखभाल करता है।",
+      hinglish:
+        "Plastic & Burns unit jalne ke ghav ki dressing aur reconstructive dekhbhal karta hai.",
+    },
+  },
+  "Neonatology (NICU)": {
+    specialty: "Neonatology (NICU)",
+    requiredTopics: ["severity", "red_flag_check"],
+    whySuggested: {
+      en: "Neonatology (NICU) provides specialized intensive monitoring for premature babies and unwell newborns.",
+      hi: "नियोनेटोलॉजी (NICU) समय से पहले जन्मे और बीमार नवजात शिशुओं की गहन देखभाल करता है।",
+      hinglish:
+        "Neonatology (NICU) kamzor ya bimar navjat shishuon ki special intensive care ke liye hai.",
+    },
+  },
+  Pathology: {
+    specialty: "Pathology",
+    requiredTopics: ["chief_complaint"],
+    whySuggested: {
+      en: "Pathology labs run blood panels (CBC, Sugar/HbA1c, Lipid, LFT, KFT, Thyroid) advised by your clinician.",
+      hi: "पैथोलॉजी लैब डॉक्टर द्वारा बताई गई खून व यूरिन की जांच (CBC, शुगर, थायरॉइड, LFT/KFT) करती है।",
+      hinglish:
+        "Pathology labs doctor ki salah par CBC, sugar/HbA1c, thyroid, LFT aur KFT blood tests karti hain.",
+    },
+  },
+  "Emergency/Trauma": {
+    specialty: "Emergency/Trauma",
+    requiredTopics: ["red_flag_check"],
+    whySuggested: {
+      en: "Emergency/Trauma bays handle urgent injuries, fractures, chest discomfort, and acute stabilization 24x7.",
+      hi: "इमरजेंसी/ट्रॉमा विभाग चोट, दुर्घटना और तुरंत स्थिर करने वाली आपातकालीन देखभाल 24x7 देता है।",
+      hinglish:
+        "Emergency/Trauma bay chot, accident aur turant stabilization ke liye 24x7 khula rehta hai.",
+    },
+  },
   "General Medicine": DEFAULT_META,
 };
 

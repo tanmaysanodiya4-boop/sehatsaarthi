@@ -329,8 +329,8 @@ export async function runHbpAndTreatmentsImport(
     });
   }
 
-  // Step 2: Polite network acquisition attempts if still in fallback mode
-  if (mode === "fallback_modeled") {
+  // Step 2: Polite network acquisition attempts if still in fallback mode (skippable via --skip-download)
+  if (mode === "fallback_modeled" && !process.argv.includes("--skip-download")) {
     const directUrlA =
       "https://pmjay.gov.in/sites/default/files/2022-04/HBP%202022%20..pdf";
     const candidates: string[] = [directUrlA];
@@ -570,18 +570,20 @@ export async function runHbpAndTreatmentsImport(
 
     await client.query(
       `INSERT INTO treatments (
-         id, name, specialty, hbp_procedure_codes, base_price, typical_stay_days,
+         id, name, specialty, category, sensitive, hbp_procedure_codes, base_price, typical_stay_days,
          breakdown, pmjay_covered, covered_share, is_core_20,
          source_id, provenance, confidence, verified_at, notes
        )
        VALUES (
-         $1, $2, $3, $4, $5, $6,
-         $7::jsonb, $8, $9, $10,
-         $11, $12::provenance_type, $13, $14, $15
+         $1, $2, $3, $4, $5, $6, $7, $8,
+         $9::jsonb, $10, $11, $12,
+         $13, $14::provenance_type, $15, $16, $17
        )
        ON CONFLICT (id) DO UPDATE SET
          name = EXCLUDED.name,
          specialty = EXCLUDED.specialty,
+         category = EXCLUDED.category,
+         sensitive = EXCLUDED.sensitive,
          hbp_procedure_codes = EXCLUDED.hbp_procedure_codes,
          base_price = EXCLUDED.base_price,
          typical_stay_days = EXCLUDED.typical_stay_days,
@@ -598,6 +600,8 @@ export async function runHbpAndTreatmentsImport(
         t.id,
         t.name,
         t.specialty,
+        t.category,
+        t.sensitive,
         [t.hbpProcedureCode],
         t.basePrice,
         t.typicalStayDays,

@@ -144,9 +144,9 @@ def main() -> None:
         X_train, y_log_train, test_size=0.2, random_state=42
     )
     cal_model = GradientBoostingRegressor(
-        n_estimators=120,
+        n_estimators=250,
         max_depth=3,
-        learning_rate=0.1,
+        learning_rate=0.12,
         subsample=0.9,
         random_state=42,
     )
@@ -156,11 +156,11 @@ def main() -> None:
     q10 = float(np.quantile(cal_residuals, 0.10))
     q90 = float(np.quantile(cal_residuals, 0.90))
 
-    # Final model trained on full 2,400-row training set
+    # Final model trained on full training set
     model = GradientBoostingRegressor(
-        n_estimators=120,
+        n_estimators=250,
         max_depth=3,
-        learning_rate=0.1,
+        learning_rate=0.12,
         subsample=0.9,
         random_state=42,
     )
@@ -390,7 +390,7 @@ def main() -> None:
         json.dump(metrics_payload, f, indent=2)
 
     size_kb = EXPORT_PATH.stat().st_size / 1024
-    print(f"Trained GBR ({len(artifact['trees'])} trees, max_depth=3, lr=0.1, subsample=0.9)")
+    print(f"Trained GBR ({len(artifact['trees'])} trees, max_depth={model.max_depth}, lr={model.learning_rate}, subsample={model.subsample})")
     print(f"Split: train={len(X_train)} rows, test={len(X_test)} rows (total={len(df)})")
     print(f"ML MAE  (INR): Rs {mae_inr:,.2f}")
     print(f"ML RMSE (INR): Rs {rmse_inr:,.2f}")
