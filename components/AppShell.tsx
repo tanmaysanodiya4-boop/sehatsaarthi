@@ -17,7 +17,6 @@ import {
   Building2,
   Calendar,
   ChevronDown,
-  ClipboardList,
   Database,
   Download,
   FileHeart,
@@ -67,7 +66,7 @@ const EXISTING_ROUTES = new Set<string>([
   "/tools",
   "/report",
   "/insights",
-  "/plan",
+  "/appointments",
   "/trust",
   "/demo",
   "/account",
@@ -158,7 +157,6 @@ const MORE_GROUPS: MoreGroup[] = [
     titleHi: "मेरा डेटा",
     items: [
       { href: "/appointments", labelEn: "Appointments", labelHi: "अपॉइंटमेंट्स", icon: Calendar },
-      { href: "/plan", labelEn: "My Plan", labelHi: "मेरा प्लान", icon: ClipboardList },
     ],
   },
   {
@@ -407,16 +405,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   // Mobile 5-item bottom bar
   const mobileBottomNav = useMemo(() => {
-    const fifthItem = EXISTING_ROUTES.has("/appointments")
-      ? { href: "/appointments", en: "Appointments", hi: "अपॉइंटमेंट्स", icon: Calendar }
-      : { href: "/plan", en: "My Plan", hi: "मेरा प्लान", icon: ClipboardList };
-
     return [
       { href: "/", en: "Home", hi: "होम", icon: Home },
       { href: "/assistant", en: "Health Check", hi: "स्वास्थ्य जांच", icon: Stethoscope },
       { href: "/hospitals", en: "Find care", hi: "देखभाल", icon: Building2 },
       { href: "/asli-kharcha", en: "Asli Kharcha", hi: "असली खर्च", icon: Sparkles },
-      fifthItem,
+      { href: "/appointments", en: "Appointments", hi: "अपॉइंटमेंट्स", icon: Calendar },
     ];
   }, []);
 

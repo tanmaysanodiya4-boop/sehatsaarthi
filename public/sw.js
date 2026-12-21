@@ -12,7 +12,7 @@ const CORE_ROUTES = [
   "/hospitals",
   "/compare",
   "/insights",
-  "/plan",
+  "/appointments",
   "/health",
   "/bill-check",
   "/report",

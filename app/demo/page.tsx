@@ -22,12 +22,7 @@ import { calculateRealCost } from "@/lib/realCost";
 import { SYNTHETIC_SAMPLE_BILLS, parseBillText } from "@/lib/billParser";
 import { analyzeBill } from "@/lib/billAnalyzer";
 import { formatInr } from "@/components/CostCharts";
-import {
-  PENDING_PLAN_KEY,
-  PLANS_STORAGE_KEY,
-  PROFILE_STORAGE_KEY,
-  clearAllPlanData,
-} from "@/lib/planStore";
+import { clearAllLocalUserData } from "@/lib/appointments";
 import { useCompare } from "@/lib/compareStore";
 
 const COMPARE_IDS = ["bhp-01", "bhp-05", "bhp-06"];
@@ -315,10 +310,7 @@ export default function DemoModePage() {
 
   const handleResetDemoData = () => {
     try {
-      clearAllPlanData();
-      window.localStorage.removeItem(PLANS_STORAGE_KEY);
-      window.localStorage.removeItem(PROFILE_STORAGE_KEY);
-      window.localStorage.removeItem(PENDING_PLAN_KEY);
+      clearAllLocalUserData();
       window.localStorage.removeItem("sehatsaarthi_compare_ids");
     } catch {
       // Ignore storage errors in restricted browsing contexts
@@ -327,8 +319,8 @@ export default function DemoModePage() {
     setActiveStep(0);
     setResetMessage(
       lang === "hi"
-        ? "सभी डेमो व स्थानीय ब्राउज़र डेटा (प्लान, प्रोफ़ाइल, लंबित प्लान और तुलना सूची) साफ़ कर दिए गए हैं।"
-        : "Demo data reset: cleared all local plans, health profile, pending plan, and hospital comparison selections."
+        ? "सभी डेमो व स्थानीय ब्राउज़र डेटा (अपॉइंटमेंट्स, असिस्टेंट मेमोरी और तुलना सूची) साफ़ कर दिए गए हैं।"
+        : "Demo data reset: cleared all local appointments, assistant memory, and hospital comparison selections."
     );
   };
 

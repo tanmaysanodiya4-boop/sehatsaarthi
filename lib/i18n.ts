@@ -33,7 +33,7 @@ export const dictionaries = {
       hospitals: "Hospitals",
       doctors: "Doctors",
       compare: "Compare",
-      plan: "My Plan",
+      plan: "Appointments",
       health: "Health Library",
       insights: "Insights",
     },
@@ -69,8 +69,8 @@ export const dictionaries = {
         desc: "Side-by-side comparison of cost, facilities, and ratings with clear recommendation reasoning.",
       },
       plan: {
-        title: "My Health Plan",
-        desc: "Save your treatment budget, consultation checklist, expenses, and follow-up reminders locally.",
+        title: "Appointments & Budgets",
+        desc: "Save your treatment budget, hospital visit date, and live days-left reminder locally.",
       },
       health: {
         title: "Health Library (A–Z)",
@@ -742,7 +742,7 @@ export const dictionaries = {
       hospitals: "अस्पताल",
       doctors: "डॉक्टर्स",
       compare: "तुलना",
-      plan: "मेरा प्लान",
+      plan: "अपॉइंटमेंट्स",
       health: "स्वास्थ्य कोश",
       insights: "डेटा अंतर",
     },
@@ -778,8 +778,8 @@ export const dictionaries = {
         desc: "लागत, सुविधाओं और रेटिंग की तुलना करें और स्पष्ट सिफारिश कारण जानें।",
       },
       plan: {
-        title: "मेरा हेल्थ प्लान",
-        desc: "अपना इलाज बजट, जांच चेकलिस्ट, खर्च और फॉलो-अप रिमाइंडर सुरक्षित रखें।",
+        title: "अपॉइंटमेंट्स व बजट",
+        desc: "अपना इलाज बजट, अस्पताल विज़िट की तारीख और काउंटडाउन रिमाइंडर सुरक्षित रखें।",
       },
       health: {
         title: "स्वास्थ्य कोश (A–Z)",

@@ -32,7 +32,7 @@ import {
   type SyntheticReportSample,
   type ValueStatus,
 } from "@/lib/reportParser";
-import { usePlans } from "@/lib/planStore";
+import { useAppointments } from "@/lib/appointments";
 import { getAllTreatments } from "@/lib/data";
 import { useLocation } from "@/lib/locationProvider";
 import { LocationChip } from "@/components/LocationChip";
@@ -84,7 +84,7 @@ export default function ReportAnalyzerPage() {
   const rp = t.reportPage;
   const bc = t.billCheckPage;
 
-  const { plans, addCheckpoint, createPlan } = usePlans();
+  const { addAppointment } = useAppointments();
 
   const [inputMode, setInputMode] = useState<"upload" | "paste">("upload");
   const [ocrLang, setOcrLang] = useState<OcrLanguage>("eng+hin");
@@ -297,56 +297,32 @@ export default function ReportAnalyzerPage() {
     }
   };
 
-  const handleSaveFollowUpPlan = () => {
+  const handleSaveFollowUpPlan = async () => {
     if (!analysis) return;
     const due90 = addDaysIso(90);
-    const due7 = addDaysIso(7);
-    const targetPlan = plans[0];
-
-    if (targetPlan) {
-      addCheckpoint(targetPlan.id, {
-        title:
-          lang === "hi"
-            ? `${analysis.suggestedSpecialty} डॉक्टर से रिपोर्ट दिखाएं`
-            : `Review lab report with ${analysis.suggestedSpecialty} doctor`,
-        dueDate: due7,
-        reminderTime: "10:00",
-        estimatedCost: 600,
-      });
-      addCheckpoint(targetPlan.id, {
-        title:
-          lang === "hi"
-            ? "3 महीने बाद फॉलो-अप लैब टेस्ट दोहराएं"
-            : "Repeat follow-up lab test (3 months)",
-        dueDate: due90,
-        reminderTime: "08:30",
-        estimatedCost: 1200,
-      });
-    } else {
-      const treatments = getAllTreatments();
-      const trt =
-        treatments.find((x) => x.id === analysis.suggestedTreatmentId) ??
-        treatments[0];
-      const created = createPlan({
-        treatmentId: trt.id,
-        treatmentName: trt.name,
-        city: city === "Indore" || city === "Jabalpur" ? city : "Bhopal",
-        roomType: "general",
-        budget: 5000,
-        targetDate: due90,
-        checkpoints: [],
-        expenses: [],
-      });
-      addCheckpoint(created.id, {
-        title:
-          lang === "hi"
-            ? "3 महीने बाद फॉलो-अप लैब टेस्ट दोहराएं"
-            : "Repeat follow-up lab test (3 months)",
-        dueDate: due90,
-        reminderTime: "08:30",
-        estimatedCost: 1200,
-      });
-    }
+    const treatments = getAllTreatments();
+    const trt =
+      treatments.find((x) => x.id === analysis.suggestedTreatmentId) ??
+      treatments[0];
+    await addAppointment({
+      treatmentId: trt.id,
+      treatmentName:
+        lang === "hi"
+          ? `${trt.name} — फॉलो-अप लैब और डॉक्टर परामर्श`
+          : `${trt.name} — Repeat lab & doctor follow-up`,
+      hospitalId: null,
+      hospitalName:
+        lang === "hi" ? `${city} विशेषज्ञ क्लिनिक` : `${city} Specialist OPD`,
+      city: city === "Indore" || city === "Jabalpur" ? city : "Bhopal",
+      department: analysis.suggestedSpecialty,
+      budget: 2500,
+      appointmentDate: due90,
+      time: "09:30",
+      note:
+        lang === "hi"
+          ? "3 महीने बाद रिपोर्ट दोहराने और डॉक्टर से परामर्श का रिमाइंडर"
+          : "3-month repeat lab test & specialist follow-up reminder from Report Analyzer",
+    });
     setPlanSaved(true);
   };
 

@@ -17,7 +17,7 @@ import {
   User,
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
-import { usePlans } from "@/lib/planStore";
+import { useAppointments } from "@/lib/appointments";
 import { formatInr } from "@/components/CostCharts";
 
 interface AccountPayload {
@@ -67,7 +67,7 @@ interface AccountPayload {
 export default function AccountPage() {
   const { lang } = useLang();
   const router = useRouter();
-  const { plans: localPlans } = usePlans();
+  const { appointments: localPlans } = useAppointments();
 
   const [data, setData] = useState<AccountPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -283,8 +283,8 @@ export default function AccountPage() {
               <ClipboardList className="h-4 w-4 text-[#0F766E]" />
               <span>{lang === "hi" ? "सिंक किए गए हेल्थ प्लान" : "Saved Account Plans"}</span>
             </h2>
-            <Link href="/plan" className="text-xs font-semibold text-[#0F766E] hover:underline">
-              {lang === "hi" ? "प्लान पेज खोलें" : "Open /plan"}
+            <Link href="/appointments" className="text-xs font-semibold text-[#0F766E] hover:underline">
+              {lang === "hi" ? "अपॉइंटमेंट्स खोलें" : "Open /appointments"}
             </Link>
           </div>
           {data?.plans.length === 0 ? (

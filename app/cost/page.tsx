@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
-  BookmarkPlus,
   Building2,
   Check,
   ChevronDown,
@@ -28,6 +27,7 @@ import {
 } from "@/components/CostCharts";
 import { AsliKharchaCompactCard } from "@/components/AsliKharchaCompactCard";
 import { SensitiveCareBanner } from "@/components/SensitiveCareBanner";
+import { AddToPlanFlow } from "@/components/AddToPlanFlow";
 
 const CITIES: City[] = ["Bhopal", "Indore", "Jabalpur"];
 const HOSPITAL_TYPES: HospitalType[] = ["government", "trust", "private"];
@@ -96,7 +96,6 @@ function CostEstimatorContent() {
   const [result, setResult] = useState<CostEstimationOutput | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [savedStub, setSavedStub] = useState(false);
 
   const selectedTreatment: Treatment | undefined = useMemo(
     () => treatments.find((tr) => tr.id === treatmentId),
@@ -137,7 +136,6 @@ function CostEstimatorContent() {
     }) => {
       setLoading(true);
       setError(null);
-      setSavedStub(false);
       try {
         const res = await fetch("/api/estimate", {
           method: "POST",
@@ -557,30 +555,16 @@ function CostEstimatorContent() {
 
                 {/* Action Buttons */}
                 <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      try {
-                        window.localStorage.setItem(
-                          "sehat_pending_plan",
-                          JSON.stringify({
-                            treatmentId: result.treatment.id,
-                            city,
-                            roomType,
-                            estimatedCost: result.range.high,
-                            savedAt: new Date().toISOString(),
-                          })
-                        );
-                      } catch {
-                        // Ignore storage errors
-                      }
-                      setSavedStub(true);
-                    }}
-                    className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 transition-colors hover:border-[#0F766E]/40 hover:bg-teal-50/40"
-                  >
-                    <BookmarkPlus className="h-4 w-4 text-[#0F766E]" />
-                    <span>{cp.savePlanBtn}</span>
-                  </button>
+                  <AddToPlanFlow
+                    treatmentId={result.treatment.id}
+                    treatmentName={result.treatment.name}
+                    city={city}
+                    department={result.treatment.specialty}
+                    estimateLow={result.range.low}
+                    estimateHigh={result.range.high}
+                    buttonLabel={cp.savePlanBtn}
+                    buttonClassName="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 transition-colors hover:border-[#0F766E]/40 hover:bg-teal-50/40"
+                  />
 
                   <Link
                     href={`/hospitals?treatment=${encodeURIComponent(
@@ -592,18 +576,6 @@ function CostEstimatorContent() {
                     <span>{cp.findHospitalsBtn}</span>
                   </Link>
                 </div>
-
-                {savedStub && (
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-teal-50 px-3.5 py-2.5 text-xs font-medium text-[#0F766E] ring-1 ring-teal-200">
-                    <span>{cp.savedStubNotice}</span>
-                    <Link
-                      href="/plan"
-                      className="font-bold underline hover:text-[#115E59]"
-                    >
-                      {t.upcomingBanner.openPlan} →
-                    </Link>
-                  </div>
-                )}
 
                 <p className="mt-4 flex items-center gap-1.5 text-xs text-slate-500">
                   <Info className="h-3.5 w-3.5 shrink-0" />

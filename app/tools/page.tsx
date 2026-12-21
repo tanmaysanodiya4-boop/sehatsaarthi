@@ -73,9 +73,12 @@ export default function ToolsHubPage() {
       accent: "bg-violet-50 text-violet-700",
     },
     {
-      href: "/plan",
-      title: t.features.plan.title,
-      desc: t.features.plan.desc,
+      href: "/appointments",
+      title: lang === "hi" ? "मेरे अपॉइंटमेंट्स" : "My Appointments",
+      desc:
+        lang === "hi"
+          ? "इलाज के बजट, अस्पताल विज़िट की तारीखें और काउंटडाउन रिमाइंडर देखें।"
+          : "Track upcoming hospital visits, planned budgets, and days-left reminders.",
       icon: ClipboardList,
       accent: "bg-orange-50 text-orange-700",
     },

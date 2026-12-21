@@ -1,14 +1,11 @@
 "use client";
 
 import React, { Suspense, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
-  BookmarkCheck,
-  BookmarkPlus,
   Building2,
   CheckCircle2,
   IndianRupee,
@@ -36,12 +33,12 @@ import {
 } from "@/lib/realCost";
 import { useLang } from "@/lib/i18n";
 import { useDataTrust } from "@/lib/dataProvider";
-import { PENDING_PLAN_KEY } from "@/lib/planStore";
 import type { RoomType } from "@/lib/types";
 import { TreatmentPicker } from "@/components/TreatmentPicker";
 import { RealCostWaterfallChart } from "@/components/RealCostWaterfallChart";
 import { formatInr } from "@/components/CostCharts";
 import { SensitiveCareBanner } from "@/components/SensitiveCareBanner";
+import { AddToPlanFlow } from "@/components/AddToPlanFlow";
 
 const ROOM_TYPES: RoomType[] = ["general", "semi-private", "private"];
 
@@ -99,7 +96,6 @@ function AsliKharchaContent() {
 
   // Step 4 controls
   const [worstCase, setWorstCase] = useState<boolean>(false);
-  const [savedNotice, setSavedNotice] = useState<boolean>(false);
 
   useEffect(() => {
     if (urlTreatment && treatments.some((tr) => tr.id === urlTreatment)) {
@@ -184,10 +180,6 @@ function AsliKharchaContent() {
     ]
   );
 
-  useEffect(() => {
-    setSavedNotice(false);
-  }, [treatmentId, hospitalId, roomType, worstCase]);
-
   const handleApplyLever = (lever: CostReductionLever) => {
     if (lever.targetHospitalId) {
       setHospitalId(lever.targetHospitalId);
@@ -195,29 +187,6 @@ function AsliKharchaContent() {
     if (lever.targetRoomType) {
       setRoomType(lever.targetRoomType);
     }
-  };
-
-  const handleSaveToPlan = () => {
-    if (!result) return;
-    const budgetToSave = worstCase
-      ? result.realOutOfPocket.p90
-      : result.realOutOfPocket.high;
-    try {
-      window.localStorage.setItem(
-        PENDING_PLAN_KEY,
-        JSON.stringify({
-          treatmentId: result.treatmentId,
-          hospitalId: result.hospitalId,
-          city: selectedHospital?.city ?? "Bhopal",
-          roomType: result.roomType,
-          estimatedCost: budgetToSave,
-          savedAt: new Date().toISOString(),
-        })
-      );
-    } catch {
-      // Ignore storage errors
-    }
-    setSavedNotice(true);
   };
 
   return (
@@ -619,27 +588,21 @@ function AsliKharchaContent() {
                   <span>{ak.worstCaseToggle}</span>
                 </label>
 
-                <button
-                  type="button"
-                  onClick={handleSaveToPlan}
-                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#115E59]"
-                >
-                  {savedNotice ? (
-                    <BookmarkCheck className="h-4 w-4" />
-                  ) : (
-                    <BookmarkPlus className="h-4 w-4" />
-                  )}
-                  <span>{ak.saveToPlanBtn}</span>
-                </button>
-
-                {savedNotice && (
-                  <Link
-                    href="/plan"
-                    className="text-xs font-bold text-[#0F766E] underline"
-                  >
-                    {ak.savedToPlanNotice} →
-                  </Link>
-                )}
+                <AddToPlanFlow
+                  treatmentId={result.treatmentId}
+                  treatmentName={selectedTreatment?.name ?? result.treatmentId}
+                  hospitalId={result.hospitalId}
+                  hospitalName={selectedHospital?.name ?? ""}
+                  city={selectedHospital?.city ?? "Bhopal"}
+                  department={selectedTreatment?.specialty}
+                  estimateLow={result.stickerPrice.low}
+                  estimateHigh={result.stickerPrice.high}
+                  realOutOfPocketBudget={
+                    worstCase ? result.realOutOfPocket.p90 : result.realOutOfPocket.high
+                  }
+                  buttonLabel={ak.saveToPlanBtn}
+                  buttonClassName="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#115E59]"
+                />
               </div>
             </div>
 

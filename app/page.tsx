@@ -7,7 +7,7 @@ import {
   ArrowRight,
   BookOpen,
   Building2,
-  ClipboardList,
+  Calendar,
   Cpu,
   FileHeart,
   GitCompare,
@@ -24,7 +24,7 @@ import {
 import { useLang } from "@/lib/i18n";
 import { calculateRealCost } from "@/lib/realCost";
 import { formatInr } from "@/components/CostCharts";
-import { UpcomingRemindersBanner } from "@/components/UpcomingRemindersBanner";
+import { NextAppointmentWidget } from "@/components/NextAppointmentWidget";
 
 export default function HomePage() {
   const { lang, t } = useLang();
@@ -80,9 +80,9 @@ export default function HomePage() {
       accent: "bg-indigo-50 text-indigo-700",
     },
     {
-      href: "/plan",
+      href: "/appointments",
       key: "plan" as const,
-      icon: ClipboardList,
+      icon: Calendar,
       accent: "bg-amber-50 text-amber-700",
     },
   ];
@@ -163,8 +163,8 @@ export default function HomePage() {
         <span>{t.disclaimer}</span>
       </div>
 
-      {/* Upcoming Health Plan Reminders (shown when plans have today/tomorrow/overdue steps) */}
-      <UpcomingRemindersBanner />
+      {/* Next Appointment Reminder Widget (with full-width red days-left bar) */}
+      <NextAppointmentWidget />
 
       {/* SIGNATURE FEATURE LEAD: Sticker Price vs Your Real Cost + Emergency 108 */}
       <section className="rounded-2xl border border-teal-200/80 bg-white p-6 shadow-sm sm:p-8 lg:p-10">

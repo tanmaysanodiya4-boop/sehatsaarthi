@@ -8,8 +8,6 @@ import {
   Ambulance,
   ArrowRight,
   Award,
-  BookmarkCheck,
-  BookmarkPlus,
   Building2,
   Check,
   GitCompare,
@@ -60,10 +58,10 @@ import {
 import { formatInr } from "@/components/CostCharts";
 import { AsliKharchaCompactCard } from "@/components/AsliKharchaCompactCard";
 import { SensitiveCareBanner } from "@/components/SensitiveCareBanner";
+import { AddToPlanFlow } from "@/components/AddToPlanFlow";
 
 const CITIES: City[] = ["Bhopal", "Indore", "Jabalpur"];
 const ROOM_TYPES: RoomType[] = ["general", "semi-private", "private"];
-const PENDING_PLAN_KEY = "sehat_pending_plan";
 
 const TYPE_BADGE_CLASSES: Record<HospitalType, string> = {
   private: "bg-teal-50 text-[#0F766E] ring-teal-200",
@@ -157,7 +155,6 @@ function CompareContent() {
   const sharedLoc = useLocation();
   const [preferences, setPreferences] =
     useState<PreferenceSliders>(DEFAULT_PREFERENCES);
-  const [savedNotice, setSavedNotice] = useState(false);
   const [booting, setBooting] = useState(true);
 
   useEffect(() => {
@@ -358,32 +355,6 @@ function CompareContent() {
   }, [candidates, selectedTreatment, preferences, useRealCostRanking]);
 
   const topPick = ranked[0];
-
-  const handleSaveToPlan = () => {
-    if (!topPick || !selectedTreatment) return;
-    const budgetEstimate = useRealCostRanking
-      ? topPick.candidate.realOutOfPocketHigh ?? topPick.candidate.estimatedCost
-      : topPick.candidate.costHigh;
-    try {
-      window.localStorage.setItem(
-        PENDING_PLAN_KEY,
-        JSON.stringify({
-          treatmentId: selectedTreatment.id,
-          hospitalId: topPick.candidate.hospital.id,
-          estimatedCost: budgetEstimate,
-          roomType,
-          savedAt: new Date().toISOString(),
-        })
-      );
-    } catch {
-      // Ignore storage failures
-    }
-    setSavedNotice(true);
-  };
-
-  useEffect(() => {
-    setSavedNotice(false);
-  }, [treatmentId, roomType, topPick?.candidate.hospital.id]);
 
   const renderBadges = (item: RankedHospital) => (
     <div className="flex flex-wrap gap-1.5">
@@ -731,23 +702,19 @@ function CompareContent() {
                   : formatInr(topPick.candidate.estimatedCost)}
               </span>
 
-              <button
-                type="button"
-                onClick={handleSaveToPlan}
-                className="mt-1 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#115E59]"
-              >
-                {savedNotice ? (
-                  <BookmarkCheck className="h-4 w-4" />
-                ) : (
-                  <BookmarkPlus className="h-4 w-4" />
-                )}
-                <span>{cmp.saveToPlanBtn}</span>
-              </button>
-              {savedNotice && (
-                <span className="text-[11px] font-medium text-[#0F766E]">
-                  {cmp.savedToPlanNotice}
-                </span>
-              )}
+              <AddToPlanFlow
+                treatmentId={selectedTreatment.id}
+                treatmentName={selectedTreatment.name}
+                hospitalId={topPick.candidate.hospital.id}
+                hospitalName={topPick.candidate.hospital.name}
+                city={topPick.candidate.hospital.city}
+                department={selectedTreatment.specialty}
+                estimateLow={topPick.candidate.costLow}
+                estimateHigh={topPick.candidate.costHigh}
+                realOutOfPocketBudget={topPick.candidate.realOutOfPocketHigh}
+                buttonLabel={cmp.saveToPlanBtn}
+                buttonClassName="mt-1 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#115E59]"
+              />
             </div>
           </div>
         </section>

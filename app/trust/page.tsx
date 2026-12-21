@@ -17,9 +17,11 @@ import {
   ShieldAlert,
   ShieldCheck,
   Stethoscope,
+  Trash2,
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { useDataTrust } from "@/lib/dataProvider";
+import { clearAllLocalUserData } from "@/lib/appointments";
 import { formatInr } from "@/components/CostCharts";
 
 interface MetricsJson {
@@ -79,6 +81,7 @@ export default function TrustPage() {
   const [metrics, setMetrics] = useState<MetricsJson | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [wipedDone, setWipedDone] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -257,8 +260,8 @@ export default function TrustPage() {
               <HardDrive className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
               <span>
                 {lang === "hi"
-                  ? "सहमति-आधारित लोकल स्टोरेज, कोई लॉगिन नहीं: मेरा प्लान, स्वास्थ्य प्रोफ़ाइल और AI सहायक चैट मेमोरी (डिफ़ॉल्ट रूप से बंद) केवल आपके ब्राउज़र (localStorage) में सहेजी जाती है और एक क्लिक में हटाई जा सकती है।"
-                  : "Consent-gated local storage & zero login: My Plan, Health Profile, and Assistant memory (off by default, inspectable & wipeable anytime) live solely in browser localStorage."}
+                  ? "सहमति-आधारित लोकल स्टोरेज, कोई लॉगिन नहीं: अपॉइंटमेंट्स, बजट और AI सहायक चैट मेमोरी (डिफ़ॉल्ट रूप से बंद) केवल आपके ब्राउज़र (localStorage) में सहेजी जाती है और एक क्लिक में हटाई जा सकती है।"
+                  : "Consent-gated local storage & zero login: Appointments, planned budgets, and Assistant memory (off by default, inspectable & wipeable anytime) live solely in browser localStorage."}
               </span>
             </li>
             <li className="flex items-start gap-2">
@@ -278,6 +281,26 @@ export default function TrustPage() {
               </span>
             </li>
           </ul>
+          <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                clearAllLocalUserData();
+                setWipedDone(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-bold text-red-700 hover:bg-red-100"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>{lang === "hi" ? "सभी डेटा हटाएं" : "Delete all my data"}</span>
+            </button>
+            {wipedDone && (
+              <span className="text-xs font-semibold text-emerald-700">
+                {lang === "hi"
+                  ? "सभी स्थानीय ब्राउज़र डेटा साफ़ कर दिया गया है।"
+                  : "All local appointments, comparisons & assistant memory cleared."}
+              </span>
+            )}
+          </div>
         </section>
 
         {/* 4. Synthetic Data Sources & Known Limitations */}
