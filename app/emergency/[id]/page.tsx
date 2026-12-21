@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -11,10 +11,12 @@ import {
   Navigation,
   PhoneCall,
   RefreshCw,
+  Star,
   XCircle,
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
+import { AmbulanceTracker } from "@/components/AmbulanceTracker";
 
 interface AlertStatePayload {
   alert: {
@@ -51,6 +53,23 @@ export default function EmergencyAlertStatusPage() {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number>(0);
+
+  // Hospitals the user saved as "my emergency hospitals" for this alert (set on the form page).
+  const [preferredIds, setPreferredIds] = useState<string[]>([]);
+  // Hospitals are not connected yet, so the demo simulates the first acceptance after a few seconds.
+  const [demoAccept, setDemoAccept] = useState<{ facilityId: string; name: string; distanceKm: number; at: number } | null>(null);
+  const [realAcceptedAt, setRealAcceptedAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (!alertId) return;
+    try {
+      const ids = JSON.parse(window.sessionStorage.getItem(`sehat_alert_prefs_${alertId}`) ?? "[]");
+      if (Array.isArray(ids)) setPreferredIds(ids.filter((x) => typeof x === "string"));
+      const demo = window.sessionStorage.getItem(`sehat_alert_demo_${alertId}`);
+      if (demo) setDemoAccept(JSON.parse(demo));
+    } catch {
+      /* ignore */
+    }
+  }, [alertId]);
 
   const fetchStatus = useCallback(async () => {
     if (!alertId) return;
@@ -126,6 +145,36 @@ export default function EmergencyAlertStatusPage() {
     return () => clearInterval(t);
   }, [data?.alert.expires_at]);
 
+  const alertStatus = data?.alert.status;
+  const targetCount = data?.targets.length ?? 0;
+  // Latest targets in a ref: the 5 s status poll must not restart the demo timer.
+  const targetsRef = useRef<AlertStatePayload["targets"]>([]);
+  targetsRef.current = data?.targets ?? [];
+  const preferredRef = useRef<string[]>([]);
+  preferredRef.current = preferredIds;
+  useEffect(() => {
+    if (alertStatus !== "open" || demoAccept || targetCount === 0) return;
+    const t = setTimeout(() => {
+      const list = targetsRef.current;
+      const pick =
+        list.find((x) => preferredRef.current.includes(x.facility_id) && x.status === "pending") ??
+        list.find((x) => x.status === "pending");
+      if (!pick) return;
+      const next = { facilityId: pick.facility_id, name: pick.facility_name, distanceKm: pick.distance_km, at: Date.now() };
+      setDemoAccept(next);
+      try {
+        window.sessionStorage.setItem(`sehat_alert_demo_${alertId}`, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+    }, 6000);
+    return () => clearTimeout(t);
+  }, [alertStatus, demoAccept, targetCount, alertId]);
+
+  useEffect(() => {
+    if (alertStatus === "accepted" && realAcceptedAt === null) setRealAcceptedAt(Date.now());
+  }, [alertStatus, realAcceptedAt]);
+
   const handleCancel = async () => {
     await fetch(`/api/emergency/${encodeURIComponent(alertId)}`, {
       method: "POST",
@@ -164,10 +213,17 @@ export default function EmergencyAlertStatusPage() {
     );
   }
 
-  const { alert, targets } = data;
+  const { alert } = data;
+  const targets = [...data.targets].sort(
+    (a, b) =>
+      Number(preferredIds.includes(b.facility_id)) - Number(preferredIds.includes(a.facility_id)) ||
+      a.distance_km - b.distance_km
+  );
+  const showDemoAccepted = alert.status === "open" && demoAccept !== null;
+  const realAcceptedTarget = targets.find((t) => t.facility_id === alert.accepted_facility_id);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-bold text-amber-950">
         <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" />
         <span>
@@ -175,8 +231,57 @@ export default function EmergencyAlertStatusPage() {
         </span>
       </div>
 
+      {/* Demo: simulated acceptance + ambulance (hospitals are not connected yet) */}
+      {showDemoAccepted && demoAccept && (
+        <section className="space-y-4 rounded-2xl border-2 border-emerald-500 bg-white p-5 shadow-sm sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <CheckCircle2 className="mt-0.5 h-7 w-7 shrink-0 text-emerald-600" />
+              <div>
+                <span className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-amber-900">
+                  {lang === "hi" ? "डेमो सिमुलेशन" : "Demo simulation"}
+                </span>
+                <h1 className="mt-1 text-xl font-extrabold text-slate-900 sm:text-2xl">
+                  {lang === "hi" ? `${demoAccept.name} ने स्वीकार किया` : `${demoAccept.name} accepted`}
+                </h1>
+                <p className="text-xs text-slate-600">
+                  {preferredIds.includes(demoAccept.facilityId)
+                    ? lang === "hi"
+                      ? "आपके चुने हुए अस्पतालों में से एक"
+                      : "One of your saved emergency hospitals"
+                    : lang === "hi"
+                      ? "नज़दीकी अस्पताल"
+                      : "Nearest available hospital"}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleCancel}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100"
+            >
+              <XCircle className="h-4 w-4" />
+              {lang === "hi" ? "अलर्ट रद्द करें" : "Cancel alert"}
+            </button>
+          </div>
+          <AmbulanceTracker
+            hospitalName={demoAccept.name}
+            distanceKm={demoAccept.distanceKm}
+            startedAt={demoAccept.at}
+            demo
+            lang={lang === "hi" ? "hi" : "en"}
+          />
+          <p className="rounded-xl bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-900">
+            {lang === "hi"
+              ? "यह डेमो है: अस्पताल अभी जुड़े नहीं हैं, कोई असली एम्बुलेंस नहीं आ रही। असली आपातकाल में 108 पर कॉल करें।"
+              : "This is a demo: hospitals are not connected yet and no real ambulance is coming. In a real emergency call 108."}{" "}
+            <a href="tel:108" className="underline">108</a>
+          </p>
+        </section>
+      )}
+
       {/* Main Live Status Card */}
-      {alert.status === "open" && (
+      {alert.status === "open" && !showDemoAccepted && (
         <section className="rounded-2xl border-2 border-amber-400 bg-white p-6 shadow-sm space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -272,6 +377,18 @@ export default function EmergencyAlertStatusPage() {
                 </a>
               )}
           </div>
+          {realAcceptedAt !== null && (
+            <div className="rounded-2xl bg-white p-4">
+              <AmbulanceTracker
+                hospitalName={alert.accepted_facility_name || "Hospital"}
+                hospitalPhone={alert.accepted_facility_phone}
+                distanceKm={realAcceptedTarget?.distance_km ?? 5}
+                startedAt={realAcceptedAt}
+                demo={false}
+                lang={lang === "hi" ? "hi" : "en"}
+              />
+            </div>
+          )}
         </section>
       )}
 
@@ -321,14 +438,24 @@ export default function EmergencyAlertStatusPage() {
                 className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs"
               >
                 <div>
-                  <p className="font-bold text-slate-900">{t.facility_name}</p>
+                  <p className="flex items-center gap-1.5 font-bold text-slate-900">
+                    {t.facility_name}
+                    {preferredIds.includes(t.facility_id) && (
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-200">
+                        <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-500" />
+                        {lang === "hi" ? "आपका" : "Yours"}
+                      </span>
+                    )}
+                  </p>
                   <p className="text-slate-600">Distance: {t.distance_km} km</p>
                 </div>
                 <div className="text-right">
                   <span
                     className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
-                      t.status === "accepted"
+                      t.status === "accepted" || (showDemoAccepted && demoAccept?.facilityId === t.facility_id)
                         ? "bg-emerald-100 text-emerald-800"
+                        : showDemoAccepted
+                        ? "bg-slate-200 text-slate-700"
                         : t.status === "declined"
                         ? "bg-red-100 text-red-800"
                         : t.status === "expired"
@@ -336,7 +463,11 @@ export default function EmergencyAlertStatusPage() {
                         : "bg-amber-100 text-amber-900"
                     }`}
                   >
-                    {t.status}
+                    {showDemoAccepted && demoAccept
+                      ? t.facility_id === demoAccept.facilityId
+                        ? "accepted (demo)"
+                        : "not needed"
+                      : t.status}
                   </span>
                   {t.reason && (
                     <p className="mt-0.5 text-[11px] text-slate-500">

@@ -603,7 +603,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Sleek Dark-Emerald Header */}
       <header className="sticky top-0 z-40 border-b border-teal-500/20 bg-[#071C19]/95 text-white backdrop-blur-md shadow-sm">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-1.5 px-2.5 sm:gap-2 sm:px-5">
+        <div className="mx-auto flex h-16 max-w-shell items-center justify-between gap-1.5 px-2.5 sm:gap-2 sm:px-6 lg:px-8">
           {/* Left: Brand + Max 5 Compact Dropdown Tabs (Desktop) */}
           <div className="flex min-w-0 items-center gap-3 xl:gap-5">
             <Link
@@ -925,7 +925,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label={lang === "hi" ? "प्लेटफ़ॉर्म जानकारी" : "Platform highlights"}
         className="sehat-info-strip border-b border-teal-500/15 bg-[#09211E] text-[11px] text-teal-100/85"
       >
-        <div className="mx-auto flex h-8 max-w-7xl items-center px-3 sm:px-6">
+        <div className="mx-auto flex h-8 max-w-shell items-center px-3 sm:px-6 lg:px-8">
           {/* Desktop Continuous Glide with Soft Edge Fade */}
           <div className="hidden min-w-0 flex-1 overflow-hidden md:block [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
             <div className="sehat-info-track items-center gap-7">
@@ -1342,13 +1342,16 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       {/* Main Content Area */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 md:py-8">
-        {children}
+      <main className="mx-auto w-full max-w-shell flex-1 px-3 py-5 sm:px-6 md:py-8 lg:px-8">
+        {/* Keyed by route so each feature slides in as its own screen instead of swapping in place */}
+        <div key={pathname} className="motion-safe:animate-page-in">
+          {children}
+        </div>
       </main>
 
       {/* Clean Modern Footer */}
       <footer className="border-t border-slate-200/80 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-3 px-4 py-6 text-xs text-slate-600 sm:px-6 md:flex-row md:items-center">
+        <div className="mx-auto flex max-w-shell flex-col items-start justify-between gap-3 px-4 py-6 text-xs text-slate-600 sm:px-6 md:flex-row md:items-center lg:px-8">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 font-medium">
             <span className="inline-flex items-center gap-1.5 font-bold text-slate-900">
               <Activity className="h-4 w-4 text-[#0F766E]" />

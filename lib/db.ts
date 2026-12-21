@@ -28,8 +28,10 @@ export function getPool(): Pool | null {
   if (!global.__sehatPgPool) {
     global.__sehatPgPool = new Pool({
       connectionString: databaseUrl,
-      max: 8,
-      idleTimeoutMillis: 20_000,
+      // Supabase session-mode pooler allows only 15 clients in total (shared by every dev server,
+      // script and the deployed app), so keep this small and release idle connections quickly.
+      max: Number(process.env.PG_POOL_MAX) || 4,
+      idleTimeoutMillis: 10_000,
       connectionTimeoutMillis: 8_000,
       ssl:
         databaseUrl.includes("localhost") || databaseUrl.includes("127.0.0.1")

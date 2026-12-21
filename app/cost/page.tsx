@@ -531,7 +531,7 @@ function MergedCostContent() {
       {/* Main Grid: Progressive 3-Step Form + Segmented Output */}
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left: Progressive Form */}
-        <section className="min-w-0 space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-4 h-fit">
+        <section className="min-w-0 space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-4 h-fit lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto xl:col-span-3">
           {/* Step 1: Treatment & Place */}
           <div className="space-y-3 border-b border-slate-100 pb-4">
             <div className="text-xs font-extrabold uppercase tracking-wider text-[#0F766E]">
@@ -871,7 +871,7 @@ function MergedCostContent() {
         </section>
 
         {/* Right: Segmented Control + Active View */}
-        <div id="cost-results" className="relative min-w-0 scroll-mt-20 space-y-5 lg:col-span-8">
+        <div id="cost-results" className="relative min-w-0 scroll-mt-20 space-y-5 lg:col-span-8 xl:col-span-9">
           {isDirty && (
             <div
               role="status"

@@ -110,7 +110,7 @@ export default function TrustPage() {
   }, []);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-7xl space-y-6">
       {/* Synthetic Dataset Banner */}
       <div
         role="note"

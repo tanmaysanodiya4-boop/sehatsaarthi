@@ -166,7 +166,7 @@ export default function AccountPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-7xl space-y-6">
       {errorMsg && (
         <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-800">
           <AlertTriangle className="h-4 w-4 shrink-0" />

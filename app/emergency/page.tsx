@@ -17,6 +17,8 @@ import {
 import { useLang } from "@/lib/i18n";
 import { useLocation } from "@/lib/locationProvider";
 import { LocationChip } from "@/components/LocationChip";
+import { EmergencyHospitalPrefs } from "@/components/EmergencyHospitalPrefs";
+import { useEmergencyPrefs } from "@/lib/emergencyPrefs";
 
 const PRESET_LOCATIONS = [
   { id: "bhopal", label: "Bhopal Centre (MP Nagar)", lat: 23.2332, lng: 77.4343 },
@@ -29,6 +31,7 @@ export default function EmergencyPage() {
   const { lang } = useLang();
   const router = useRouter();
   const sharedLoc = useLocation();
+  const { prefs: emergencyPrefs } = useEmergencyPrefs();
 
   const [conditionType, setConditionType] = useState("cardiac");
   const [notesShort, setNotesShort] = useState("");
@@ -100,6 +103,7 @@ export default function EmergencyPage() {
           lat: coords.lat,
           lng: coords.lng,
           consentLocation,
+          preferredFacilityIds: emergencyPrefs.map((h) => h.id),
         }),
       });
       const json = (await res.json()) as {
@@ -114,6 +118,15 @@ export default function EmergencyPage() {
         );
         return;
       }
+      try {
+        // Remember which hospitals were the user's own choice, for the status screen.
+        window.sessionStorage.setItem(
+          `sehat_alert_prefs_${json.alertId}`,
+          JSON.stringify(emergencyPrefs.map((h) => h.id))
+        );
+      } catch {
+        /* ignore */
+      }
       router.push(`/emergency/${json.alertId}`);
     } catch {
       setErrorMsg("Network error sending alert. Call 108 immediately.");
@@ -123,7 +136,7 @@ export default function EmergencyPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6">
       {/* Prototype Disclosure Banner */}
       <div
         role="note"
@@ -330,6 +343,8 @@ export default function EmergencyPage() {
             </div>
           </div>
 
+          <EmergencyHospitalPrefs lang={lang === "hi" ? "hi" : "en"} />
+
           <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
             <input
               type="checkbox"
@@ -339,8 +354,8 @@ export default function EmergencyPage() {
             />
             <span>
               {lang === "hi"
-                ? "मैं प्रोटोटाइप अस्पताल अलर्ट के लिए अपना स्थान निर्देशांक और फ़ोन नंबर नज़दीकी 3 पोर्टल अस्पतालों के साथ साझा करने की स्पष्ट सहमति देता/देती हूँ।"
-                : "I explicitly consent to sharing my location coordinates and callback phone with the 3 nearest demo portal hospitals for this alert."}
+                ? "मैं इस अलर्ट के लिए अपना स्थान और फ़ोन नंबर मेरे चुने हुए अस्पतालों और नज़दीकी 3 पोर्टल अस्पतालों के साथ साझा करने की स्पष्ट सहमति देता/देती हूँ।"
+                : "I consent to sharing my location and callback phone with my saved hospitals and the 3 nearest portal hospitals for this alert."}
             </span>
           </label>
 
@@ -356,8 +371,12 @@ export default function EmergencyPage() {
                   ? "अलर्ट भेजा जा रहा है..."
                   : "Broadcasting Prototype Alert..."
                 : lang === "hi"
-                ? "नज़दीकी 3 अस्पतालों को अलर्ट भेजें"
-                : "Send Prototype Alert to 3 Nearest Hospitals"}
+                ? emergencyPrefs.length > 0
+                  ? "मेरे अस्पतालों और नज़दीकी अस्पतालों को अलर्ट भेजें"
+                  : "नज़दीकी 3 अस्पतालों को अलर्ट भेजें"
+                : emergencyPrefs.length > 0
+                  ? "Send alert to my hospitals + nearest"
+                  : "Send Prototype Alert to 3 Nearest Hospitals"}
             </span>
           </button>
         </form>

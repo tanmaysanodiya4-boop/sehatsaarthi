@@ -31,6 +31,7 @@ export async function POST(req: NextRequest) {
     lng?: number;
     contactPhone?: string;
     consentLocation?: boolean;
+    preferredFacilityIds?: unknown;
   };
   try {
     body = (await req.json()) as typeof body;
@@ -98,6 +99,30 @@ export async function POST(req: NextRequest) {
   }
 
   const result = res.rows[0].result;
+
+  // The user's saved emergency hospitals also receive the alert (in addition to the nearest ones).
+  const preferredIds = Array.isArray(body.preferredFacilityIds)
+    ? Array.from(
+        new Set(
+          body.preferredFacilityIds
+            .filter((x): x is string => typeof x === "string")
+            .map((x) => x.trim().slice(0, 80))
+            .filter((x) => /^[A-Za-z0-9._:-]+$/.test(x))
+        )
+      ).slice(0, 3)
+    : [];
+  if (preferredIds.length > 0) {
+    await queryDb(
+      `INSERT INTO public.alert_targets (alert_id, facility_id, distance_km, status)
+       SELECT $1::uuid, f.id,
+              ROUND((ST_Distance(f.geom, ST_SetSRID(ST_MakePoint($3, $2), 4326)::geography) / 1000.0)::numeric, 2)::double precision,
+              'pending'
+       FROM public.facilities f
+       WHERE f.id = ANY($4::text[])
+       ON CONFLICT (alert_id, facility_id) DO NOTHING;`,
+      [result.alert_id, lat, lng, preferredIds]
+    );
+  }
   return NextResponse.json({
     ok: true,
     alertId: result.alert_id,
