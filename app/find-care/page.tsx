@@ -844,6 +844,92 @@ function FindCareContent() {
 
           {/* List + Map */}
           <div className={emergencyMode ? "lg:col-span-12 space-y-4" : "lg:col-span-9 space-y-4"}>
+            {!emergencyMode && (
+              <section
+                aria-label={lang === "hi" ? "अस्पतालों की तुलना" : "Compare hospitals"}
+                className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0F766E] to-[#0B4F49] p-4 text-white shadow-md sm:p-5"
+              >
+                <div aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/10" />
+                <div className="relative flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                  <div className="min-w-0">
+                    <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-teal-200">
+                      <GitCompare className="h-4 w-4" /> {lang === "hi" ? "मुख्य सुविधा" : "Key feature"}
+                    </p>
+                    <h2 className="mt-1 text-lg font-extrabold sm:text-xl">
+                      {lang === "hi"
+                        ? `${MAX_COMPARE_HOSPITALS} अस्पताल तक की आमने-सामने तुलना`
+                        : `Compare up to ${MAX_COMPARE_HOSPITALS} hospitals side by side`}
+                    </h2>
+                    <ol className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-teal-50/90">
+                      <li>
+                        <span className="font-bold text-white">1.</span>{" "}
+                        {lang === "hi" ? "कार्ड के कोने में ☐ पर टैप करें" : "Tap ☐ on a hospital card"}
+                      </li>
+                      <li>
+                        <span className="font-bold text-white">2.</span>{" "}
+                        {lang === "hi" ? "कम से कम 2 चुनें" : "Pick at least 2"}
+                      </li>
+                      <li>
+                        <span className="font-bold text-white">3.</span>{" "}
+                        {lang === "hi" ? "खर्च, दूरी, सुविधाएँ और स्कोर ग्राफ़ में देखें" : "See cost, distance, facilities & score in charts"}
+                      </li>
+                    </ol>
+                    {compareIds.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {compareIds.map((id) => {
+                          const h = allHospitals.find((x) => x.id === id);
+                          return (
+                            <button
+                              key={id}
+                              type="button"
+                              onClick={() => toggleCompare(id)}
+                              title={lang === "hi" ? "हटाएँ" : "Remove"}
+                              className="inline-flex max-w-[200px] items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold hover:bg-white/25"
+                            >
+                              <span className="truncate">{h?.name ?? id}</span>
+                              <span aria-hidden>×</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 flex-col items-start gap-2 md:items-end">
+                    <div className="flex items-center gap-1" aria-label={`${compareIds.length} / ${MAX_COMPARE_HOSPITALS}`}>
+                      {Array.from({ length: MAX_COMPARE_HOSPITALS }).map((_, i) => (
+                        <span
+                          key={i}
+                          className={`h-2.5 w-5 rounded-full transition-colors duration-300 ${
+                            i < compareIds.length ? "bg-amber-300" : "bg-white/20"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <Link
+                      href={`/compare${activeTreatment ? `?treatment=${encodeURIComponent(activeTreatment.id)}` : ""}`}
+                      aria-disabled={compareIds.length < 2}
+                      onClick={(e) => {
+                        if (compareIds.length < 2) e.preventDefault();
+                      }}
+                      className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 text-sm font-extrabold transition ${
+                        compareIds.length >= 2
+                          ? "bg-white text-[#0F766E] shadow-md hover:-translate-y-0.5"
+                          : "cursor-not-allowed bg-white/20 text-white/70"
+                      }`}
+                    >
+                      {compareIds.length >= 2
+                        ? lang === "hi"
+                          ? `${compareIds.length} अस्पताल तुलना करें`
+                          : `Compare ${compareIds.length} hospitals`
+                        : lang === "hi"
+                          ? `${compareIds.length}/${MAX_COMPARE_HOSPITALS} चुने गए`
+                          : `${compareIds.length}/${MAX_COMPARE_HOSPITALS} selected`}
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  </div>
+                </div>
+              </section>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs">
               <span className="font-bold text-slate-800">
                 {displayedHospitals.length}{" "}
@@ -1309,13 +1395,19 @@ function FindCareContent() {
       )}
 
       {/* Sticky Compare Bar */}
-      {compareIds.length >= 2 && (
-        <div className="fixed inset-x-0 bottom-16 z-40 mx-auto max-w-md px-4 md:bottom-6">
-          <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#0F766E] px-4 py-3 text-white shadow-xl">
-            <div className="flex items-center gap-2 text-xs font-bold">
-              <GitCompare className="h-4 w-4" />
-              <span>
-                Compare ({compareIds.length}/{MAX_COMPARE_HOSPITALS})
+      {compareIds.length >= 1 && (
+        <div className="fixed inset-x-0 bottom-24 z-40 mx-auto max-w-lg px-4 md:bottom-6">
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#0F766E] px-4 py-3 text-white shadow-2xl shadow-teal-900/30 ring-1 ring-white/10">
+            <div className="flex min-w-0 items-center gap-2 text-xs font-bold">
+              <GitCompare className="h-4 w-4 shrink-0" />
+              <span className="truncate">
+                {compareIds.length < 2
+                  ? lang === "hi"
+                    ? "तुलना के लिए 1 और चुनें"
+                    : "Pick 1 more to compare"
+                  : lang === "hi"
+                    ? `तुलना (${compareIds.length}/${MAX_COMPARE_HOSPITALS})`
+                    : `Compare (${compareIds.length}/${MAX_COMPARE_HOSPITALS})`}
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -1332,9 +1424,15 @@ function FindCareContent() {
                     ? `?treatment=${encodeURIComponent(activeTreatment.id)}`
                     : ""
                 }`}
-                className="inline-flex items-center gap-1 rounded-xl bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#0F766E]"
+                aria-disabled={compareIds.length < 2}
+                onClick={(e) => {
+                  if (compareIds.length < 2) e.preventDefault();
+                }}
+                className={`inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-xs font-extrabold ${
+                  compareIds.length >= 2 ? "bg-white text-[#0F766E]" : "cursor-not-allowed bg-white/30 text-white/80"
+                }`}
               >
-                <span>Compare Now</span>
+                <span>{lang === "hi" ? "अभी तुलना करें" : "Compare Now"}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>

@@ -24,9 +24,9 @@ export default function HomePage() {
   const l = lang === "hi" ? "hi" : "en";
 
   return (
-    <div className="space-y-16 pb-8 sm:space-y-24">
+    <div className="space-y-10 pb-6 sm:space-y-12">
       <HomeSplash lang={l} />
-      <div className="space-y-6">
+      <div className="space-y-5">
         <NextAppointmentWidget />
         <HomeHero lang={l} />
       </div>

@@ -53,7 +53,12 @@ import {
   type RankedHospital,
 } from "@/lib/recommend";
 import type { City, Hospital, HospitalType } from "@/lib/types";
-import { CompareCriteriaRadarChart } from "@/components/CompareCharts";
+import {
+  CompareBreakdownChart,
+  CompareCostDistanceChart,
+  CompareCriteriaRadarChart,
+  CompareScoreChart,
+} from "@/components/CompareCharts";
 import { formatInr } from "@/components/CostCharts";
 import { SensitiveCareBanner } from "@/components/SensitiveCareBanner";
 import { AddToPlanFlow } from "@/components/AddToPlanFlow";
@@ -124,7 +129,7 @@ function CompareContent() {
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean)
-      .slice(0, 4);
+      .slice(0, 8);
   }, [searchParams]);
 
   const urlTreatmentId = searchParams.get("treatment");
@@ -638,8 +643,28 @@ function CompareContent() {
         </section>
       )}
 
-      {/* Radar Chart (Criteria Balance — duplicate cost bar & compact Asli Kharcha cards removed) */}
-      <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+      {/* Charts: each answers one question */}
+      <div className="grid gap-5 xl:grid-cols-2">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <h2 className="text-base font-bold text-slate-900">{lang === "hi" ? "कुल स्कोर, सबसे अच्छा पहले" : "Overall score, best first"}</h2>
+          <p className="mb-3 mt-0.5 text-xs text-slate-500">{lang === "hi" ? "ऊपर की आपकी प्राथमिकताओं पर आधारित। ज़्यादा बेहतर।" : "Based on your priorities above. Higher is better."}</p>
+          <CompareScoreChart ranked={ranked} label={lang === "hi" ? "स्कोर" : "Score"} />
+        </section>
+
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <h2 className="text-base font-bold text-slate-900">{lang === "hi" ? "असली खर्च बनाम दूरी" : "Real cost vs distance"}</h2>
+          <p className="mb-3 mt-0.5 text-xs text-slate-500">{lang === "hi" ? "नीचे-बाएँ = सबसे सस्ता और पास। बड़ा बिंदु = ऊँचा स्कोर।" : "Bottom-left is cheapest and nearest. Bigger dot = higher score."}</p>
+          <CompareCostDistanceChart ranked={ranked} costLabel={cmp.rows.realCost} distanceLabel={lang === "hi" ? "दूरी (किमी)" : "Distance (km)"} />
+        </section>
+
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <h2 className="text-base font-bold text-slate-900">{lang === "hi" ? "अस्पताल का बिल कहाँ जाता है" : "Where the hospital bill goes"}</h2>
+          <p className="mb-3 mt-0.5 text-xs text-slate-500">{lang === "hi" ? "अनुमानित बिल का हर हिस्सा, आमने-सामने।" : "Each part of the estimated bill, side by side."}</p>
+          <CompareBreakdownChart ranked={ranked} labels={cp.breakdownLabels} />
+        </section>
+
+        {/* Radar Chart (Criteria Balance — duplicate cost bar & compact Asli Kharcha cards removed) */}
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h2 className="text-base font-bold text-slate-900">
             {cmp.charts.radarTitle}
@@ -663,6 +688,7 @@ function CompareContent() {
           axisLabels={cmp.charts.axes}
         />
       </section>
+      </div>
 
       {/* Side-by-Side Comparison: Horizontal Swipe Cards on Mobile + Full Table on Desktop */}
       <section className="space-y-4">
@@ -845,8 +871,11 @@ function CompareContent() {
         </div>
 
         {/* Desktop Side-by-Side Table */}
-        <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:block">
-          <table className="w-full table-fixed text-left text-sm">
+        <div className="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm lg:block">
+          <table
+            className="w-full table-fixed text-left text-sm"
+            style={{ minWidth: 192 + ranked.length * 230 }}
+          >
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/80">
                 <th className="w-48 p-4 text-xs font-bold uppercase tracking-wider text-slate-500">

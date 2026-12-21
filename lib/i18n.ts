@@ -216,12 +216,12 @@ export const dictionaries = {
     comparePage: {
       title: "Hospital Comparison & Decision Support",
       subtitle:
-        "Compare 2–3 hospitals side-by-side with live preference weighting, ML cost estimates, and transparent rationale.",
+        "Compare 2–8 hospitals side-by-side with live preference weighting, ML cost estimates, and transparent rationale.",
       noteBanner:
         "Recommendation is based on indicative synthetic data. Please consult a doctor.",
       emptyTitle: "Select at least 2 hospitals to compare",
       emptyDesc:
-        "Pick 2 or 3 hospitals from Hospital Discovery to see side-by-side costs, required facilities, and personalized rankings.",
+        "Pick 2 to 8 hospitals from Hospital Discovery to see side-by-side costs, required facilities, and personalized rankings.",
       goToHospitalsBtn: "Browse Hospitals",
       configTitle: "Comparison Context",
       slidersTitle: "Your Priorities (Live Ranking)",
@@ -911,12 +911,12 @@ export const dictionaries = {
     comparePage: {
       title: "अस्पताल तुलना और निर्णय सहायता",
       subtitle:
-        "अपनी प्राथमिकताओं के अनुसार 2–3 अस्पतालों की लागत, सुविधाओं और रैंकिंग की तुलना करें।",
+        "अपनी प्राथमिकताओं के अनुसार 2–8 अस्पतालों की लागत, सुविधाओं और रैंकिंग की तुलना करें।",
       noteBanner:
         "अनुशंसा सांकेतिक सिंथेटिक डेटा पर आधारित है। कृपया डॉक्टर से परामर्श लें।",
       emptyTitle: "तुलना के लिए कम से कम 2 अस्पताल चुनें",
       emptyDesc:
-        "लागत, आवश्यक सुविधाओं और रैंकिंग की तुलना देखने के लिए अस्पताल खोज पेज से 2 या 3 अस्पताल चुनें।",
+        "लागत, आवश्यक सुविधाओं और रैंकिंग की तुलना देखने के लिए अस्पताल खोज पेज से 2 से 8 अस्पताल चुनें।",
       goToHospitalsBtn: "अस्पताल खोजें",
       configTitle: "तुलना सेटिंग्स",
       slidersTitle: "आपकी प्राथमिकताएं (लाइव रैंकिंग)",

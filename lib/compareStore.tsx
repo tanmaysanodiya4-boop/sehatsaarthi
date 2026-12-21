@@ -9,7 +9,7 @@ import React, {
 } from "react";
 
 const STORAGE_KEY = "sehatsaarthi_compare_ids";
-export const MAX_COMPARE_HOSPITALS = 4;
+export const MAX_COMPARE_HOSPITALS = 8;
 
 interface CompareContextValue {
   selectedIds: string[];

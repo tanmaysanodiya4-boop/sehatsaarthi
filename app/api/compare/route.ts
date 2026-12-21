@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const ids: string[] = Array.isArray(body.ids)
-      ? body.ids.filter((x: unknown): x is string => typeof x === "string").slice(0, 4)
+      ? body.ids.filter((x: unknown): x is string => typeof x === "string").slice(0, 8)
       : [];
     const procedureId =
       typeof body.procedureId === "string" ? body.procedureId : "trt-04";

@@ -13,6 +13,7 @@ import {
   Search,
   ShieldCheck,
 } from "lucide-react";
+import { SymptomChips } from "@/components/home/HomeSections";
 
 const PROMPTS_EN = ["fever for 2 days", "knee replacement cost", "hospital near me", "check my hospital bill", "chest pain"];
 const PROMPTS_HI = ["2 दिन से बुखार", "घुटना बदलने का खर्च", "पास का अस्पताल", "अस्पताल का बिल जाँचें", "सीने में दर्द"];
@@ -67,20 +68,20 @@ export function HomeHero({ lang }: { lang: "en" | "hi" }) {
   const typed = useTypingPlaceholder(hi ? PROMPTS_HI : PROMPTS_EN);
 
   return (
-    <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#F4FBF8] via-[#EEF8F4] to-[#FFF7EC] px-5 py-12 ring-1 ring-teal-900/5 sm:px-10 sm:py-16 lg:px-14 lg:py-20">
+    <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#F4FBF8] via-[#EEF8F4] to-[#FFF7EC] px-5 py-10 ring-1 ring-teal-900/5 sm:px-10 sm:py-12 lg:px-14 lg:py-14">
       {/* soft background shapes */}
       <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-teal-200/40 blur-3xl" />
       <div aria-hidden className="pointer-events-none absolute -bottom-32 right-10 h-96 w-96 rounded-full bg-amber-100/70 blur-3xl" />
 
-      <div className="relative grid items-center gap-12 lg:grid-cols-[1.1fr_1fr]">
+      <div className="relative grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
         {/* Left: message + search */}
-        <div className="animate-page-in space-y-7">
+        <div className="animate-page-in space-y-6">
           <span className="inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-1.5 text-xs font-bold text-[#0F766E] shadow-sm ring-1 ring-teal-100">
             <HeartHandshake className="h-4 w-4" />
             {hi ? "मरीज़ों के लिए मुफ़्त · हिंदी और English" : "Free for patients · Hindi & English"}
           </span>
 
-          <h1 className="text-[2.15rem] font-extrabold leading-[1.1] tracking-tight text-slate-900 sm:text-5xl lg:text-[3.4rem]">
+          <h1 className="text-[2.15rem] font-extrabold leading-[1.1] tracking-tight text-slate-900 sm:text-5xl lg:text-[3.1rem]">
             {hi ? (
               <>
                 सही इलाज, <span className="text-[#0F766E]">सच्चा खर्च</span>,
@@ -132,7 +133,9 @@ export function HomeHero({ lang }: { lang: "en" | "hi" }) {
             </button>
           </form>
 
-          <ul className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-600">
+          <SymptomChips lang={lang} />
+
+          <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-600">
             {[
               { icon: Lock, en: "Your data stays on your device", hi: "आपका डेटा आपके फ़ोन में" },
               { icon: BadgeCheck, en: "No paid rankings", hi: "पैसे से रैंकिंग नहीं" },
@@ -147,7 +150,7 @@ export function HomeHero({ lang }: { lang: "en" | "hi" }) {
         </div>
 
         {/* Right: floating "what it feels like" preview cards */}
-        <div className="relative mx-auto h-[380px] w-full max-w-md sm:h-[430px]" aria-label={hi ? "ऐप की झलक (उदाहरण)" : "App preview (example)"}>
+        <div className="relative mx-auto h-[340px] w-full max-w-md sm:h-[380px]" aria-label={hi ? "ऐप की झलक (उदाहरण)" : "App preview (example)"}>
           <div className="absolute inset-6 rounded-[2rem] bg-gradient-to-br from-[#0F766E] to-[#0B4F49] shadow-2xl shadow-teal-900/20">
             <svg viewBox="0 0 300 80" className="absolute inset-x-6 top-10 h-16 opacity-30" fill="none" aria-hidden>
               <path className="sehat-ecg-loop" d="M0 40 H90 L105 40 L117 12 L131 68 L143 24 L152 40 H300" stroke="#99F6E4" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
