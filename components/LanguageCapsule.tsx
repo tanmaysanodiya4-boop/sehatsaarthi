@@ -218,7 +218,7 @@ export function LanguageCapsule({
         onClick={handleToggleClick}
         aria-label={ariaLabel}
         title={lang === "en" ? "Switch to हिन्दी" : "Switch to English"}
-        className="group relative inline-flex h-[44px] w-[76px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/[0.06] p-[3px] ring-1 ring-white/15 backdrop-blur-xs transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#071C19]"
+        className="group relative inline-flex h-9 w-[58px] shrink-0 sm:h-[44px] sm:w-[76px] cursor-pointer items-center justify-center rounded-full bg-white/[0.06] p-[3px] ring-1 ring-white/15 backdrop-blur-xs transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#071C19]"
       >
         <span
           className="relative block h-full w-full"

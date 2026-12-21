@@ -613,7 +613,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-teal-400 to-teal-700 text-white shadow-sm ring-1 ring-white/25 sm:h-9 sm:w-9">
                 <HeartPulse className="h-4 w-4 sm:h-5 sm:w-5" />
               </span>
-              <span className="text-sm font-extrabold tracking-tight sm:text-base">
+              <span className="truncate text-sm font-extrabold tracking-tight max-[359px]:hidden sm:text-base">
                 {t.brandName}
               </span>
             </Link>
@@ -743,17 +743,18 @@ export function AppShell({ children }: { children: ReactNode }) {
             {/* 1. Red Emergency Pill */}
             <Link
               href="/emergency"
-              className="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-red-600 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-sm transition hover:bg-red-500 sm:gap-1.5 sm:px-3 sm:text-xs"
+              aria-label={lang === "hi" ? "आपातकाल" : "Emergency"}
+              className="inline-flex h-9 w-9 items-center justify-center gap-1 rounded-full bg-red-600 text-[11px] font-bold text-white shadow-sm transition hover:bg-red-500 sm:h-auto sm:min-h-[36px] sm:w-auto sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs"
             >
-              <PhoneCall className="h-3.5 w-3.5 shrink-0" />
-              <span>{lang === "hi" ? "आपातकाल" : "Emergency"}</span>
+              <PhoneCall className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" />
+              <span className="hidden sm:inline">{lang === "hi" ? "आपातकाल" : "Emergency"}</span>
             </Link>
 
             {/* 2. Premium Pro Pill (links directly to /premium) */}
             <Link
               href="/premium"
               aria-label={lang === "hi" ? "सेहतसारथी प्रीमियम" : "SehatSaarthi Premium"}
-              className={`inline-flex min-h-[36px] items-center gap-1 rounded-full border px-2.5 py-1.5 text-[11px] font-bold shadow-xs transition sm:px-3 sm:text-xs ${
+              className={`inline-flex h-9 items-center gap-1 rounded-full border px-2 text-[11px] font-bold shadow-xs transition sm:h-auto sm:min-h-[36px] sm:px-3 sm:py-1.5 sm:text-xs ${
                 pathname.startsWith("/premium")
                   ? "border-amber-300 bg-amber-400 text-slate-950"
                   : "border-amber-300/35 bg-gradient-to-r from-amber-400/20 via-yellow-400/15 to-amber-500/20 text-amber-200 hover:border-amber-300/60 hover:bg-amber-400/25"
@@ -883,7 +884,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-controls="sehat-left-dashboard"
               aria-label={lang === "hi" ? "डैशबोर्ड खोलें" : "Open Dashboard"}
               title={lang === "hi" ? "डैशबोर्ड" : "Dashboard"}
-              className="inline-flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-teal-100 transition hover:border-teal-300/40 hover:bg-teal-500/20 hover:text-white"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/15 sm:h-[40px] sm:w-[40px] bg-white/10 text-teal-100 transition hover:border-teal-300/40 hover:bg-teal-500/20 hover:text-white"
             >
               <DashboardSidebarIcon className="h-5 w-5" />
             </button>

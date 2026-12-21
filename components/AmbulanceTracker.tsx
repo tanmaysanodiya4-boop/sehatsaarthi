@@ -3,10 +3,12 @@
 import React, { useEffect, useState } from "react";
 import { Ambulance, Building2, CheckCircle2, Home, PhoneCall } from "lucide-react";
 
+/** Average ambulance speed used for the ETA (km/h). */
+export const AMBULANCE_SPEED_KMH = 45;
+
 /**
- * Ambulance progress from the accepting hospital to the patient.
- * ETA assumes ~30 km/h city driving (min 4 min). In demo mode the trip is compressed
- * into about a minute so the whole flow can be shown live.
+ * Ambulance progress from the accepting hospital to the patient, in real time.
+ * ETA = straight-line distance / 45 km/h (at least 1 minute). The demo uses the same real timing.
  */
 export function AmbulanceTracker({
   hospitalName,
@@ -24,17 +26,23 @@ export function AmbulanceTracker({
   lang: "en" | "hi";
 }) {
   const hi = lang === "hi";
-  const etaMin = Math.max(4, Math.round((Math.max(distanceKm, 0.5) / 30) * 60));
-  const tripMs = demo ? 60_000 : etaMin * 60_000;
+  const tripMs = Math.max(60_000, (Math.max(distanceKm, 0) / AMBULANCE_SPEED_KMH) * 3_600_000);
+  const etaMin = Math.ceil(tripMs / 60_000);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 500);
+    const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
 
   const progress = Math.min(1, Math.max(0, (now - startedAt) / tripMs));
   const arrived = progress >= 1;
-  const minsLeft = Math.max(0, Math.ceil(etaMin * (1 - progress)));
+  const msLeft = Math.max(0, tripMs - (now - startedAt));
+  const minsLeft = Math.ceil(msLeft / 60_000);
+  const mmss = `${Math.floor(msLeft / 60_000)}:${String(Math.floor((msLeft % 60_000) / 1000)).padStart(2, "0")}`;
+  const arrivalClock = new Date(startedAt + tripMs).toLocaleTimeString(lang === "hi" ? "hi-IN" : "en-IN", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
 
   const steps = [
     { done: true, en: "Alert sent", hi: "अलर्ट भेजा" },
@@ -56,18 +64,14 @@ export function AmbulanceTracker({
                 ? "एम्बुलेंस पहुँच गई"
                 : "Ambulance has arrived"
               : hi
-                ? `लगभग ${minsLeft} मिनट में`
-                : `Arriving in ~${minsLeft} min`}
+                ? `लगभग ${minsLeft} मिनट में (${mmss})`
+                : `Arriving in ~${minsLeft} min (${mmss})`}
           </p>
           <p className="text-[11px] text-slate-500">
-            {distanceKm.toFixed(1)} km ·{" "}
-            {demo
-              ? hi
-                ? "डेमो: सफ़र ~1 मिनट में दिखाया गया"
-                : "Demo: trip shown in ~1 minute"
-              : hi
-                ? "अनुमानित समय (30 किमी/घं)"
-                : "Estimated at 30 km/h"}
+            {distanceKm.toFixed(1)} km · {hi ? `कुल ~${etaMin} मिनट` : `~${etaMin} min total`} ·{" "}
+            {hi ? `${AMBULANCE_SPEED_KMH} किमी/घं की औसत गति पर` : `at an average ${AMBULANCE_SPEED_KMH} km/h`} ·{" "}
+            {hi ? `पहुँचने का समय ${arrivalClock}` : `ETA ${arrivalClock}`}
+            {demo ? (hi ? " · डेमो" : " · demo") : ""}
           </p>
         </div>
         {hospitalPhone && (
@@ -85,11 +89,11 @@ export function AmbulanceTracker({
       <div className="relative rounded-2xl bg-gradient-to-r from-emerald-50 via-white to-red-50 px-4 py-6 ring-1 ring-slate-200">
         <div className="relative mx-6 h-2 rounded-full bg-slate-200">
           <div
-            className="absolute inset-y-0 left-0 rounded-full bg-emerald-500 transition-[width] duration-500 ease-linear"
+            className="absolute inset-y-0 left-0 rounded-full bg-emerald-500 transition-[width] duration-1000 ease-linear"
             style={{ width: `${progress * 100}%` }}
           />
           <div
-            className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 transition-[left] duration-500 ease-linear"
+            className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 transition-[left] duration-1000 ease-linear"
             style={{ left: `${progress * 100}%` }}
             aria-hidden
           >

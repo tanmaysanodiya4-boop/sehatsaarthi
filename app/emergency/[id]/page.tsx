@@ -219,7 +219,8 @@ export default function EmergencyAlertStatusPage() {
       Number(preferredIds.includes(b.facility_id)) - Number(preferredIds.includes(a.facility_id)) ||
       a.distance_km - b.distance_km
   );
-  const showDemoAccepted = alert.status === "open" && demoAccept !== null;
+  // Keep the demo trip on screen after the 10-minute alert window closes; only a cancel or a real acceptance ends it.
+  const showDemoAccepted = demoAccept !== null && (alert.status === "open" || alert.status === "expired");
   const realAcceptedTarget = targets.find((t) => t.facility_id === alert.accepted_facility_id);
 
   return (
@@ -392,7 +393,7 @@ export default function EmergencyAlertStatusPage() {
         </section>
       )}
 
-      {(alert.status === "expired" || alert.status === "cancelled") && (
+      {((alert.status === "expired" && !showDemoAccepted) || alert.status === "cancelled") && (
         <section className="rounded-2xl border-2 border-red-400 bg-red-50 p-6 shadow-sm space-y-4">
           <h1 className="text-xl font-extrabold text-red-900">
             {alert.status === "expired"
