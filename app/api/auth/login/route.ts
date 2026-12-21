@@ -8,8 +8,7 @@ import {
 import { getServerSupabaseConfig } from "@/lib/supabase/config";
 import {
   createSsrSupabaseClient,
-  SEHAT_ACCESS_COOKIE,
-  SEHAT_REFRESH_COOKIE,
+  setAuthCookies,
   type AppRole,
 } from "@/lib/supabase/server";
 import { queryDb } from "@/lib/db";
@@ -20,45 +19,58 @@ try {
   // Ignore
 }
 
+/**
+ * Error codes the sign-in form translates into English / Hindi.
+ * The message for a wrong email and a wrong password is the same on purpose,
+ * so nobody can find out which emails have accounts.
+ */
+type LoginErrorCode =
+  | "invalid_credentials"
+  | "email_not_confirmed"
+  | "rate_limited"
+  | "unavailable"
+  | "bad_request";
+
+function fail(code: LoginErrorCode, error: string, status: number) {
+  return NextResponse.json(
+    { ok: false, code, error, fallbackGuest: code === "unavailable" },
+    { status }
+  );
+}
+
 export async function POST(req: NextRequest) {
   const ip = extractClientIp(req);
   if (!checkActionRateLimit(`login:${ip}`, 15, 15 * 60_000)) {
-    return NextResponse.json(
-      { error: "Too many login attempts. Please wait 15 minutes and try again." },
-      { status: 429 }
-    );
+    return fail("rate_limited", "Too many sign-in attempts. Please wait 15 minutes and try again.", 429);
   }
 
   let body: { email?: string; password?: string };
   try {
     body = (await req.json()) as { email?: string; password?: string };
   } catch {
-    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    return fail("bad_request", "Invalid request.", 400);
   }
 
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const password = typeof body.password === "string" ? body.password : "";
 
   if (!validateEmailFormat(email) || !password) {
-    return NextResponse.json(
-      { error: "Invalid email or password." },
-      { status: 401 }
-    );
+    return fail("invalid_credentials", "Invalid email or password.", 401);
+  }
+
+  // Second limit per account, so one email can't be guessed from many IPs.
+  if (!checkActionRateLimit(`login-email:${email}`, 10, 15 * 60_000)) {
+    return fail("rate_limited", "Too many sign-in attempts for this account. Please wait 15 minutes.", 429);
   }
 
   const { url, anonKey, serviceRoleKey, enabled } = getServerSupabaseConfig();
   const apiKey = anonKey || serviceRoleKey;
   if (!enabled || !apiKey) {
-    return NextResponse.json(
-      {
-        error:
-          "Authentication service is not configured. Continue using SehatSaarthi in guest mode.",
-        fallbackGuest: true,
-      },
-      { status: 503 }
-    );
+    return fail("unavailable", "Sign-in is not set up on this server. You can keep using SehatSaarthi as a guest.", 503);
   }
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10_000);
   try {
     const tokenRes = await fetch(
       `${url.replace(/\/$/, "")}/auth/v1/token?grant_type=password`,
@@ -69,15 +81,25 @@ export async function POST(req: NextRequest) {
           apikey: apiKey,
         },
         body: JSON.stringify({ email, password }),
+        signal: controller.signal,
       }
     );
 
     if (!tokenRes.ok) {
-      // Deliberately return generic message (never reveal whether email exists)
-      return NextResponse.json(
-        { error: "Invalid email or password." },
-        { status: 401 }
-      );
+      let errorCode = "";
+      try {
+        const errJson = (await tokenRes.json()) as { error_code?: string };
+        errorCode = errJson.error_code ?? "";
+      } catch {
+        // Non-JSON error body
+      }
+      if (errorCode === "email_not_confirmed") {
+        return fail("email_not_confirmed", "Please confirm your email first. Check your inbox for the link.", 403);
+      }
+      if (tokenRes.status >= 500) {
+        return fail("unavailable", "Sign-in service is busy right now. Please try again in a minute.", 503);
+      }
+      return fail("invalid_credentials", "Invalid email or password.", 401);
     }
 
     const tokenJson = (await tokenRes.json()) as {
@@ -88,13 +110,10 @@ export async function POST(req: NextRequest) {
     };
 
     const accessToken = tokenJson.access_token;
-    const refreshToken = tokenJson.refresh_token;
+    const refreshToken = tokenJson.refresh_token ?? null;
     const userId = tokenJson.user?.id;
     if (!accessToken || !userId) {
-      return NextResponse.json(
-        { error: "Invalid email or password." },
-        { status: 401 }
-      );
+      return fail("invalid_credentials", "Invalid email or password.", 401);
     }
 
     // Sync @supabase/ssr cookies when ANON key is configured
@@ -128,34 +147,20 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    const isProd = process.env.NODE_ENV === "production";
-    const maxAge = Math.min(60 * 60 * 24 * 7, tokenJson.expires_in ?? 3600);
-    response.cookies.set(SEHAT_ACCESS_COOKIE, accessToken, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: isProd,
-      path: "/",
-      maxAge,
+    setAuthCookies(response, {
+      accessToken,
+      refreshToken,
+      expiresIn: tokenJson.expires_in ?? 3600,
     });
-    if (refreshToken) {
-      response.cookies.set(SEHAT_REFRESH_COOKIE, refreshToken, {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: isProd,
-        path: "/",
-        maxAge: 60 * 60 * 24 * 14,
-      });
-    }
 
     return response;
   } catch {
-    return NextResponse.json(
-      {
-        error:
-          "Authentication service unreachable right now. You can continue using SehatSaarthi in guest mode.",
-        fallbackGuest: true,
-      },
-      { status: 503 }
+    return fail(
+      "unavailable",
+      "Could not reach the sign-in service. Check your internet, or keep using SehatSaarthi as a guest.",
+      503
     );
+  } finally {
+    clearTimeout(timer);
   }
 }

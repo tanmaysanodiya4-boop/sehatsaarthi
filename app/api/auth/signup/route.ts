@@ -177,6 +177,7 @@ export async function POST(req: NextRequest) {
 
     const response = NextResponse.json({
       ok: true,
+      signedIn: Boolean(accessToken),
       user: {
         id: userId,
         email,

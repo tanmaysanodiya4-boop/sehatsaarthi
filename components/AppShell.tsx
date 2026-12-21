@@ -53,6 +53,7 @@ import { usePwa } from "@/components/PwaRegister";
 import { LanguageCapsule } from "@/components/LanguageCapsule";
 import { SmoothMotion } from "@/components/SmoothMotion";
 import { ChatWidget } from "@/components/ChatWidget";
+import { SignInPanel } from "@/components/auth/SignInPanel";
 
 /**
  * Available routes registry so menus never produce broken 404 links.
@@ -412,7 +413,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [dashboardOpen, setDashboardOpen] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [signInOpen, setSignInOpen] = useState(false);
-  const [signInTab, setSignInTab] = useState<"patient" | "hospital" | "admin">("patient");
+  const [authToast, setAuthToast] = useState<string | null>(null);
 
   const [mobileFactIdx, setMobileFactIdx] = useState(0);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
@@ -544,13 +545,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!signInOpen || !signInModalRef.current) return;
     const modal = signInModalRef.current;
-    const focusables = modal.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
-    );
-    focusables[0]?.focus();
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
 
     const trap = (e: KeyboardEvent) => {
-      if (e.key !== "Tab" || focusables.length === 0) return;
+      if (e.key !== "Tab") return;
+      const focusables = modal.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      if (focusables.length === 0) return;
       const first = focusables[0];
       const last = focusables[focusables.length - 1];
       if (e.shiftKey && document.activeElement === first) {
@@ -562,8 +565,23 @@ export function AppShell({ children }: { children: ReactNode }) {
       }
     };
     modal.addEventListener("keydown", trap);
-    return () => modal.removeEventListener("keydown", trap);
-  }, [signInOpen, signInTab]);
+    return () => {
+      modal.removeEventListener("keydown", trap);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [signInOpen]);
+
+  // Hide the "Signed in" toast after a moment
+  useEffect(() => {
+    if (!authToast) return;
+    const id = window.setTimeout(() => setAuthToast(null), 3200);
+    return () => window.clearTimeout(id);
+  }, [authToast]);
+
+  const closeSignIn = useCallback(() => {
+    setSignInOpen(false);
+    signInTriggerRef.current?.focus();
+  }, []);
 
   const handleSignOut = async () => {
     try {
@@ -574,6 +592,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     setAuthUser(null);
     setAvatarOpen(false);
     setDashboardOpen(false);
+    // Leaving a signed-in-only page? Go home; otherwise stay where you are.
+    if (pathname && /^\/(account|portal|admin)(\/|$)/.test(pathname)) {
+      window.location.assign("/");
+      return;
+    }
+    setAuthToast(lang === "hi" ? "साइन आउट हो गया" : "Signed out");
     router.refresh();
   };
 
@@ -1204,142 +1228,67 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Sign In Modal */}
       {signInOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/55 p-0 backdrop-blur-sm sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="signin-modal-title"
           onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              setSignInOpen(false);
-              signInTriggerRef.current?.focus();
-            }
+            if (e.target === e.currentTarget) closeSignIn();
           }}
         >
           <div
             ref={signInModalRef}
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl"
+            className="relative max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl sm:max-w-md sm:rounded-3xl sm:p-7"
           >
-            <div className="flex items-center justify-between">
-              <h2 id="signin-modal-title" className="text-lg font-extrabold text-slate-900">
-                {lang === "hi" ? "SehatSaarthi साइन इन" : "Sign in to SehatSaarthi"}
-              </h2>
-              <button
-                type="button"
-                onClick={() => {
-                  setSignInOpen(false);
-                  signInTriggerRef.current?.focus();
-                }}
-                aria-label="Close sign in dialog"
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div
-              role="tablist"
-              className="mt-4 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 text-xs font-semibold"
+            <button
+              type="button"
+              onClick={closeSignIn}
+              aria-label={lang === "hi" ? "बंद करें" : "Close sign in"}
+              className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
             >
-              {[
-                { key: "patient" as const, en: "Patient", hi: "मरीज़" },
-                { key: "hospital" as const, en: "Hospital", hi: "अस्पताल" },
-                { key: "admin" as const, en: "Admin", hi: "एडमिन" },
-              ].map((tab) => (
-                <button
-                  key={tab.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={signInTab === tab.key}
-                  onClick={() => setSignInTab(tab.key)}
-                  className={`rounded-lg py-2 transition ${
-                    signInTab === tab.key
-                      ? "bg-white text-teal-900 shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  {lang === "hi" ? tab.hi : tab.en}
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-4 space-y-4 text-xs text-slate-700">
-              {signInTab === "patient" && (
-                <div className="space-y-3">
-                  <p>
-                    {lang === "hi"
-                      ? "अन्य डिवाइसों पर अपने हेल्थ प्लान और रिपोर्ट सुरक्षित रखने के लिए लॉगिन करें। मुख्य सुविधाएं बिना लॉगिन के भी उपलब्ध हैं।"
-                      : "Sign in to sync saved data across devices. Core tools work seamlessly without signing in."}
-                  </p>
-                  <div className="flex flex-col gap-2">
-                    <Link
-                      href={`/login?next=${encodeURIComponent(pathname || "/account")}`}
-                      className="inline-flex items-center justify-center rounded-xl bg-teal-700 px-4 py-2.5 font-semibold text-white hover:bg-teal-800"
-                    >
-                      {lang === "hi" ? "मरीज़ लॉगिन पर जाएं" : "Continue to Patient Sign In"}
-                    </Link>
-                    <Link
-                      href="/signup"
-                      className="inline-flex items-center justify-center rounded-xl border border-slate-200 px-4 py-2.5 font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      {lang === "hi" ? "नया खाता बनाएं" : "Create a Patient Account"}
-                    </Link>
-                  </div>
-                </div>
-              )}
-
-              {signInTab === "hospital" && (
-                <div className="space-y-3">
-                  <p>
-                    {lang === "hi"
-                      ? "सत्यापित अस्पताल कर्मचारी अपनी बेड उपलब्धता, आपातकालीन इनबॉक्स और दरें अपडेट कर सकते हैं।"
-                      : "Verified hospital staff can manage ER bed updates, emergency alerts, and facility prices."}
-                  </p>
-                  <div className="flex flex-col gap-2">
-                    <Link
-                      href="/login?next=/portal"
-                      className="inline-flex items-center justify-center rounded-xl bg-teal-700 px-4 py-2.5 font-semibold text-white hover:bg-teal-800"
-                    >
-                      {lang === "hi" ? "अस्पताल पोर्टल साइन इन" : "Sign in to Hospital Portal"}
-                    </Link>
-                    <Link
-                      href="/hospital/register"
-                      className="inline-flex items-center justify-center rounded-xl border border-slate-200 px-4 py-2.5 font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      {lang === "hi" ? "अपने अस्पताल का दावा करें" : "Claim your hospital listing"}
-                    </Link>
-                  </div>
-                </div>
-              )}
-
-              {signInTab === "admin" && (
-                <div className="space-y-3">
-                  <p>
-                    {lang === "hi"
-                      ? "डेटा ट्रस्ट ऑडिट, अस्पताल दावे और गुणवत्ता स्कोर समीक्षा के लिए व्यवस्थापक लॉगिन।"
-                      : "Administrator access for claim verification, data quality reports, and audit logs."}
-                  </p>
-                  <Link
-                    href="/login?next=/admin"
-                    className="inline-flex w-full items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 font-semibold text-white hover:bg-slate-800"
-                  >
-                    {lang === "hi" ? "एडमिन साइन इन" : "Sign in to Admin Console"}
-                  </Link>
-                </div>
-              )}
-
-              <div className="border-t border-slate-100 pt-3 text-center">
-                <button
-                  type="button"
-                  onClick={() => setSignInOpen(false)}
-                  className="text-xs font-semibold text-teal-800 hover:underline"
-                >
-                  {lang === "hi"
-                    ? "अतिथि के रूप में जारी रखें (बिना लॉगिन)"
-                    : "Continue as guest"}
-                </button>
-              </div>
-            </div>
+              <X className="h-4 w-4" />
+            </button>
+            <SignInPanel
+              lang={lang === "hi" ? "hi" : "en"}
+              nextUrl={pathname}
+              headingId="signin-modal-title"
+              autoFocus
+              onGuest={closeSignIn}
+              onSignedIn={(user, target) => {
+                if (target !== pathname) return false;
+                // Signed in from the page you were on: stay here, no reload.
+                setAuthUser({
+                  id: user.id,
+                  email: user.email,
+                  role: user.role,
+                  fullName: user.fullName,
+                  facilityId: user.facilityId,
+                });
+                window.setTimeout(() => {
+                  setSignInOpen(false);
+                  setAuthToast(
+                    lang === "hi"
+                      ? `साइन इन हो गया: ${user.fullName?.trim() || user.email}`
+                      : `Signed in as ${user.fullName?.trim() || user.email}`
+                  );
+                  void refreshAuth();
+                }, 600);
+                return true;
+              }}
+            />
           </div>
+        </div>
+      )}
+
+      {authToast && (
+        <div
+          role="status"
+          className="fixed left-1/2 top-20 z-[60] -translate-x-1/2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-xl motion-safe:animate-page-in"
+        >
+          <span className="inline-flex items-center gap-2">
+            <UserCheck className="h-4 w-4 text-teal-300" />
+            {authToast}
+          </span>
         </div>
       )}
 

@@ -17,6 +17,70 @@ export const SEHAT_REFRESH_COOKIE = "sehat_sb_refresh";
 
 export type AppRole = "patient" | "hospital_staff" | "admin";
 
+/** How long a refresh token keeps the user signed in (cookie lifetime). */
+export const REFRESH_COOKIE_MAX_AGE = 60 * 60 * 24 * 14;
+
+export interface AuthTokens {
+  accessToken: string;
+  refreshToken: string | null;
+  expiresIn: number;
+}
+
+/** Cookie options shared by login, refresh and logout. */
+export function authCookieOptions(maxAge: number) {
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge,
+  };
+}
+
+/** Writes the access + refresh cookies on a route response. */
+export function setAuthCookies(
+  response: { cookies: { set: (name: string, value: string, opts: ReturnType<typeof authCookieOptions>) => unknown } },
+  tokens: AuthTokens
+) {
+  const accessMaxAge = Math.max(60, Math.min(60 * 60 * 24 * 7, tokens.expiresIn || 3600));
+  response.cookies.set(SEHAT_ACCESS_COOKIE, tokens.accessToken, authCookieOptions(accessMaxAge));
+  if (tokens.refreshToken) {
+    response.cookies.set(SEHAT_REFRESH_COOKIE, tokens.refreshToken, authCookieOptions(REFRESH_COOKIE_MAX_AGE));
+  }
+}
+
+/**
+ * Exchanges a refresh token for a new session, so a signed-in user stays signed in
+ * after the 1-hour access token expires. Returns null when the refresh token is invalid.
+ */
+export async function refreshAuthTokens(refreshToken: string): Promise<AuthTokens | null> {
+  const { url, anonKey, serviceRoleKey } = getServerSupabaseConfig();
+  const apiKey = anonKey || serviceRoleKey;
+  if (!url || !apiKey || !refreshToken) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6_000);
+  try {
+    const res = await fetch(`${url.replace(/\/$/, "")}/auth/v1/token?grant_type=refresh_token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: apiKey },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { access_token?: string; refresh_token?: string; expires_in?: number };
+    if (!json.access_token) return null;
+    return {
+      accessToken: json.access_token,
+      refreshToken: json.refresh_token ?? null,
+      expiresIn: json.expires_in ?? 3600,
+    };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export interface AuthSessionUser {
   id: string;
   email: string;
@@ -176,14 +240,21 @@ async function loadProfileFromDb(userId: string): Promise<{
  * Resolves the verified authenticated user and reads role/facility strictly from public.profiles
  * (NEVER from user_metadata). Returns null gracefully in Guest Mode or when Supabase Auth is offline.
  */
-export async function getServerAuthUser(): Promise<AuthSessionUser | null> {
+export async function getServerAuthUser(
+  overrideAccessToken?: string
+): Promise<AuthSessionUser | null> {
   const { enabled } = getServerSupabaseConfig();
   if (!enabled) return null;
 
   let authIdentity: { id: string; email: string } | null = null;
 
+  // 0. A just-refreshed token (cookies on this request are still the old ones)
+  if (overrideAccessToken) {
+    authIdentity = await fetchAuthUserFromToken(overrideAccessToken);
+  }
+
   // 1. Prefer @supabase/ssr session cookie when ANON key is configured
-  const ssr = await createSsrSupabaseClient();
+  const ssr = authIdentity ? null : await createSsrSupabaseClient();
   if (ssr) {
     try {
       const { data, error } = await ssr.auth.getUser();

@@ -2,6 +2,18 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
 const SEHAT_ACCESS_COOKIE = "sehat_sb_access";
+const SEHAT_REFRESH_COOKIE = "sehat_sb_refresh";
+const REFRESH_COOKIE_MAX_AGE = 60 * 60 * 24 * 14;
+
+function cookieOpts(maxAge: number) {
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge,
+  };
+}
 
 type Role = "patient" | "hospital_staff" | "admin";
 
@@ -88,6 +100,48 @@ async function verifyTokenAndRole(req: NextRequest): Promise<{
           facilityId: null,
           response,
         };
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+  }
+
+  // 2b. Access token expired: renew it with the refresh token (keeps users signed in for 14 days)
+  if (!userId) {
+    const refreshToken = req.cookies.get(SEHAT_REFRESH_COOKIE)?.value;
+    if (refreshToken) {
+      const apiKey = anonKey || serviceKey;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5_000);
+      try {
+        const res = await fetch(`${url.replace(/\/$/, "")}/auth/v1/token?grant_type=refresh_token`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: apiKey },
+          body: JSON.stringify({ refresh_token: refreshToken }),
+          signal: controller.signal,
+        });
+        if (res.ok) {
+          const json = (await res.json()) as {
+            access_token?: string;
+            refresh_token?: string;
+            expires_in?: number;
+            user?: { id?: string };
+          };
+          if (json.access_token && json.user?.id) {
+            userId = json.user.id;
+            const accessMaxAge = Math.max(60, Math.min(60 * 60 * 24 * 7, json.expires_in ?? 3600));
+            // Pass the new token to this request's page, and save it in the browser.
+            req.cookies.set(SEHAT_ACCESS_COOKIE, json.access_token);
+            if (json.refresh_token) req.cookies.set(SEHAT_REFRESH_COOKIE, json.refresh_token);
+            response = NextResponse.next({ request: req });
+            response.cookies.set(SEHAT_ACCESS_COOKIE, json.access_token, cookieOpts(accessMaxAge));
+            if (json.refresh_token) {
+              response.cookies.set(SEHAT_REFRESH_COOKIE, json.refresh_token, cookieOpts(REFRESH_COOKIE_MAX_AGE));
+            }
+          }
+        }
+      } catch {
+        // Treat as signed out below
       } finally {
         clearTimeout(timer);
       }

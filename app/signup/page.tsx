@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
@@ -14,7 +13,6 @@ import { useLang } from "@/lib/i18n";
 
 export default function SignupPage() {
   const { lang } = useLang();
-  const router = useRouter();
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -47,7 +45,7 @@ export default function SignupPage() {
           privacyConsent,
         }),
       });
-      const json = (await res.json()) as { ok?: boolean; error?: string };
+      const json = (await res.json()) as { ok?: boolean; error?: string; signedIn?: boolean };
       if (!res.ok || !json.ok) {
         setErrorMsg(
           json.error ||
@@ -55,20 +53,22 @@ export default function SignupPage() {
               ? "खाता बनाने में समस्या आई।"
               : "Could not complete signup.")
         );
+        setLoading(false);
         return;
       }
 
-      router.push("/account");
-      router.refresh();
+      // Full page load so the new session cookie is used everywhere at once
+      // (router.push + router.refresh could cancel each other and need a second click).
+      window.location.assign(json.signedIn === false ? "/login?registered=1" : "/account");
+      return;
     } catch {
       setErrorMsg(
         lang === "hi"
           ? "नेटवर्क त्रुटि। आप गेस्ट मोड में ऐप का उपयोग जारी रख सकते हैं।"
           : "Network unavailable. Continue using SehatSaarthi in guest mode."
       );
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   };
 
   return (
