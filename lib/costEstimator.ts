@@ -374,3 +374,66 @@ export function estimateForHospital(params: {
     },
   };
 }
+
+/**
+ * Estimate cost for any city or town in the MP directory (62+ cities/towns).
+ * Cities with explicit ML factors (Bhopal, Indore, Jabalpur) use city-specific factors;
+ * all other Tier Y / Tier Z cities & towns use their tier default and are flagged
+ * `isTierFallback: true` so the UI displays a "tier-level estimate" badge.
+ */
+export function estimateForCityCatalog(params: {
+  cityName: string;
+  tierLabel?: string;
+  treatmentId: string;
+  hospitalType: HospitalType;
+  roomType: RoomType;
+  ageBand?: AgeBand;
+  treatmentOverride?: Treatment;
+}): {
+  cityName: string;
+  tierLabel: string;
+  isTierFallback: boolean;
+  low: number;
+  expected: number;
+  high: number;
+} | null {
+  const clean = params.cityName.trim().toLowerCase();
+  const explicitCity: City | null =
+    clean === "bhopal"
+      ? "Bhopal"
+      : clean === "indore"
+      ? "Indore"
+      : clean === "jabalpur"
+      ? "Jabalpur"
+      : null;
+
+  const tierRaw = (params.tierLabel ?? "").toUpperCase();
+  const isTierZ = tierRaw === "Z" || tierRaw === "TIER 3";
+  const mappedHub: City = explicitCity ?? (isTierZ ? "Jabalpur" : "Bhopal");
+  const mappedTier: CityTier = explicitCity
+    ? "Tier 2"
+    : isTierZ
+    ? "Tier 3"
+    : "Tier 2";
+
+  const res = estimate({
+    treatmentId: params.treatmentId,
+    city: mappedHub,
+    cityTier: mappedTier,
+    hospitalType: params.hospitalType,
+    roomType: params.roomType,
+    ageBand: params.ageBand,
+    treatmentOverride: params.treatmentOverride,
+  });
+
+  if (!res) return null;
+
+  return {
+    cityName: params.cityName,
+    tierLabel: isTierZ ? "Z" : explicitCity ? "Y" : tierRaw || "Y",
+    isTierFallback: !explicitCity,
+    low: res.range.low,
+    expected: res.mlEstimate,
+    high: res.range.high,
+  };
+}

@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Cpu,
   IndianRupee,
   Info,
   ShieldAlert,
@@ -37,11 +36,8 @@ import {
 import { inferHubCityFromTownName, useSituation } from "@/lib/situation";
 import type { AgeBand } from "@/lib/costModel";
 import type { City, HospitalType, RoomType } from "@/lib/types";
-import {
-  CityComparisonChart,
-  CostBreakdownDonut,
-  formatInr,
-} from "@/components/CostCharts";
+import { CostBreakdownDonut, formatInr } from "@/components/CostCharts";
+import { StockCityCostCharts } from "@/components/StockCityCostCharts";
 import { RealCostWaterfallChart } from "@/components/RealCostWaterfallChart";
 import { SensitiveCareBanner } from "@/components/SensitiveCareBanner";
 import { AddToPlanFlow } from "@/components/AddToPlanFlow";
@@ -246,16 +242,6 @@ function MergedCostContent() {
     ];
   }, [stickerResult, cp]);
 
-  const cityChartData = useMemo(() => {
-    if (!stickerResult) return [];
-    return stickerResult.cityComparison.map((item) => ({
-      city: item.city,
-      label: cp.cities[item.city],
-      mlEstimate: item.mlEstimate,
-      isSelected: item.city === stickerResult.input.city,
-    }));
-  }, [stickerResult, cp]);
-
   const handleApplyLever = (lever: CostReductionLever) => {
     const patch: Partial<typeof situation> = {};
     if (lever.targetHospitalId) {
@@ -281,7 +267,7 @@ function MergedCostContent() {
     : stickerResult?.range.high ?? 0;
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       {/* Shared Situation Bar */}
       <SituationBar />
 
@@ -388,7 +374,7 @@ function MergedCostContent() {
       {/* Main Grid: Progressive 3-Step Form + Segmented Output */}
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left: Progressive Form */}
-        <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-4 h-fit">
+        <section className="min-w-0 space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-4 h-fit">
           {/* Step 1: Treatment & Place */}
           <div className="space-y-3 border-b border-slate-100 pb-4">
             <div className="text-xs font-extrabold uppercase tracking-wider text-[#0F766E]">
@@ -709,7 +695,7 @@ function MergedCostContent() {
         </section>
 
         {/* Right: Segmented Control + Active View */}
-        <div className="space-y-5 lg:col-span-8">
+        <div className="min-w-0 space-y-5 lg:col-span-8">
           {/* Segmented Control */}
           <div
             role="tablist"
@@ -756,20 +742,34 @@ function MergedCostContent() {
               {/* Estimate Range + Confidence Meter */}
               <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                      {cp.estimatedRangeTitle}
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                        {cp.estimatedRangeTitle}
+                      </span>
+                      <Link
+                        href="/trust#model-card"
+                        className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#0F766E] ring-1 ring-teal-200 hover:bg-teal-100"
+                      >
+                        <Info className="h-3 w-3 shrink-0" />
+                        <span>
+                          {lang === "hi"
+                            ? "यह अनुमान कैसे निकलता है?"
+                            : "How is this estimated?"}
+                        </span>
+                      </Link>
                     </div>
                     <div className="mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl">
                       {formatInr(stickerResult.range.low)} –{" "}
                       {formatInr(stickerResult.range.high)}
                     </div>
                     <p className="mt-1 text-xs text-slate-600">
-                      ML expected estimate:{" "}
+                      {lang === "hi" ? "मॉडल अपेक्षित अनुमान:" : "ML expected estimate:"}{" "}
                       <strong className="text-[#0F766E]">
                         {formatInr(stickerResult.mlEstimate)}
                       </strong>{" "}
-                      (formula baseline: {formatInr(stickerResult.formulaBaseline)})
+                      ({lang === "hi" ? "फॉर्मूला आधार:" : "formula baseline:"}{" "}
+                      {formatInr(stickerResult.formulaBaseline)})
                     </p>
                   </div>
                   <div className="rounded-2xl bg-slate-50 px-4 py-3 text-right ring-1 ring-slate-200">
@@ -863,37 +863,6 @@ function MergedCostContent() {
                   </div>
                 </section>
               )}
-
-              {/* Explainable AI Section */}
-              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                <div className="flex items-center gap-2">
-                  <Cpu className="h-4 w-4 text-[#0F766E]" />
-                  <h2 className="text-base font-bold text-slate-900">
-                    {cp.xaiTitle}
-                  </h2>
-                </div>
-                <p className="mt-0.5 text-xs text-slate-500">{cp.xaiSub}</p>
-                <div className="mt-4 space-y-2.5">
-                  {stickerResult.featureImportances.map((fi) => (
-                    <div key={fi.key} className="space-y-1 text-xs">
-                      <div className="flex justify-between font-semibold text-slate-700">
-                        <span>
-                          {cp.featureLabels[
-                            fi.key as keyof typeof cp.featureLabels
-                          ] ?? fi.key}
-                        </span>
-                        <span>{fi.importancePct}%</span>
-                      </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                        <div
-                          className="h-full rounded-full bg-[#0F766E]"
-                          style={{ width: `${Math.min(100, fi.importancePct)}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
             </div>
           )}
 
@@ -1084,18 +1053,14 @@ function MergedCostContent() {
           )}
 
           {/* TAB 3: ACROSS CITIES */}
-          {activeView === "cities" && stickerResult && (
-            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-              <div>
-                <h2 className="text-base font-bold text-slate-900">
-                  {cp.cityCompareTitle}
-                </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  {cp.cityCompareSub}
-                </p>
-              </div>
-              <CityComparisonChart data={cityChartData} />
-            </section>
+          {activeView === "cities" && stickerResult && selectedTreatment && (
+            <StockCityCostCharts
+              baseCityName={situation.city}
+              treatment={selectedTreatment}
+              hospitalType={selectedHospital?.type ?? situation.hospitalType}
+              roomType={situation.roomType}
+              ageBand={situation.age70Plus ? "56+" : situation.ageBand}
+            />
           )}
         </div>
       </div>

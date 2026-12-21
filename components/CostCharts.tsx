@@ -2,24 +2,21 @@
 
 import React, { useEffect, useState } from "react";
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
   Cell,
   Pie,
   PieChart,
   ResponsiveContainer,
   Tooltip,
-  XAxis,
-  YAxis,
 } from "recharts";
+import { Table } from "lucide-react";
+import { useLang } from "@/lib/i18n";
 
 const SLICE_COLORS = [
-  "#0F766E", // Teal 700
-  "#0284C7", // Sky 600
-  "#10B981", // Emerald 500
-  "#F59E0B", // Amber 500
-  "#6366F1", // Indigo 500
+  "#0F766E", // Consultation - Deep Teal
+  "#0284C7", // Diagnostics - Rich Blue
+  "#059669", // Procedure - Emerald
+  "#D97706", // Medicines - Amber
+  "#6366F1", // Follow-up - Indigo
 ];
 
 export function formatInr(amount: number): string {
@@ -30,139 +27,214 @@ export function formatInr(amount: number): string {
   }).format(amount);
 }
 
-interface BreakdownDatum {
+export interface BreakdownDatum {
+  key?: string;
   name: string;
   value: number;
   pct: number;
 }
 
+/**
+ * Interactive, zero-overlap Cost Share Donut:
+ * - Zero labels directly on slices
+ * - Centered total INR label inside ring
+ * - Responsive custom legend beside chart on desktop, below on mobile
+ * - Bidirectional hover / tap highlighting between slices and legend rows
+ * - Accessible "View as table" toggle
+ */
 export function CostBreakdownDonut({ data }: { data: BreakdownDatum[] }) {
+  const { lang } = useLang();
   const [mounted, setMounted] = useState(false);
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [asTable, setAsTable] = useState(false);
+
   useEffect(() => setMounted(true), []);
 
+  // Preserve exact itemized table ordering
   const filtered = data.filter((d) => d.value > 0);
+  const totalAmount = filtered.reduce((acc, item) => acc + item.value, 0);
 
   if (!mounted) {
     return <div className="h-64 w-full animate-pulse rounded-2xl bg-slate-100" />;
   }
 
   return (
-    <div className="flex flex-col items-center gap-4 sm:flex-row">
-      <div className="h-56 w-full sm:w-56 shrink-0">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={filtered}
-              dataKey="value"
-              nameKey="name"
-              cx="50%"
-              cy="50%"
-              innerRadius={52}
-              outerRadius={82}
-              paddingAngle={3}
-            >
-              {filtered.map((entry, idx) => (
-                <Cell
-                  key={entry.name}
-                  fill={SLICE_COLORS[idx % SLICE_COLORS.length]}
-                />
-              ))}
-            </Pie>
-            <Tooltip
-              formatter={(value) => formatInr(Number(value ?? 0))}
-              contentStyle={{
-                borderRadius: "12px",
-                borderColor: "#E2E8F0",
-                fontSize: "12px",
-              }}
-            />
-          </PieChart>
-        </ResponsiveContainer>
+    <div className="space-y-3">
+      <div className="flex items-center justify-end">
+        <button
+          type="button"
+          aria-pressed={asTable}
+          onClick={() => setAsTable((v) => !v)}
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+            asTable
+              ? "border-[#0F766E] bg-teal-50 text-[#0F766E]"
+              : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+          }`}
+        >
+          <Table className="h-3.5 w-3.5" />
+          <span>
+            {asTable
+              ? lang === "hi"
+                ? "चार्ट के रूप में देखें"
+                : "View as chart"
+              : lang === "hi"
+              ? "तालिका के रूप में देखें"
+              : "View as table"}
+          </span>
+        </button>
       </div>
 
-      <div className="grid w-full grid-cols-1 gap-2 text-xs">
-        {filtered.map((item, idx) => (
-          <div
-            key={item.name}
-            className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2"
+      {asTable ? (
+        <div className="overflow-x-auto rounded-xl border border-slate-200">
+          <table
+            aria-label={lang === "hi" ? "लागत हिस्सेदारी तालिका" : "Cost share breakdown table"}
+            className="w-full text-left text-xs sm:text-sm"
           >
-            <div className="flex items-center gap-2 min-w-0">
-              <span
-                className="h-3 w-3 shrink-0 rounded-full"
-                style={{
-                  backgroundColor: SLICE_COLORS[idx % SLICE_COLORS.length],
-                }}
-              />
-              <span className="truncate font-medium text-slate-700">
-                {item.name}
+            <thead className="bg-slate-50 text-slate-600">
+              <tr>
+                <th className="px-3.5 py-2.5 font-semibold">
+                  {lang === "hi" ? "श्रेणी" : "Category"}
+                </th>
+                <th className="px-3.5 py-2.5 text-right font-semibold">
+                  {lang === "hi" ? "राशि" : "Amount"}
+                </th>
+                <th className="px-3.5 py-2.5 text-right font-semibold">
+                  {lang === "hi" ? "हिस्सा" : "Share"}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {filtered.map((row, idx) => (
+                <tr key={row.name}>
+                  <td className="flex items-center gap-2 px-3.5 py-2.5 font-medium text-slate-900">
+                    <span
+                      className="h-3 w-3 shrink-0 rounded-full"
+                      style={{
+                        backgroundColor: SLICE_COLORS[idx % SLICE_COLORS.length],
+                      }}
+                    />
+                    <span>{row.name}</span>
+                  </td>
+                  <td className="px-3.5 py-2.5 text-right font-bold text-slate-900">
+                    {formatInr(row.value)}
+                  </td>
+                  <td className="px-3.5 py-2.5 text-right text-slate-600">
+                    {row.pct}%
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 items-center gap-5 md:grid-cols-12">
+          {/* Donut SVG with center total label & zero slice labels */}
+          <div className="relative mx-auto h-60 w-full max-w-[260px] md:col-span-5">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={filtered}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={58}
+                  outerRadius={86}
+                  paddingAngle={2}
+                  label={false}
+                  labelLine={false}
+                  isAnimationActive={false}
+                  onMouseEnter={(_, index) => setActiveIndex(index)}
+                  onMouseLeave={() => setActiveIndex(null)}
+                  onClick={(_, index) =>
+                    setActiveIndex((prev) => (prev === index ? null : index))
+                  }
+                >
+                  {filtered.map((entry, idx) => {
+                    const isHighlighted =
+                      activeIndex === null || activeIndex === idx;
+                    return (
+                      <Cell
+                        key={entry.name}
+                        fill={SLICE_COLORS[idx % SLICE_COLORS.length]}
+                        fillOpacity={isHighlighted ? 1 : 0.35}
+                        stroke={activeIndex === idx ? "#0F172A" : "#FFFFFF"}
+                        strokeWidth={activeIndex === idx ? 2 : 1.5}
+                      />
+                    );
+                  })}
+                </Pie>
+                <Tooltip
+                  formatter={(value) => [
+                    formatInr(Number(value ?? 0)),
+                    lang === "hi" ? "अनुमानित राशि" : "Expected cost",
+                  ]}
+                  contentStyle={{
+                    borderRadius: "12px",
+                    borderColor: "#E2E8F0",
+                    fontSize: "12px",
+                  }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+
+            {/* Centered Total Label */}
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span className="text-sm font-extrabold text-slate-900 sm:text-base">
+                {formatInr(totalAmount)}
+              </span>
+              <span className="text-[11px] font-medium text-slate-500">
+                {lang === "hi" ? "कुल" : "total"}
               </span>
             </div>
-            <span className="shrink-0 font-semibold text-slate-900">
-              {item.pct}%
-            </span>
           </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
-interface CityCompareDatum {
-  city: string;
-  label: string;
-  mlEstimate: number;
-  isSelected: boolean;
-}
+          {/* Custom Responsive Legend beside chart on desktop, below on mobile */}
+          <div className="grid min-w-0 grid-cols-1 gap-2 md:col-span-7">
+            {filtered.map((item, idx) => {
+              const isSelected = activeIndex === idx;
+              return (
+                <button
+                  key={item.name}
+                  type="button"
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  onMouseLeave={() => setActiveIndex(null)}
+                  onClick={() =>
+                    setActiveIndex((prev) => (prev === idx ? null : idx))
+                  }
+                  className={`flex min-w-0 w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left text-xs transition ${
+                    isSelected
+                      ? "border-slate-900 bg-teal-50/70 shadow-xs"
+                      : "border-slate-200/80 bg-slate-50/80 hover:border-teal-300 hover:bg-teal-50/40"
+                  }`}
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span
+                      className="h-3 w-3 shrink-0 rounded-full"
+                      style={{
+                        backgroundColor:
+                          SLICE_COLORS[idx % SLICE_COLORS.length],
+                      }}
+                    />
+                    <span className="truncate font-semibold text-slate-800">
+                      {item.name}
+                    </span>
+                  </div>
 
-export function CityComparisonChart({ data }: { data: CityCompareDatum[] }) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-
-  if (!mounted) {
-    return <div className="h-52 w-full animate-pulse rounded-2xl bg-slate-100" />;
-  }
-
-  return (
-    <div className="h-56 w-full">
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart
-          data={data}
-          margin={{ top: 10, right: 12, left: 4, bottom: 4 }}
-        >
-          <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-          <XAxis
-            dataKey="label"
-            tick={{ fontSize: 12, fill: "#334155", fontWeight: 600 }}
-            axisLine={false}
-            tickLine={false}
-          />
-          <YAxis
-            tickFormatter={(v) =>
-              v >= 1000 ? `₹${Math.round(v / 1000)}k` : `₹${v}`
-            }
-            tick={{ fontSize: 11, fill: "#64748B" }}
-            axisLine={false}
-            tickLine={false}
-            width={52}
-          />
-          <Tooltip
-            formatter={(value) => formatInr(Number(value ?? 0))}
-            contentStyle={{
-              borderRadius: "12px",
-              borderColor: "#E2E8F0",
-              fontSize: "12px",
-            }}
-          />
-          <Bar dataKey="mlEstimate" radius={[10, 10, 0, 0]} maxBarSize={52}>
-            {data.map((entry) => (
-              <Cell
-                key={entry.city}
-                fill={entry.isSelected ? "#0F766E" : "#94A3B8"}
-              />
-            ))}
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
+                  <div className="flex shrink-0 items-center gap-2.5">
+                    <span className="font-bold text-slate-900">
+                      {formatInr(item.value)}
+                    </span>
+                    <span className="min-w-[40px] rounded-md bg-white px-1.5 py-0.5 text-center font-bold text-[#0F766E] ring-1 ring-slate-200">
+                      {item.pct}%
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

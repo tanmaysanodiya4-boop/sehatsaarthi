@@ -122,18 +122,6 @@ export const dictionaries = {
       hiddenCostsSub:
         "Plan ahead for variable expenses that commonly arise during care.",
       probabilityLabel: "Likelihood",
-      xaiTitle: "Why This Estimate? (Explainable AI)",
-      xaiSub:
-        "Global feature importances from our 120-tree Gradient Boosting model showing what drives medical pricing.",
-      featureLabels: {
-        stay_days: "Length of Hospital Stay",
-        treatment_id: "Treatment / Procedure Complexity",
-        hospital_type: "Hospital Category (Govt / Trust / Private)",
-        room_type: "Room & Ward Selection",
-        city: "City Cost Index",
-        patient_age_band: "Patient Age Group",
-        city_tier: "City Tier",
-      },
       cityCompareTitle: "Compare Cost Across Cities",
       cityCompareSub:
         "Same treatment & hospital settings across Bhopal, Indore, and Jabalpur.",
@@ -831,18 +819,6 @@ export const dictionaries = {
       hiddenCostsSub:
         "इलाज के दौरान आने वाले संभावित अतिरिक्त खर्च के लिए पहले से तैयार रहें।",
       probabilityLabel: "संभावना",
-      xaiTitle: "यह अनुमान क्यों? (व्याख्यात्मक AI)",
-      xaiSub:
-        "हमारे 120-ट्री ग्रेडिएंट बूस्टिंग मॉडल से प्रमुख कारकों का प्रभाव।",
-      featureLabels: {
-        stay_days: "अस्पताल में भर्ती के दिन",
-        treatment_id: "उपचार / प्रक्रिया की जटिलता",
-        hospital_type: "अस्पताल श्रेणी (सरकारी / ट्रस्ट / निजी)",
-        room_type: "रूम व वार्ड चयन",
-        city: "शहर लागत सूचकांक",
-        patient_age_band: "रोगी आयु वर्ग",
-        city_tier: "शहर श्रेणी",
-      },
       cityCompareTitle: "शहरों के बीच खर्च तुलना",
       cityCompareSub:
         "भोपाल, इंदौर और जबलपुर में समान उपचार और श्रेणी का तुलनात्मक खर्च।",
