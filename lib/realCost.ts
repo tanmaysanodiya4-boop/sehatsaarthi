@@ -214,9 +214,9 @@ export function computeRealCostCore(input: RealCostInput): CoreResult | null {
       "ओपीडी परामर्श और बाहरी जांच सामान्यतः इनपेशेंट आयुष्मान पैकेज में कवर नहीं होते।";
   } else if (!hospitalEmpanelled) {
     statusNoteEn =
-      "This hospital is not marked as PM-JAY empanelled in our synthetic dataset.";
+      "This hospital is not marked as PM-JAY empanelled in our data (scheme flags are illustrative unless verified).";
     statusNoteHi =
-      "हमारे सिंथेटिक डेटा में यह अस्पताल आयुष्मान सूचीबद्ध नहीं है।";
+      "हमारे डेटा में यह अस्पताल आयुष्मान सूचीबद्ध नहीं है (योजना फ्लैग सत्यापन तक सांकेतिक हैं)।";
   } else if (!mayBeEligible) {
     statusNoteEn =
       "Based on your self-check, you may not be eligible for PM-JAY cover.";

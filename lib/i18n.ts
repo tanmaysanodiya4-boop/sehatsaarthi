@@ -78,10 +78,10 @@ export const dictionaries = {
       },
     },
     costPage: {
-      badge: "ML-Powered Cost Predictor",
+      badge: "Explainable Cost Model",
       title: "Intelligent Medical Cost Estimator",
       subtitle:
-        "Trained on 7,000 synthetic Tier 2/3 clinical episodes across 140 treatments using Gradient Boosted Trees for realistic cost ranges and transparent breakdowns.",
+        "Trained on synthetic Tier 2/3 clinical episodes and checked against a simple pricing formula. Current error numbers are on the Trust page model card.",
       formTitle: "Configure Treatment & Care Setting",
       treatmentLabel: "Treatment / Procedure (140 catalog items)",
       treatmentSearchPlaceholder: "Search treatment or specialty...",
@@ -465,7 +465,7 @@ export const dictionaries = {
         "Factor in Ayushman PM-JAY, Jan Aushadhi generics, village travel, attendant stay & lost wages.",
       compactCta: "Calculate Asli Kharcha",
       disclaimers: [
-        "All hospital empanelment, PM-JAY coverage, and price numbers are SYNTHETIC and indicative only.",
+        "Hospital prices are modeled estimates and PM-JAY empanelment / coverage flags are illustrative unless verified — not real quotes.",
         "Scheme eligibility is never guaranteed here — verify in the official Ayushman app or at a PM-JAY hospital help desk.",
         "Not insurance advice or a medical diagnosis.",
       ],
@@ -489,8 +489,6 @@ export const dictionaries = {
       baselineTitle: "Baseline Formula vs ML Model Comparison",
       baselineFormulaLabel: "Simple Formula MAE",
       mlModelMaeLabel: "ML Model MAE",
-      baselineExplain:
-        "Compared on the exact same 600 held-out test cases. Once realistic complications, stay-day variability, and interaction premiums are modeled, the ML model improves MAE over the simple multiplicative formula while providing calibrated P10–P90 intervals.",
       intervalCoverageTitle: "80% Prediction Interval Calibration (P10–P90)",
       intervalCoverageLabel: "Test Coverage",
       intervalWidthLabel: "Avg. Interval Width",
@@ -506,7 +504,7 @@ export const dictionaries = {
       ],
       topFeaturesTitle: "Top 8 Feature Importances",
       topFeaturesSub:
-        "Which inputs most strongly drive cost predictions across the 120 decision trees.",
+        "Which inputs most strongly drive the ML model's cost predictions.",
       safeguardsTitle: "Privacy & Clinical Safety Commitments",
       safeguards: [
         "No definitive diagnosis and no medicine names or dosages are ever generated.",
@@ -708,7 +706,7 @@ export const dictionaries = {
         "Indicative information only. Not a medical diagnosis or financial quote.",
     },
     footerNote:
-      "SehatSaarthi uses synthetic, indicative data for Tier 2/3 healthcare navigation. No login required.",
+      "Guidance only, not a diagnosis or a price quote. No login required.",
   },
   hi: {
     brandName: "सेहतसारथी",
@@ -775,10 +773,10 @@ export const dictionaries = {
       },
     },
     costPage: {
-      badge: "ML-आधारित खर्च अनुमानक",
+      badge: "व्याख्या-योग्य खर्च मॉडल",
       title: "बुद्धिमान चिकित्सा खर्च अनुमानक",
       subtitle:
-        "140 उपचारों और 7,000 सिंथेटिक टियर 2/3 डेटा मामलों पर प्रशिक्षित ग्रेडिएंट बूस्टेड ट्री मॉडल द्वारा यथार्थवादी खर्च सीमा और विवरण।",
+        "सिंथेटिक टियर 2/3 मामलों पर प्रशिक्षित और सरल मूल्य फॉर्मूला से तुलना किया गया मॉडल। वर्तमान त्रुटि आंकड़े ट्रस्ट पेज के मॉडल कार्ड पर हैं।",
       formTitle: "उपचार और अस्पताल श्रेणी चुनें",
       treatmentLabel: "उपचार / प्रक्रिया (140 उपलब्ध)",
       treatmentSearchPlaceholder: "उपचार या विशेषज्ञता खोजें...",
@@ -1162,7 +1160,7 @@ export const dictionaries = {
         "आयुष्मान PM-JAY, जन औषधि जेनेरिक, गांव से यात्रा और दिहाड़ी नुकसान जोड़कर सही बजट देखें।",
       compactCta: "असली खर्च देखें",
       disclaimers: [
-        "सभी अस्पताल सूचीबद्धता, PM-JAY कवरेज और कीमतें सिंथेटिक व केवल सांकेतिक हैं।",
+        "अस्पताल कीमतें मॉडल अनुमान हैं और PM-JAY सूचीबद्धता/कवरेज फ्लैग सत्यापन तक सांकेतिक हैं — असली कोटेशन नहीं।",
         "योजना पात्रता की गारंटी यहाँ नहीं है — आधिकारिक आयुष्मान ऐप या अस्पताल हेल्प डेस्क पर जांच करें।",
         "यह बीमा सलाह या चिकित्सकीय निदान नहीं है।",
       ],
@@ -1186,8 +1184,6 @@ export const dictionaries = {
       baselineTitle: "सरल फॉर्मूला बनाम ML मॉडल तुलना",
       baselineFormulaLabel: "सरल फॉर्मूला MAE",
       mlModelMaeLabel: "ML मॉडल MAE",
-      baselineExplain:
-        "समान 600 टेस्ट मामलों पर तुलना की गई। जटिलताएं, भर्ती के दिनों की भिन्नता और इंटरैक्शन प्रीमियम शामिल होने पर ML मॉडल सरल फॉर्मूला से बेहतर MAE और कैलिब्रेटेड P10–P90 अंतराल देता है।",
       intervalCoverageTitle: "80% अनुमान अंतराल कैलिब्रेशन (P10–P90)",
       intervalCoverageLabel: "टेस्ट कवरेज",
       intervalWidthLabel: "औसत अंतराल चौड़ाई",
@@ -1203,7 +1199,7 @@ export const dictionaries = {
       ],
       topFeaturesTitle: "शीर्ष 8 प्रमुख विशेषता प्रभाव",
       topFeaturesSub:
-        "120 डिसीजन ट्री में खर्च अनुमान को सबसे अधिक प्रभावित करने वाले कारक।",
+        "ML मॉडल के खर्च अनुमान को सबसे अधिक प्रभावित करने वाले कारक।",
       safeguardsTitle: "गोपनीयता और चिकित्सकीय सुरक्षा प्रतिबद्धताएं",
       safeguards: [
         "कोई भी चिकित्सकीय निदान या दवाई/खुराक की सलाह नहीं दी जाती।",
@@ -1403,7 +1399,7 @@ export const dictionaries = {
         "केवल सांकेतिक जानकारी। यह चिकित्सकीय निदान या वित्तीय कोटेशन नहीं है।",
     },
     footerNote:
-      "सेहतसारथी टियर 2/3 स्वास्थ्य मार्गदर्शन के लिए सांकेतिक डेटा का उपयोग करता है। लॉगिन आवश्यक नहीं।",
+      "केवल मार्गदर्शन, निदान या कीमत कोटेशन नहीं। लॉगिन आवश्यक नहीं।",
   },
 } as const;
 

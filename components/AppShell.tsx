@@ -46,6 +46,8 @@ import {
 } from "lucide-react";
 import { useLang, type Lang } from "@/lib/i18n";
 import { useDataTrust } from "@/lib/dataProvider";
+import { DataSources, useProvenance } from "@/components/DataSources";
+import { infoStripFacts } from "@/lib/provenance";
 import { usePwa } from "@/components/PwaRegister";
 
 /**
@@ -239,21 +241,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   // Live info strip facts (counts come strictly from useDataTrust)
+  // Provenance facts come from lib/provenance.ts so the strip says exactly what the footer, Home and /trust say.
+  const provenance = useProvenance();
   const infoFacts = useMemo(() => {
-    const count = trustCounts.totalFacilities.toLocaleString("en-IN");
+    const [mapped, refs, modeled] = infoStripFacts(provenance);
     return [
-      {
-        id: "mapped",
-        icon: Building2,
-        en: `${count} facilities mapped across Madhya Pradesh`,
-        hi: `मध्य प्रदेश में ${count} सुविधाएं मैप की गईं`,
-      },
-      {
-        id: "refs",
-        icon: IndianRupee,
-        en: "Official government price references (where available)",
-        hi: "आधिकारिक सरकारी मूल्य संदर्भ (जहाँ उपलब्ध हो)",
-      },
+      { ...mapped, icon: Building2 },
+      { ...refs, icon: IndianRupee },
+      { ...modeled, icon: Database },
       {
         id: "langs",
         icon: Globe,
@@ -279,7 +274,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         hi: "मरीज़ों के लिए निःशुल्क",
       },
     ];
-  }, [trustCounts.totalFacilities]);
+  }, [provenance]);
 
   // Mobile single-fact auto-rotation when not paused and not reduced motion
   useEffect(() => {
@@ -1001,7 +996,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               {lang === "hi" ? "एडमिन" : "Admin"}
             </Link>
           </div>
-          <p className="text-slate-600">{t.footerNote}</p>
+          <DataSources variant="footer" className="text-slate-600" />
+          <p className="text-slate-500">{t.footerNote}</p>
         </div>
       </footer>
 

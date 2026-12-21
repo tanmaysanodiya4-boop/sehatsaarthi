@@ -1,5 +1,6 @@
 "use client";
 
+import { DataSources } from "@/components/DataSources";
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -1076,6 +1077,8 @@ function FindCareContent() {
           onClose={() => setDetailModal(null)}
         />
       )}
+
+      <DataSources variant="compact" />
     </div>
   );
 }

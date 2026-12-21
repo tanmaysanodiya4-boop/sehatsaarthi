@@ -1,5 +1,7 @@
 "use client";
 
+import { championSentence } from "@/lib/modelFacts";
+import { DataSources } from "@/components/DataSources";
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -771,6 +773,9 @@ function MergedCostContent() {
                       ({lang === "hi" ? "फॉर्मूला आधार:" : "formula baseline:"}{" "}
                       {formatInr(stickerResult.formulaBaseline)})
                     </p>
+                    <p className="mt-1 max-w-xl text-[11px] leading-relaxed text-slate-500">
+                      {championSentence(lang === "hi" ? "hi" : "en")}
+                    </p>
                   </div>
                   <div className="rounded-2xl bg-slate-50 px-4 py-3 text-right ring-1 ring-slate-200">
                     <div className="text-xs font-semibold text-slate-700">
@@ -793,7 +798,7 @@ function MergedCostContent() {
 
                 <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500">
                   <Info className="h-3.5 w-3.5 shrink-0" />
-                  <span>{cp.sourceNote}</span>
+                  <DataSources variant="cost" />
                 </p>
               </section>
 
@@ -1072,7 +1077,7 @@ function MergedCostContent() {
       >
         <div className="flex items-center gap-2 font-bold">
           <ShieldCheck className="h-4 w-4 shrink-0 text-amber-700" />
-          <span>SYNTHETIC DATA &amp; ELIGIBILITY NOTICE</span>
+          <span>DATA &amp; ELIGIBILITY NOTICE</span>
         </div>
         <ul className="list-disc space-y-1 pl-5">
           {ak.disclaimers.map((d, i) => (

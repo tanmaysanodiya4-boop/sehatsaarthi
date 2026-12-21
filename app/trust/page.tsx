@@ -21,8 +21,10 @@ import {
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { useDataTrust } from "@/lib/dataProvider";
+import { DataSources } from "@/components/DataSources";
 import { clearAllLocalUserData } from "@/lib/appointments";
 import { formatInr } from "@/components/CostCharts";
+import { mlHasLowerError, modelComparisonSentence, championSentence } from "@/lib/modelFacts";
 
 interface MetricsJson {
   modelType: string;
@@ -309,22 +311,20 @@ export default function TrustPage() {
             <FileWarning className="h-5 w-5" />
             <h2 className="text-lg font-bold text-slate-900">
               {lang === "hi"
-                ? "सिंथेटिक डेटा स्रोत और ज्ञात सीमाएं"
-                : "Synthetic Data Sources & Known Limitations"}
+                ? "डेटा स्रोत और ज्ञात सीमाएं"
+                : "Data Sources & Known Limitations"}
             </h2>
           </div>
           <ul className="space-y-2 text-xs leading-relaxed text-slate-700 sm:text-sm">
             <li>
-              <strong>{lang === "hi" ? "डेटासेट:" : "Seeded Synthetic Data:"}</strong>{" "}
-              {lang === "hi"
-                ? "भोपाल, इंदौर व जबलपुर के 30 सिंथेटिक ऑफ़लाइन अस्पताल (और पोस्टग्रेस में 14,800+ एमपी सुविधाएं), 140 उपचार व पैकेज (25 विभाग), 18 क्षेत्रीय कस्बे/गांव, 7,000 सिमुलेटेड खर्च केस और 41 स्वास्थ्य कोश गाइड।"
-                : "30 synthetic offline hospitals (plus 14,800+ MP facilities in Postgres), 140 treatments & packages across 25 specialties, 18 regional MP towns, 7,000 simulated billing episodes, and 41 AI-drafted Health Library guides."}
+              <strong>{lang === "hi" ? "डेटा:" : "Data:"}</strong>{" "}
+              <DataSources variant="footer" className="inline" />
             </li>
             <li>
               <strong>{lang === "hi" ? "सीमा 1 — वास्तविक कोटेशन नहीं:" : "Limitation 1 — Not Real Quotes:"}</strong>{" "}
               {lang === "hi"
                 ? "खर्च अनुमान और PM-JAY पात्रता केवल शैक्षणिक/सांकेतिक हैं; भर्ती से पहले अस्पताल बिलिंग डेस्क और आधिकारिक आयुष्मान ऐप से पुष्टि करें।"
-                : "Prices and PM-JAY indicators are synthetic models for planning, not binding hospital quotes; verify coverage in the official Ayushman app or PM-JAY desk."}
+                : "Prices are modeled estimates and PM-JAY flags are illustrative unless verified — not binding hospital quotes; verify coverage in the official Ayushman app or PM-JAY desk."}
             </li>
             <li>
               <strong>{lang === "hi" ? "सीमा 2 — सामान्य लैब सीमाएं:" : "Limitation 2 — Indicative Lab & OCR Accuracy:"}</strong>{" "}
@@ -335,6 +335,19 @@ export default function TrustPage() {
           </ul>
         </section>
       </div>
+
+      {/* Where do these numbers come from? (generated from lib/provenance.ts) */}
+      <section
+        id="data-sources"
+        aria-labelledby="data-sources-heading"
+        className="scroll-mt-24 space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+      >
+        <h2 id="data-sources-heading" className="text-lg font-bold text-slate-900">
+          {lang === "hi" ? "ये आंकड़े कहाँ से आते हैं?" : "Where do these numbers come from?"}
+        </h2>
+        <DataSources variant="footer" className="text-xs leading-relaxed text-slate-700 sm:text-sm" />
+        <DataSources variant="table" />
+      </section>
 
       {/* Model Card Section */}
       <section
@@ -471,9 +484,14 @@ export default function TrustPage() {
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-xl bg-white p-3.5 ring-1 ring-slate-200">
+                  <div className={`rounded-xl bg-white p-3.5 ring-1 ${mlHasLowerError ? "ring-slate-200" : "ring-2 ring-emerald-500"}`}>
                     <span className="block text-[11px] font-semibold text-slate-500">
                       {tp.baselineFormulaLabel}
+                      {!mlHasLowerError && (
+                        <span className="ml-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                          {lang === "hi" ? "कम त्रुटि" : "Lower error"}
+                        </span>
+                      )}
                     </span>
                     <span className="mt-1 block text-lg font-extrabold text-slate-900">
                       {formatInr(metrics.baselineComparison.baselineMaeInr)}
@@ -483,9 +501,14 @@ export default function TrustPage() {
                     </span>
                   </div>
 
-                  <div className="rounded-xl bg-white p-3.5 ring-1 ring-teal-200">
+                  <div className={`rounded-xl bg-white p-3.5 ring-1 ${mlHasLowerError ? "ring-2 ring-emerald-500" : "ring-slate-200"}`}>
                     <span className="block text-[11px] font-semibold text-[#0F766E]">
                       {tp.mlModelMaeLabel}
+                      {mlHasLowerError && (
+                        <span className="ml-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                          {lang === "hi" ? "कम त्रुटि" : "Lower error"}
+                        </span>
+                      )}
                     </span>
                     <span className="mt-1 block text-lg font-extrabold text-[#0F766E]">
                       {formatInr(metrics.baselineComparison.mlMaeInr)}
@@ -496,8 +519,11 @@ export default function TrustPage() {
                   </div>
                 </div>
 
+                <p className="text-xs leading-relaxed text-slate-700">
+                  {modelComparisonSentence(lang === "hi" ? "hi" : "en")}
+                </p>
                 <p className="text-xs leading-relaxed text-slate-600">
-                  {tp.baselineExplain}
+                  {championSentence(lang === "hi" ? "hi" : "en")}
                 </p>
 
                 {metrics.intervalCalibration && (

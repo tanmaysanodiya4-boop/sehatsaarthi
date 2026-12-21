@@ -22,12 +22,15 @@ import {
   Wifi,
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
+import { useDataTrust } from "@/lib/dataProvider";
+import { DataSources } from "@/components/DataSources";
 import { calculateRealCost } from "@/lib/realCost";
 import { formatInr } from "@/components/CostCharts";
 import { NextAppointmentWidget } from "@/components/NextAppointmentWidget";
 
 export default function HomePage() {
   const { lang, t } = useLang();
+  const { trustCounts } = useDataTrust();
 
   // Signature comparison preview computed live from Asli Kharcha engine (Synthetic Bhopal Knee Replacement from Sehore)
   const signaturePreview = useMemo(() => {
@@ -87,16 +90,23 @@ export default function HomePage() {
     },
   ];
 
-  const statStrip = [
+  const facilityCount = trustCounts.totalFacilities.toLocaleString("en-IN");
+  const statStrip: Array<{
+    icon: typeof Building2;
+    value: string;
+    label: string;
+    href?: string;
+  }> = [
     {
       icon: Building2,
-      value: lang === "hi" ? "30 अस्पताल" : "30 Hospitals",
-      label: lang === "hi" ? "भोपाल · इंदौर · जबलपुर" : "Bhopal · Indore · Jabalpur",
+      value: lang === "hi" ? `${facilityCount} अस्पताल` : `${facilityCount} Hospitals`,
+      label: lang === "hi" ? "मानचित्र पर (OpenStreetMap)" : "Mapped (OpenStreetMap)",
     },
     {
       icon: Cpu,
-      value: lang === "hi" ? "120 ML ट्री" : "120 ML Trees",
-      label: lang === "hi" ? "P10–P90 लागत सीमा" : "Calibrated Cost Range",
+      value: lang === "hi" ? "व्याख्या-योग्य खर्च मॉडल" : "Explainable cost model",
+      label: lang === "hi" ? "त्रुटि बनाम फॉर्मूला देखें →" : "See error vs formula →",
+      href: "/trust#model-card",
     },
     {
       icon: Lock,
@@ -361,10 +371,12 @@ export default function HomePage() {
       <section aria-label="Platform highlights" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {statStrip.map((item) => {
           const Icon = item.icon;
+          const Wrapper = (item.href ? Link : "div") as React.ElementType;
           return (
-            <div
+            <Wrapper
               key={item.value}
-              className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+              {...(item.href ? { href: item.href } : {})}
+              className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs hover:border-teal-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
             >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-[#0F766E]">
                 <Icon className="h-5 w-5" />
@@ -375,10 +387,12 @@ export default function HomePage() {
                 </p>
                 <p className="truncate text-xs text-slate-500">{item.label}</p>
               </div>
-            </div>
+            </Wrapper>
           );
         })}
       </section>
+
+      <DataSources variant="compact" />
 
       {/* 3 Steps Care Journey */}
       <section aria-labelledby="three-steps-heading" className="space-y-4">

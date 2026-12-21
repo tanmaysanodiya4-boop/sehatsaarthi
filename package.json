@@ -17,7 +17,9 @@
     "db:stage-c": "tsx db/seed-stage-c.ts",
     "test:trust": "tsx lib/__tests__/trustLayer.test.ts",
     "test:auth-portal": "tsx lib/__tests__/authPortalRls.test.ts",
-    "test:report": "tsx lib/__tests__/reportParser.test.ts"
+    "test:report": "tsx lib/__tests__/reportParser.test.ts",
+    "docs:sources": "tsx db/generate-data-sources.ts",
+    "test:honesty": "tsx lib/__tests__/modelHonesty.test.ts && tsx lib/__tests__/provenance.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

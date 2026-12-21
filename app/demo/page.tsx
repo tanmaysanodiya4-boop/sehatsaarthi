@@ -1,5 +1,6 @@
 "use client";
 
+import { modelShortLabel } from "@/lib/modelFacts";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -151,11 +152,11 @@ export default function DemoModePage() {
         lang === "hi"
           ? "चरण 2: ML खर्च अनुमानक (Cost Estimator)"
           : "Step 2: ML Cost Estimator",
-      badge: lang === "hi" ? "120 ग्रेडिएंट बूस्टेड ट्री" : "120 Gradient Boosted Trees",
+      badge: modelShortLabel(lang === "hi" ? "hi" : "en"),
       summary:
         lang === "hi"
           ? "टोटल नी रिप्लेसमेंट (भोपाल, निजी अस्पताल, सेमी-प्राइवेट रूम, 56+ आयु) के लिए ML मॉडल अनुमानित स्टीकर कीमत, P10–P90 सीमा और 5-मद विवरण दिखाता है।"
-          : "For Total Knee Replacement (Bhopal, Private Hospital, Semi-Private Room, Age 56+), the trained GBT model computes sticker price range, confidence %, and itemized split.",
+          : "For Total Knee Replacement (Bhopal, Private Hospital, Semi-Private Room, Age 56+), the cost model computes the sticker price range, confidence %, and itemized split (formula vs ML error is shown on the Trust page).",
       sampleInput: "Total Knee Replacement · Bhopal · Private · Semi-Private · 56+",
       metrics: [
         {

@@ -29,6 +29,7 @@ import {
 import { useDataTrust } from "@/lib/dataProvider";
 import { estimateForHospital } from "@/lib/costEstimator";
 import { calculateRealCost } from "@/lib/realCost";
+import { DataSources } from "@/components/DataSources";
 import {
   CITY_CENTERS,
   computeDistanceMetrics,
@@ -946,7 +947,7 @@ function CompareContent() {
                           <span className="font-bold text-slate-900">
                             {formatInr(liveRow.hbp_reference)}
                           </span>{" "}
-                          <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+                          <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${liveRow.hbp_provenance === "official" ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}>
                             {liveRow.hbp_provenance === "official"
                               ? "Official"
                               : "Modeled"}
@@ -1319,6 +1320,8 @@ function CompareContent() {
           </table>
         </div>
       </section>
+
+      <DataSources variant="compact" />
     </div>
   );
 }
