@@ -485,14 +485,14 @@ export function StockCityCostCharts({
               onClick={applyPresetTierY}
               className="rounded-xl border border-teal-200 bg-teal-50 px-2.5 py-1.5 text-[11px] font-bold text-[#0F766E] hover:bg-teal-100"
             >
-              Tier 2 (Y) cities
+              Major cities (Y)
             </button>
             <button
               type="button"
               onClick={applyPresetTierZ}
               className="rounded-xl border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-800 hover:bg-sky-100"
             >
-              Tier 3 (Z) towns
+              District towns (Z)
             </button>
             <button
               type="button"

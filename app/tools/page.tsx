@@ -106,23 +106,19 @@ export default function ToolsHubPage() {
 
   return (
     <div className="space-y-8">
-      <div
-        role="note"
-        className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-sm font-medium text-amber-900"
-      >
-        <AlertCircle className="h-5 w-5 shrink-0 text-amber-700" />
-        <p>{tp.disclaimer}</p>
-      </div>
-
-      <section className="rounded-2xl border border-teal-100 bg-white p-6 shadow-sm sm:p-8">
-        <span className="inline-flex rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-[#0F766E]">
+      <section className="rounded-3xl border border-teal-500/20 bg-gradient-to-br from-[#071C19] to-[#0E473F] p-6 text-white shadow-lg sm:p-8">
+        <span className="inline-flex rounded-full border border-teal-400/30 bg-teal-500/15 px-3 py-1 text-xs font-semibold text-teal-200">
           {tp.badge}
         </span>
-        <h1 className="mt-3 text-2xl font-bold text-slate-900 sm:text-3xl">
+        <h1 className="mt-3 text-2xl font-extrabold text-white sm:text-3xl">
           {tp.title}
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-teal-100/85 sm:text-base">
           {tp.subtitle}
+        </p>
+        <p className="mt-3 flex items-center gap-1.5 text-xs text-teal-200/75">
+          <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+          <span>{tp.disclaimer}</span>
         </p>
       </section>
 

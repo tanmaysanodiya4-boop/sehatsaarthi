@@ -73,8 +73,8 @@ export default function PartnersPage() {
         </h1>
         <p className="max-w-2xl text-sm text-slate-600">
           {hi
-            ? "टियर 2 और टियर 3 शहरों के मरीज़ सही अस्पताल और सही कीमत खोजते हैं। पार्टनर बनकर उनसे सीधे जुड़ें।"
-            : "Patients in Tier 2 and Tier 3 cities use SehatSaarthi to find the right hospital at the right price. Partner with us to reach them directly."}
+            ? "मरीज़ सही अस्पताल और स्पष्ट कीमत खोजने के लिए सेहतसारथी का उपयोग करते हैं। पार्टनर बनकर उनसे सीधे जुड़ें।"
+            : "Patients across cities and towns use SehatSaarthi to find the right hospital at a transparent price. Partner with us to reach them directly."}
         </p>
       </header>
 

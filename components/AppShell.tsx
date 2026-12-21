@@ -12,50 +12,49 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Activity,
+  ArrowRight,
   BarChart3,
   BookOpen,
   Building2,
   Calendar,
+  ChevronDown,
+  ChevronRight,
+  Crown,
   Database,
   Download,
   FileHeart,
   GitCompare,
   Globe,
   HeartPulse,
-  Home,
   IndianRupee,
   Lock,
   LogIn,
   LogOut,
-  MoreVertical,
-  Pause,
+  Map as MapIcon,
   PhoneCall,
-  Play,
   PlayCircle,
   ReceiptText,
   ShieldCheck,
   Sparkles,
   Stethoscope,
+  TrendingUp,
   User,
   UserCheck,
   UserRound,
   WifiOff,
   Wrench,
   X,
-  Crown,
-  Handshake,
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { useDataTrust } from "@/lib/dataProvider";
 import { DataSources, useProvenance } from "@/components/DataSources";
-import { ChatWidget } from "@/components/ChatWidget";
 import { infoStripFacts } from "@/lib/provenance";
 import { usePwa } from "@/components/PwaRegister";
 import { LanguageCapsule } from "@/components/LanguageCapsule";
+import { ChatWidget } from "@/components/ChatWidget";
 
 /**
- * Available routes registry so hidden/unbuilt pages never produce broken 404 links.
- * Toggled cleanly when routes are added or removed across branches.
+ * Available routes registry so menus never produce broken 404 links.
  */
 const EXISTING_ROUTES = new Set<string>([
   "/",
@@ -69,10 +68,10 @@ const EXISTING_ROUTES = new Set<string>([
   "/tools",
   "/insights",
   "/appointments",
-  "/premium",
-  "/partners",
   "/trust",
   "/demo",
+  "/partners",
+  "/premium",
   "/account",
   "/login",
   "/signup",
@@ -89,7 +88,228 @@ interface AuthMeUser {
   facilityId: string | null;
 }
 
-interface MoreGroup {
+interface TopNavSubItem {
+  href: string;
+  titleEn: string;
+  titleHi: string;
+  descEn: string;
+  descHi: string;
+  badgeEn?: string;
+  badgeHi?: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+interface TopNavGroup {
+  id: string;
+  labelEn: string;
+  labelHi: string;
+  primaryHref: string;
+  ctaEn: string;
+  ctaHi: string;
+  summaryEn: string;
+  summaryHi: string;
+  matchPrefixes: string[];
+  items: TopNavSubItem[];
+}
+
+/**
+ * Max 5 compact desktop dropdown tabs grouping related features cleanly.
+ */
+const TOP_NAV_GROUPS: TopNavGroup[] = [
+  {
+    id: "health-check",
+    labelEn: "Health Check",
+    labelHi: "हेल्थ चेक",
+    primaryHref: "/assistant",
+    ctaEn: "Open Health Check",
+    ctaHi: "हेल्थ चेक खोलें",
+    summaryEn: "AI-guided symptom navigation & everyday tools",
+    summaryHi: "लक्षण नेविगेशन और स्वास्थ्य टूल",
+    matchPrefixes: ["/assistant", "/tools"],
+    items: [
+      {
+        href: "/assistant",
+        titleEn: "Symptom Navigation",
+        titleHi: "लक्षण नेविगेशन",
+        descEn: "Interactive EN, Hindi & Hinglish guidance to the right specialist",
+        descHi: "सही विशेषज्ञ और अगले कदम के लिए स्मार्ट मार्गदर्शन",
+        badgeEn: "Popular",
+        badgeHi: "लोकप्रिय",
+        icon: Stethoscope,
+      },
+      {
+        href: "/tools",
+        titleEn: "All Health Tools",
+        titleHi: "सभी स्वास्थ्य टूल",
+        descEn: "Explore every private calculator, scanner & tracker in one hub",
+        descHi: "सभी कैलकुलेटर, स्कैनर और ट्रैकर एक ही स्थान पर",
+        badgeEn: "Hub",
+        badgeHi: "हब",
+        icon: Wrench,
+      },
+    ],
+  },
+  {
+    id: "asli-kharcha",
+    labelEn: "Asli Kharcha",
+    labelHi: "असली खर्च",
+    primaryHref: "/cost?view=real",
+    ctaEn: "Open Cost Engine",
+    ctaHi: "खर्च इंजन खोलें",
+    summaryEn: "Real out-of-pocket expenses, sticker price & city trends",
+    summaryHi: "वास्तविक खर्च, अनुमानित बिल और शहर तुलना",
+    matchPrefixes: ["/cost"],
+    items: [
+      {
+        href: "/cost?view=real",
+        titleEn: "Real Cost Calculator",
+        titleHi: "असली जेब खर्च",
+        descEn: "Sticker bill minus PM-JAY & generics, plus travel and wages",
+        descHi: "आयुष्मान, जन औषधि, यात्रा व दिहाड़ी सहित वास्तविक खर्च",
+        badgeEn: "Signature",
+        badgeHi: "प्रमुख",
+        icon: Sparkles,
+      },
+      {
+        href: "/cost?view=sticker",
+        titleEn: "ML Sticker Estimator",
+        titleHi: "बिल अनुमानक",
+        descEn: "Itemized hospital estimate across ward types with confidence band",
+        descHi: "वार्ड श्रेणी के अनुसार दवा, जांच व प्रक्रिया का विवरण",
+        badgeEn: "Model",
+        badgeHi: "मॉडल",
+        icon: IndianRupee,
+      },
+      {
+        href: "/cost?view=cities",
+        titleEn: "Across Cities Trends",
+        titleHi: "शहरों में खर्च तुलना",
+        descEn: "Multi-city trendlines & min/expected/max price ranges",
+        descHi: "कई शहरों के खर्च ट्रेंड और कीमत सीमा की तुलना",
+        badgeEn: "Charts",
+        badgeHi: "चार्ट",
+        icon: TrendingUp,
+      },
+    ],
+  },
+  {
+    id: "hospitals",
+    labelEn: "Hospitals",
+    labelHi: "अस्पताल",
+    primaryHref: "/find-care?tab=hospitals",
+    ctaEn: "Open Find Care",
+    ctaHi: "अस्पताल खोजें",
+    summaryEn: "Hospitals, specialists, interactive map & side-by-side compare",
+    summaryHi: "नज़दीकी अस्पताल, डॉक्टर, मानचित्र और तुलना",
+    matchPrefixes: ["/find-care", "/compare"],
+    items: [
+      {
+        href: "/find-care?tab=hospitals",
+        titleEn: "Hospital Discovery",
+        titleHi: "अस्पताल खोज",
+        descEn: "Filter clinics, district & private hospitals by specialty and cost",
+        descHi: "विशेषज्ञता, दूरी और खर्च के अनुसार अस्पताल फ़िल्टर करें",
+        badgeEn: "Live",
+        badgeHi: "लाइव",
+        icon: Building2,
+      },
+      {
+        href: "/find-care?tab=doctors",
+        titleEn: "Doctor Directory",
+        titleHi: "डॉक्टर निर्देशिका",
+        descEn: "Browse OPD doctors by specialty, language & consultation fee",
+        descHi: "ओपीडी समय, भाषा और शुल्क के आधार पर डॉक्टर देखें",
+        badgeEn: "OPD",
+        badgeHi: "ओपीडी",
+        icon: UserRound,
+      },
+      {
+        href: "/compare",
+        titleEn: "Compare Hospitals",
+        titleHi: "अस्पताल तुलना",
+        descEn: "Side-by-side quality score, real cost & trade-off breakdown",
+        descHi: "गुणवत्ता स्कोर और असली खर्च के साथ सीधी तुलना",
+        badgeEn: "Score",
+        badgeHi: "स्कोर",
+        icon: GitCompare,
+      },
+      {
+        href: "/find-care?tab=map",
+        titleEn: "Interactive Care Map",
+        titleHi: "मानचित्र दृश्य",
+        descEn: "Explore nearby care facilities and distances visually",
+        descHi: "नज़दीकी अस्पतालों और दूरी को मानचित्र पर देखें",
+        icon: MapIcon,
+      },
+    ],
+  },
+  {
+    id: "health-library",
+    labelEn: "Health Library",
+    labelHi: "स्वास्थ्य कोश",
+    primaryHref: "/health",
+    ctaEn: "Browse Library",
+    ctaHi: "कोश खोलें",
+    summaryEn: "Plain-language A–Z guides & visit planning",
+    summaryHi: "सरल रोग जानकारी और विज़िट प्लानर",
+    matchPrefixes: ["/health", "/appointments"],
+    items: [
+      {
+        href: "/health",
+        titleEn: "A–Z Health Book",
+        titleHi: "A–Z हेल्थ बुक",
+        descEn: "Clear symptoms, red-flag warnings & care paths in EN & Hindi",
+        descHi: "सरल हिंदी/अंग्रेज़ी में लक्षण, जांच और डॉक्टर मार्गदर्शन",
+        badgeEn: "A–Z",
+        badgeHi: "A–Z",
+        icon: BookOpen,
+      },
+      {
+        href: "/appointments",
+        titleEn: "Appointments & Plan",
+        titleHi: "अपॉइंटमेंट और प्लान",
+        descEn: "Save visit dates, budgets & calendar reminders on your device",
+        descHi: "विज़िट तारीख, बजट और रिमाइंडर अपने डिवाइस पर सहेजें",
+        icon: Calendar,
+      },
+    ],
+  },
+  {
+    id: "report-analyzer",
+    labelEn: "Report Analyzer",
+    labelHi: "रिपोर्ट स्कैन",
+    primaryHref: "/scan?mode=report",
+    ctaEn: "Open Scanner",
+    ctaHi: "स्कैनर खोलें",
+    summaryEn: "Private in-browser OCR for lab reports & hospital bills",
+    summaryHi: "ब्राउज़र में निजी लैब रिपोर्ट और बिल जांच",
+    matchPrefixes: ["/scan"],
+    items: [
+      {
+        href: "/scan?mode=report",
+        titleEn: "Medical Report Summarizer",
+        titleHi: "मेडिकल रिपोर्ट सारांश",
+        descEn: "Read lab results locally with plain-language out-of-range flags",
+        descHi: "लैब रिपोर्ट को डिवाइस पर पढ़ें और मुख्य बिंदु समझें",
+        badgeEn: "Private",
+        badgeHi: "निजी",
+        icon: FileHeart,
+      },
+      {
+        href: "/scan?mode=bill",
+        titleEn: "Hospital Bill Checker",
+        titleHi: "अस्पताल बिल जांच",
+        descEn: "Flag inflated charges, duplicates & unitemized lump sums",
+        descHi: "अधिक शुल्क, दोहरी एंट्री और अस्पष्ट बिल आइटम पकड़ें",
+        badgeEn: "OCR",
+        badgeHi: "OCR",
+        icon: ReceiptText,
+      },
+    ],
+  },
+];
+
+interface DashboardSection {
   id: string;
   titleEn: string;
   titleHi: string;
@@ -98,80 +318,79 @@ interface MoreGroup {
     labelEn: string;
     labelHi: string;
     icon: React.ComponentType<{ className?: string }>;
+    badge?: string;
   }>;
 }
 
-const MORE_GROUPS: MoreGroup[] = [
+const DASHBOARD_SECTIONS: DashboardSection[] = [
   {
-    id: "find-care",
-    titleEn: "Find care",
-    titleHi: "देखभाल खोजें",
+    id: "navigate",
+    titleEn: "Care & Cost",
+    titleHi: "देखभाल और खर्च",
     items: [
-      { href: "/find-care?tab=hospitals", labelEn: "Hospitals", labelHi: "अस्पताल", icon: Building2 },
-      { href: "/find-care?tab=doctors", labelEn: "Doctors", labelHi: "डॉक्टर", icon: UserRound },
-      { href: "/compare", labelEn: "Compare", labelHi: "तुलना", icon: GitCompare },
+      { href: "/assistant", labelEn: "AI Health Check", labelHi: "AI स्वास्थ्य जांच", icon: Stethoscope },
+      { href: "/cost?view=real", labelEn: "Asli Kharcha Calculator", labelHi: "असली खर्च कैलकुलेटर", icon: Sparkles },
+      { href: "/find-care?tab=hospitals", labelEn: "Find Hospitals", labelHi: "अस्पताल खोजें", icon: Building2 },
+      { href: "/find-care?tab=doctors", labelEn: "Find Doctors", labelHi: "डॉक्टर खोजें", icon: UserRound },
+      { href: "/compare", labelEn: "Compare Hospitals", labelHi: "अस्पताल तुलना", icon: GitCompare },
     ],
   },
   {
-    id: "scan",
-    titleEn: "Scan",
-    titleHi: "स्कैन और जांच",
+    id: "library-scan",
+    titleEn: "Book & Scan",
+    titleHi: "पुस्तिका और स्कैन",
     items: [
-      { href: "/scan?mode=report", labelEn: "Medical Report", labelHi: "मेडिकल रिपोर्ट", icon: FileHeart },
-      { href: "/scan?mode=bill", labelEn: "Hospital Bill Check", labelHi: "अस्पताल बिल जांच", icon: ReceiptText },
+      { href: "/health", labelEn: "Health Book (A–Z)", labelHi: "हेल्थ बुक (A–Z)", icon: BookOpen },
+      { href: "/scan?mode=report", labelEn: "Report Analyzer", labelHi: "रिपोर्ट एनालाइज़र", icon: FileHeart },
+      { href: "/scan?mode=bill", labelEn: "Hospital Bill Check", labelHi: "बिल जांच", icon: ReceiptText },
+      { href: "/appointments", labelEn: "My Appointments", labelHi: "मेरे अपॉइंटमेंट्स", icon: Calendar },
+      { href: "/tools", labelEn: "All Health Tools", labelHi: "सभी स्वास्थ्य टूल", icon: Wrench },
     ],
   },
   {
-    id: "learn",
-    titleEn: "Learn",
-    titleHi: "जानकारी और टूल",
-    items: [
-      { href: "/cost", labelEn: "Cost Estimator", labelHi: "खर्च अनुमानक", icon: IndianRupee },
-      { href: "/health", labelEn: "Health Library", labelHi: "स्वास्थ्य कोश", icon: BookOpen },
-      {
-        href: "/tools",
-        labelEn: "Health Tools (BMI & Due Date)",
-        labelHi: "स्वास्थ्य टूल",
-        icon: Wrench,
-      },
-    ],
-  },
-  {
-    id: "insights",
-    titleEn: "Insights",
-    titleHi: "डेटा अंतर्दृष्टि",
+    id: "insights-about",
+    titleEn: "Explore & Trust",
+    titleHi: "अंतर्दृष्टि और भरोसा",
     items: [
       { href: "/insights", labelEn: "City Insights", labelHi: "शहर अंतर्दृष्टि", icon: BarChart3 },
-    ],
-  },
-  {
-    id: "my-stuff",
-    titleEn: "My stuff",
-    titleHi: "मेरा डेटा",
-    items: [
-      { href: "/appointments", labelEn: "Appointments", labelHi: "अपॉइंटमेंट्स", icon: Calendar },
-      { href: "/premium", labelEn: "Premium: doctor online", labelHi: "प्रीमियम: ऑनलाइन डॉक्टर", icon: Crown },
-    ],
-  },
-  {
-    id: "about",
-    titleEn: "About",
-    titleHi: "जानकारी",
-    items: [
-      { href: "/trust", labelEn: "Trust & Privacy", labelHi: "विश्वास और गोपनीयता", icon: ShieldCheck },
-      { href: "/demo", labelEn: "Demo mode", labelHi: "डेमो मोड", icon: PlayCircle },
-      { href: "/partners", labelEn: "For hospitals: partner", labelHi: "अस्पतालों के लिए", icon: Handshake },
+      { href: "/demo", labelEn: "Interactive 5-Step Demo", labelHi: "इंटरैक्टिव डेमो", icon: PlayCircle },
+      { href: "/premium", labelEn: "SehatSaarthi Premium", labelHi: "सेहतसारथी प्रीमियम", icon: Crown },
+      { href: "/trust", labelEn: "Model Card & Privacy", labelHi: "मॉडल कार्ड व गोपनीयता", icon: ShieldCheck },
+      { href: "/partners", labelEn: "For Hospitals", labelHi: "अस्पताल साझेदारी", icon: HeartPulse },
     ],
   },
 ];
 
 /**
- * Clean health-publisher global navigation shell:
- * - Dark-teal sticky desktop/mobile header (~64px) with only 2 primary links
- *   ("Health Check" & "Asli Kharcha"), persistent red Emergency pill,
- *   Language selector popover, Sign-in modal / Avatar menu, and grouped "More" menu.
- * - Slim honest auto-scrolling Info Strip reading live counts from useDataTrust().
- * - 5-tab mobile bottom bar.
+ * Custom Dashboard icon matching user reference (top-left rounded square,
+ * two short lines top-right, full bottom line).
+ */
+function DashboardSidebarIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <rect x="3" y="4" width="8" height="8" rx="2.2" />
+      <path d="M14.5 6H21" />
+      <path d="M14.5 10H21" />
+      <path d="M3 17H21" />
+    </svg>
+  );
+}
+
+/**
+ * Modern interactive AppShell:
+ * - Compact dark-emerald top bar with 5 interactive dropdown tabs (desktop)
+ * - Right controls: Emergency pill | Premium Pro badge | 3D Capsule | Sign in | Left Dashboard Drawer trigger
+ * - Clean mobile top pill bar (Health Book & Cost Estimation only; everything else inside Left Dashboard Drawer)
+ * - Smooth CSS-animated info ticker (no clunky pause button; pauses smoothly on hover)
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -188,20 +407,20 @@ export function AppShell({ children }: { children: ReactNode }) {
   } = usePwa();
 
   const [authUser, setAuthUser] = useState<AuthMeUser | null>(null);
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [openTabId, setOpenTabId] = useState<string | null>(null);
+  const [dashboardOpen, setDashboardOpen] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [signInOpen, setSignInOpen] = useState(false);
   const [signInTab, setSignInTab] = useState<"patient" | "hospital" | "admin">("patient");
 
-  const [stripPaused, setStripPaused] = useState(false);
   const [mobileFactIdx, setMobileFactIdx] = useState(0);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
-  const moreMenuRef = useRef<HTMLDivElement | null>(null);
+  const navBarRef = useRef<HTMLElement | null>(null);
   const avatarMenuRef = useRef<HTMLDivElement | null>(null);
   const signInModalRef = useRef<HTMLDivElement | null>(null);
   const signInTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const moreButtonRef = useRef<HTMLButtonElement | null>(null);
+  const dashboardCloseBtnRef = useRef<HTMLButtonElement | null>(null);
 
   const refreshAuth = useCallback(async () => {
     try {
@@ -213,7 +432,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       };
       setAuthUser(body.authenticated ? body.user : null);
     } catch {
-      // Offline / unreachable: stay in guest state silently
+      // Guest fallback
     }
   }, []);
 
@@ -221,21 +440,15 @@ export function AppShell({ children }: { children: ReactNode }) {
     refreshAuth();
   }, [pathname, refreshAuth]);
 
-  // Respect prefers-reduced-motion
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => {
-      setPrefersReducedMotion(mq.matches);
-      if (mq.matches) setStripPaused(true);
-    };
+    const sync = () => setPrefersReducedMotion(mq.matches);
     sync();
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
   }, []);
 
-  // Live info strip facts (counts come strictly from useDataTrust)
-  // Provenance facts come from lib/provenance.ts so the strip says exactly what the footer, Home and /trust say.
   const provenance = useProvenance();
   const infoFacts = useMemo(() => {
     const [mapped, refs, modeled] = infoStripFacts(provenance);
@@ -246,13 +459,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       {
         id: "langs",
         icon: Globe,
-        en: "Hindi and English",
-        hi: "हिन्दी और अंग्रेज़ी",
+        en: "English & हिन्दी",
+        hi: "अंग्रेज़ी और हिन्दी",
       },
       {
         id: "device",
         icon: Lock,
-        en: "Your health data stays on your device",
+        en: "Health data stays on your device",
         hi: "आपका स्वास्थ्य डेटा आपके डिवाइस पर रहता है",
       },
       {
@@ -264,61 +477,67 @@ export function AppShell({ children }: { children: ReactNode }) {
       {
         id: "free",
         icon: HeartPulse,
-        en: "Free for patients",
-        hi: "मरीज़ों के लिए निःशुल्क",
+        en: "Core navigation free for patients",
+        hi: "मरीज़ों के लिए मुख्य नेविगेशन निःशुल्क",
       },
     ];
   }, [provenance]);
 
-  // Mobile single-fact auto-rotation when not paused and not reduced motion
+  // Smooth mobile rotating highlight fact
   useEffect(() => {
-    if (stripPaused || prefersReducedMotion) return;
+    if (prefersReducedMotion) return;
     const id = window.setInterval(() => {
       setMobileFactIdx((prev) => (prev + 1) % infoFacts.length);
     }, 4500);
     return () => window.clearInterval(id);
-  }, [stripPaused, prefersReducedMotion, infoFacts.length]);
+  }, [prefersReducedMotion, infoFacts.length]);
 
-  // Close menus on route change
+  // Close overlays on navigation
   useEffect(() => {
-    setMoreOpen(false);
+    setOpenTabId(null);
+    setDashboardOpen(false);
     setAvatarOpen(false);
     setSignInOpen(false);
   }, [pathname]);
 
-  // Outside click handler for popovers
+  // Close popovers on outside click
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
-      const tNode = e.target as Node;
-      if (moreOpen && moreMenuRef.current && !moreMenuRef.current.contains(tNode)) {
-        setMoreOpen(false);
+      const target = e.target as Node;
+      if (openTabId && navBarRef.current && !navBarRef.current.contains(target)) {
+        setOpenTabId(null);
       }
-      if (avatarOpen && avatarMenuRef.current && !avatarMenuRef.current.contains(tNode)) {
+      if (avatarOpen && avatarMenuRef.current && !avatarMenuRef.current.contains(target)) {
         setAvatarOpen(false);
       }
     };
     document.addEventListener("mousedown", onDocClick);
     return () => document.removeEventListener("mousedown", onDocClick);
-  }, [moreOpen, avatarOpen]);
+  }, [openTabId, avatarOpen]);
 
-  // Keyboard handling: Esc closes popovers & focus-traps Sign-in modal
+  // Keyboard Escape handler
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        setOpenTabId(null);
+        setAvatarOpen(false);
+        setDashboardOpen(false);
         if (signInOpen) {
           setSignInOpen(false);
           signInTriggerRef.current?.focus();
         }
-        if (moreOpen) {
-          setMoreOpen(false);
-          moreButtonRef.current?.focus();
-        }
-        setAvatarOpen(false);
       }
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [signInOpen, moreOpen]);
+  }, [signInOpen]);
+
+  // Focus first control when Left Dashboard opens
+  useEffect(() => {
+    if (dashboardOpen) {
+      dashboardCloseBtnRef.current?.focus();
+    }
+  }, [dashboardOpen]);
 
   // Focus trap inside Sign-in modal
   useEffect(() => {
@@ -345,21 +564,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => modal.removeEventListener("keydown", trap);
   }, [signInOpen, signInTab]);
 
-  // Arrow-key navigation inside "⋮" More dropdown
-  const handleMoreKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
-    const items = Array.from(
-      e.currentTarget.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')
-    );
-    if (items.length === 0) return;
-    e.preventDefault();
-    const idx = items.indexOf(document.activeElement as HTMLElement);
-    if (e.key === "ArrowDown") items[(idx + 1) % items.length].focus();
-    else if (e.key === "ArrowUp") items[(idx - 1 + items.length) % items.length].focus();
-    else if (e.key === "Home") items[0].focus();
-    else if (e.key === "End") items[items.length - 1].focus();
-  };
-
   const handleSignOut = async () => {
     try {
       await fetch("/api/auth/logout", { method: "POST" });
@@ -368,142 +572,234 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
     setAuthUser(null);
     setAvatarOpen(false);
+    setDashboardOpen(false);
     router.refresh();
   };
 
-  const filteredMoreGroups = useMemo(() => {
-    return MORE_GROUPS.map((g) => ({
-      ...g,
-      items: g.items.filter((item) => EXISTING_ROUTES.has(item.href.split("?")[0])),
-    })).filter((g) => g.items.length > 0);
-  }, []);
-
   const userInitial =
     (authUser?.fullName?.trim()?.[0] || authUser?.email?.[0] || "U").toUpperCase();
-
-  // Mobile 5-item bottom bar
-  const mobileBottomNav = useMemo(() => {
-    return [
-      { href: "/", en: "Home", hi: "होम", icon: Home },
-      { href: "/assistant", en: "Health Check", hi: "स्वास्थ्य जांच", icon: Stethoscope },
-      { href: "/find-care", en: "Find care", hi: "देखभाल", icon: Building2 },
-      { href: "/cost?view=real", en: "Asli Kharcha", hi: "असली खर्च", icon: Sparkles },
-      { href: "/appointments", en: "Appointments", hi: "अपॉइंटमेंट्स", icon: Calendar },
-    ];
-  }, []);
 
   const MobileFactIcon = infoFacts[mobileFactIdx]?.icon ?? Building2;
 
   return (
     <div className="min-h-screen flex flex-col overflow-x-hidden bg-[#F8FAFC] text-slate-900">
-      {/* Offline Mode Banner */}
+      {/* Offline Banner */}
       {!isOnline && (
         <div
           role="status"
           aria-live="polite"
-          className="border-b border-amber-300 bg-amber-100 px-4 py-2 text-center text-xs font-semibold text-amber-950"
+          className="border-b border-amber-300/60 bg-amber-50 px-4 py-1.5 text-center text-xs font-medium text-amber-950"
         >
           <span className="inline-flex items-center gap-2">
-            <WifiOff className="h-3.5 w-3.5 shrink-0 text-amber-800" />
+            <WifiOff className="h-3.5 w-3.5 shrink-0 text-amber-700" />
             <span>
               {lang === "hi"
-                ? "आप ऑफ़लाइन हैं — कैश किए गए खर्च अनुमानक, अस्पताल सूची, सहायक नियम और स्वास्थ्य कोश काम करते रहेंगे।"
-                : "Offline mode — cached Cost Estimator, Hospital List, Assistant rules & Health Library continue to work."}
+                ? "ऑफ़लाइन मोड — कैश किए गए टूल और स्वास्थ्य कोश उपलब्ध हैं।"
+                : "Offline mode — cached Cost Estimator, Hospitals & Health Book stay available."}
             </span>
           </span>
         </div>
       )}
 
-      {/* Dark-Teal Publisher-Style Sticky Header (64px) */}
-      <header className="sticky top-0 z-40 border-b border-teal-950/30 bg-[#0B2523] text-white shadow-sm">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-1.5 px-2.5 sm:gap-2 sm:px-6">
-          {/* Left: Brand + Primary Links (Desktop only 2 primary links) */}
-          <div className="flex min-w-0 items-center gap-4 sm:gap-6">
+      {/* Sleek Dark-Emerald Header */}
+      <header className="sticky top-0 z-40 border-b border-teal-500/20 bg-[#071C19]/95 text-white backdrop-blur-md shadow-sm">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-1.5 px-2.5 sm:gap-2 sm:px-5">
+          {/* Left: Brand + Max 5 Compact Dropdown Tabs (Desktop) */}
+          <div className="flex min-w-0 items-center gap-3 xl:gap-5">
             <Link
               href="/"
-              className="flex shrink-0 items-center gap-1.5 text-white focus-visible:outline-teal-300 sm:gap-2.5"
+              className="flex shrink-0 items-center gap-2 text-white focus-visible:outline-teal-300"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm ring-1 ring-white/20 sm:h-9 sm:w-9">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-teal-400 to-teal-700 text-white shadow-sm ring-1 ring-white/25 sm:h-9 sm:w-9">
                 <HeartPulse className="h-4 w-4 sm:h-5 sm:w-5" />
               </span>
-              <span className="text-sm font-extrabold tracking-tight sm:text-lg">
+              <span className="text-sm font-extrabold tracking-tight sm:text-base">
                 {t.brandName}
               </span>
             </Link>
 
-            <nav aria-label="Primary Navigation" className="hidden md:flex items-center gap-1">
-              {[
-                { href: "/assistant", en: "Health Check", hi: "स्वास्थ्य जांच" },
-                { href: "/cost?view=real", en: "Asli Kharcha", hi: "असली खर्च" },
-              ].map((link) => {
-                const baseHref = link.href.split("?")[0];
-                const active = pathname.startsWith(baseHref);
+            <nav
+              ref={navBarRef}
+              aria-label="Primary Navigation"
+              className="hidden lg:flex items-center gap-1"
+            >
+              {TOP_NAV_GROUPS.map((group) => {
+                const isOpen = openTabId === group.id;
+                const isRouteActive = group.matchPrefixes.some((p) =>
+                  pathname.startsWith(p)
+                );
                 return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className={`relative flex h-16 items-center px-3.5 text-sm font-semibold transition-colors ${
-                      active
-                        ? "text-white"
-                        : "text-teal-100/85 hover:text-white"
-                    }`}
-                  >
-                    <span>{lang === "hi" ? link.hi : link.en}</span>
-                    {active && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-x-3 bottom-0 h-[3px] rounded-t-full bg-teal-300"
+                  <div key={group.id} className="relative">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenTabId((prev) =>
+                          prev === group.id ? null : group.id
+                        );
+                        setAvatarOpen(false);
+                      }}
+                      aria-expanded={isOpen}
+                      aria-haspopup="menu"
+                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[12.5px] font-semibold transition-all whitespace-nowrap ${
+                        isOpen || isRouteActive
+                          ? "bg-teal-500/20 text-teal-200 ring-1 ring-teal-400/35"
+                          : "text-teal-50/85 hover:bg-white/10 hover:text-white"
+                      }`}
+                    >
+                      <span>{lang === "hi" ? group.labelHi : group.labelEn}</span>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                          isOpen ? "rotate-180 text-teal-300" : "opacity-70"
+                        }`}
                       />
+                    </button>
+
+                    {/* Glassmorphic Grouped Popover Matching Visual Prototype */}
+                    {isOpen && (
+                      <div
+                        role="menu"
+                        aria-label={lang === "hi" ? group.labelHi : group.labelEn}
+                        className="absolute left-0 top-full z-50 mt-2.5 w-[356px] rounded-2xl border border-teal-500/25 bg-[#09211E]/95 p-3 text-white shadow-2xl backdrop-blur-xl"
+                      >
+                        <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-white">
+                              <span>
+                                {lang === "hi" ? group.labelHi : group.labelEn}
+                              </span>
+                              <span className="text-[11px] font-medium text-teal-300/80">
+                                · {group.items.length}{" "}
+                                {lang === "hi" ? "सुविधाएं" : "tools"}
+                              </span>
+                            </div>
+                            <p className="truncate text-[11px] text-teal-100/65">
+                              {lang === "hi" ? group.summaryHi : group.summaryEn}
+                            </p>
+                          </div>
+                          <Link
+                            href={group.primaryHref}
+                            onClick={() => setOpenTabId(null)}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-teal-400/30 bg-teal-500/15 px-2.5 py-1 text-[11px] font-bold text-teal-200 transition hover:bg-teal-500/30"
+                          >
+                            <span>{lang === "hi" ? group.ctaHi : group.ctaEn}</span>
+                            <ArrowRight className="h-3 w-3" />
+                          </Link>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          {group.items
+                            .filter((item) =>
+                              EXISTING_ROUTES.has(item.href.split("?")[0])
+                            )
+                            .map((item) => {
+                              const Icon = item.icon;
+                              return (
+                                <Link
+                                  key={item.href}
+                                  href={item.href}
+                                  role="menuitem"
+                                  onClick={() => setOpenTabId(null)}
+                                  className="group flex items-center gap-3 rounded-xl border border-transparent bg-white/[0.03] p-2.5 transition hover:border-teal-400/25 hover:bg-teal-500/15"
+                                >
+                                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-teal-400/20 bg-teal-500/15 text-teal-300">
+                                    <Icon className="h-4 w-4" />
+                                  </span>
+                                  <span className="min-w-0 flex-1">
+                                    <span className="flex items-center gap-1.5">
+                                      <span className="truncate text-xs font-bold text-white group-hover:text-teal-200">
+                                        {lang === "hi"
+                                          ? item.titleHi
+                                          : item.titleEn}
+                                      </span>
+                                      {item.badgeEn && (
+                                        <span className="shrink-0 rounded-full bg-teal-400/15 px-1.5 py-0.5 text-[10px] font-semibold text-teal-200 ring-1 ring-teal-400/25">
+                                          {lang === "hi"
+                                            ? item.badgeHi
+                                            : item.badgeEn}
+                                        </span>
+                                      )}
+                                    </span>
+                                    <span className="mt-0.5 block line-clamp-2 text-[11px] leading-snug text-teal-100/70">
+                                      {lang === "hi"
+                                        ? item.descHi
+                                        : item.descEn}
+                                    </span>
+                                  </span>
+                                  <ChevronRight className="h-4 w-4 shrink-0 text-teal-300/60 transition-transform group-hover:translate-x-0.5 group-hover:text-teal-200" />
+                                </Link>
+                              );
+                            })}
+                        </div>
+                      </div>
                     )}
-                  </Link>
+                  </div>
                 );
               })}
             </nav>
           </div>
 
-          {/* Right side in strict order: Emergency pill | Language | Sign in | More (⋮) */}
-          <div className="flex shrink-0 items-center gap-1 sm:gap-2.5">
+          {/* Right Side: Emergency | Premium | 3D Capsule | Sign in | Dashboard */}
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             {/* 1. Red Emergency Pill */}
             <Link
               href="/emergency"
-              className="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-red-600 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-sm transition hover:bg-red-700 sm:gap-1.5 sm:px-3.5 sm:text-xs"
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-red-600 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-sm transition hover:bg-red-500 sm:gap-1.5 sm:px-3 sm:text-xs"
             >
               <PhoneCall className="h-3.5 w-3.5 shrink-0" />
               <span>{lang === "hi" ? "आपातकाल" : "Emergency"}</span>
             </Link>
 
-            {/* 2. Flipping Tablet Language Toggle */}
+            {/* 2. Premium Pro Pill (links directly to /premium) */}
+            <Link
+              href="/premium"
+              aria-label={lang === "hi" ? "सेहतसारथी प्रीमियम" : "SehatSaarthi Premium"}
+              className={`inline-flex min-h-[36px] items-center gap-1 rounded-full border px-2.5 py-1.5 text-[11px] font-bold shadow-xs transition sm:px-3 sm:text-xs ${
+                pathname.startsWith("/premium")
+                  ? "border-amber-300 bg-amber-400 text-slate-950"
+                  : "border-amber-300/35 bg-gradient-to-r from-amber-400/20 via-yellow-400/15 to-amber-500/20 text-amber-200 hover:border-amber-300/60 hover:bg-amber-400/25"
+              }`}
+            >
+              <Crown
+                className={`h-3.5 w-3.5 shrink-0 ${
+                  pathname.startsWith("/premium") ? "text-slate-950" : "text-amber-300"
+                }`}
+              />
+              <span className="hidden sm:inline">
+                {lang === "hi" ? "प्रीमियम" : "Premium"}
+              </span>
+              <span className="sm:hidden">Pro</span>
+            </Link>
+
+            {/* 3. Tactile 3D Capsule Language Toggle */}
             <LanguageCapsule
               onBeforeOpenPopover={() => {
-                setMoreOpen(false);
+                setOpenTabId(null);
                 setAvatarOpen(false);
               }}
             />
 
-            {/* 3. Sign in Button OR Authenticated Avatar Menu */}
+            {/* 4. Sign in / Avatar Menu (compact on mobile via Dashboard) */}
             {!authUser ? (
               <button
                 ref={signInTriggerRef}
                 type="button"
                 onClick={() => {
                   setSignInOpen(true);
-                  setMoreOpen(false);
+                  setOpenTabId(null);
                 }}
                 aria-label={lang === "hi" ? "साइन इन" : "Sign in"}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20 sm:px-3"
+                className="hidden sm:inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
               >
                 <LogIn className="h-3.5 w-3.5 text-teal-200" />
-                <span className="hidden sm:inline">
-                  {lang === "hi" ? "साइन इन" : "Sign in"}
-                </span>
+                <span>{lang === "hi" ? "साइन इन" : "Sign in"}</span>
               </button>
             ) : (
-              <div ref={avatarMenuRef} className="relative">
+              <div ref={avatarMenuRef} className="relative hidden sm:block">
                 <button
                   type="button"
                   onClick={() => {
                     setAvatarOpen((v) => !v);
-                    setMoreOpen(false);
+                    setOpenTabId(null);
                   }}
                   aria-expanded={avatarOpen}
                   aria-haspopup="menu"
@@ -515,186 +811,135 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {avatarOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 mt-2 w-52 rounded-2xl border border-slate-200 bg-white p-1.5 text-slate-900 shadow-xl z-50"
+                    className="absolute right-0 z-50 mt-2 w-52 rounded-2xl border border-teal-500/25 bg-[#09211E] p-1.5 text-white shadow-2xl"
                   >
-                    <div className="border-b border-slate-100 px-3 py-2">
-                      <div className="truncate text-xs font-bold text-slate-900">
+                    <div className="border-b border-white/10 px-3 py-2">
+                      <div className="truncate text-xs font-bold text-white">
                         {authUser.fullName || authUser.email}
                       </div>
-                      <div className="text-[11px] capitalize text-slate-500">
+                      <div className="text-[11px] capitalize text-teal-200/80">
                         {authUser.role.replace("_", " ")}
                       </div>
                     </div>
-                    {EXISTING_ROUTES.has("/appointments") && (
-                      <Link
-                        href="/appointments"
-                        className="mt-1 flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                      >
-                        <Calendar className="h-3.5 w-3.5 text-teal-700" />
-                        {lang === "hi" ? "मेरे अपॉइंटमेंट्स" : "My appointments"}
-                      </Link>
-                    )}
+                    <Link
+                      href="/appointments"
+                      role="menuitem"
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium hover:bg-white/10"
+                    >
+                      <Calendar className="h-3.5 w-3.5 text-teal-300" />
+                      <span>{lang === "hi" ? "मेरे अपॉइंटमेंट्स" : "My appointments"}</span>
+                    </Link>
                     <Link
                       href="/account"
-                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      role="menuitem"
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium hover:bg-white/10"
                     >
-                      <User className="h-3.5 w-3.5 text-teal-700" />
-                      {lang === "hi" ? "अकाउंट" : "Account"}
+                      <User className="h-3.5 w-3.5 text-teal-300" />
+                      <span>{lang === "hi" ? "मेरा अकाउंट" : "Account"}</span>
                     </Link>
                     {authUser.role === "hospital_staff" && (
                       <Link
                         href="/portal"
-                        className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        role="menuitem"
+                        className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-teal-200 hover:bg-white/10"
                       >
-                        <Building2 className="h-3.5 w-3.5 text-teal-700" />
-                        {lang === "hi" ? "अस्पताल पोर्टल" : "Hospital portal"}
+                        <Building2 className="h-3.5 w-3.5" />
+                        <span>{lang === "hi" ? "अस्पताल पोर्टल" : "Hospital portal"}</span>
                       </Link>
                     )}
                     {authUser.role === "admin" && (
                       <Link
                         href="/admin"
-                        className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        role="menuitem"
+                        className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-amber-200 hover:bg-white/10"
                       >
-                        <UserCheck className="h-3.5 w-3.5 text-teal-700" />
-                        {lang === "hi" ? "एडमिन" : "Admin"}
+                        <UserCheck className="h-3.5 w-3.5" />
+                        <span>{lang === "hi" ? "एडमिन कंसोल" : "Admin console"}</span>
                       </Link>
                     )}
                     <button
                       type="button"
+                      role="menuitem"
                       onClick={handleSignOut}
-                      className="mt-1 flex w-full items-center gap-2 rounded-xl border-t border-slate-100 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50"
+                      className="mt-1 flex w-full items-center gap-2 rounded-xl border-t border-white/10 px-3 py-2 text-xs font-semibold text-red-300 hover:bg-red-500/15"
                     >
                       <LogOut className="h-3.5 w-3.5" />
-                      {lang === "hi" ? "साइन आउट" : "Sign out"}
+                      <span>{lang === "hi" ? "साइन आउट" : "Sign out"}</span>
                     </button>
                   </div>
                 )}
               </div>
             )}
 
-            {/* 4. "⋮" More Menu */}
-            <div ref={moreMenuRef} className="relative">
-              <button
-                ref={moreButtonRef}
-                type="button"
-                onClick={() => {
-                  setMoreOpen((v) => !v);
-                  setAvatarOpen(false);
-                }}
-                aria-expanded={moreOpen}
-                aria-haspopup="menu"
-                aria-label={lang === "hi" ? "अन्य विकल्प" : "More navigation menu"}
-                className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-xl border border-white/20 bg-white/10 px-2 py-1.5 text-white transition hover:bg-white/20"
-              >
-                <MoreVertical className="h-4 w-4" />
-              </button>
-
-              {moreOpen && (
-                <div
-                  role="menu"
-                  onKeyDown={handleMoreKeyDown}
-                  className="absolute right-0 mt-2 max-h-[80vh] w-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 text-slate-900 shadow-2xl z-50"
-                >
-                  {filteredMoreGroups.map((group) => (
-                    <div
-                      key={group.id}
-                      className="border-b border-slate-100 py-1.5 last:border-b-0"
-                    >
-                      <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                        {lang === "hi" ? group.titleHi : group.titleEn}
-                      </div>
-                      <div className="space-y-0.5">
-                        {group.items.map((item) => {
-                          const Icon = item.icon;
-                          const active = pathname.startsWith(item.href);
-                          return (
-                            <Link
-                              key={item.href}
-                              href={item.href}
-                              role="menuitem"
-                              className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-semibold transition ${
-                                active
-                                  ? "bg-teal-50 text-teal-800"
-                                  : "text-slate-700 hover:bg-slate-50"
-                              }`}
-                            >
-                              <Icon className="h-4 w-4 shrink-0 text-teal-700" />
-                              <span>{lang === "hi" ? item.labelHi : item.labelEn}</span>
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
-
-                  {canInstall && !isInstalled && (
-                    <div className="mt-1 border-t border-slate-100 pt-1.5">
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setMoreOpen(false);
-                          void triggerInstall();
-                        }}
-                        className="flex w-full items-center gap-2.5 rounded-xl bg-teal-50 px-2.5 py-2 text-xs font-bold text-teal-800 hover:bg-teal-100"
-                      >
-                        <Download className="h-4 w-4 shrink-0" />
-                        <span>{lang === "hi" ? "ऐप इंस्टॉल करें" : "Install app"}</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+            {/* 5. Dashboard Drawer Toggle (replaces 3-dots) */}
+            <button
+              type="button"
+              onClick={() => {
+                setDashboardOpen(true);
+                setOpenTabId(null);
+                setAvatarOpen(false);
+              }}
+              aria-expanded={dashboardOpen}
+              aria-controls="sehat-left-dashboard"
+              aria-label={lang === "hi" ? "डैशबोर्ड खोलें" : "Open Dashboard"}
+              title={lang === "hi" ? "डैशबोर्ड" : "Dashboard"}
+              className="inline-flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-teal-100 transition hover:border-teal-300/40 hover:bg-teal-500/20 hover:text-white"
+            >
+              <DashboardSidebarIcon className="h-5 w-5" />
+            </button>
           </div>
         </div>
 
-        {/* Fallback Install Guidance Bar */}
-        {installHintOpen && (
-          <div className="border-t border-teal-200 bg-teal-50 px-4 py-2 text-xs text-teal-950">
-            <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
-              <p>
-                {lang === "hi"
-                  ? "इंस्टॉल करने के लिए ब्राउज़र के पता बार (Add to Home Screen / Install SehatSaarthi) विकल्प का उपयोग करें।"
-                  : "To install SehatSaarthi for offline access, use your browser menu → 'Install app' or 'Add to Home Screen'."}
-              </p>
-              <button
-                type="button"
-                onClick={() => setInstallHintOpen(false)}
-                aria-label="Close install hint"
-                className="rounded-lg p-1 text-teal-900 hover:bg-teal-200/60"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+        {/* Mobile Top Sub-Bar: Strictly Health Book + Cost Estimation above; everything else inside Left Dashboard */}
+        <div className="border-t border-white/10 bg-[#051614] px-3 py-2 lg:hidden">
+          <div className="mx-auto grid max-w-md grid-cols-2 gap-2">
+            <Link
+              href="/health"
+              className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                pathname.startsWith("/health")
+                  ? "bg-teal-500 text-slate-950 shadow-xs"
+                  : "border border-teal-500/25 bg-white/[0.06] text-teal-50 hover:bg-white/10"
+              }`}
+            >
+              <BookOpen className="h-3.5 w-3.5 shrink-0" />
+              <span>{lang === "hi" ? "हेल्थ बुक" : "Health Book"}</span>
+            </Link>
+            <Link
+              href="/cost"
+              className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                pathname.startsWith("/cost")
+                  ? "bg-teal-500 text-slate-950 shadow-xs"
+                  : "border border-teal-500/25 bg-white/[0.06] text-teal-50 hover:bg-white/10"
+              }`}
+            >
+              <IndianRupee className="h-3.5 w-3.5 shrink-0" />
+              <span>{lang === "hi" ? "लागत अनुमान" : "Cost Estimation"}</span>
+            </Link>
           </div>
-        )}
+        </div>
       </header>
 
-      {/* Slim Honest Info Strip (auto-scrolling on desktop, single rotating fact on mobile) */}
+      {/* Sleek Smooth Ticker Strip (No Pause Button; Hover pauses gently) */}
       <div
         role="region"
-        aria-label={lang === "hi" ? "प्लेटफ़ॉर्म जानकारी पट्टी" : "Platform facts"}
-        className="sehat-info-strip border-b border-teal-100 bg-teal-50/90 text-xs text-teal-950"
+        aria-label={lang === "hi" ? "प्लेटफ़ॉर्म जानकारी" : "Platform highlights"}
+        className="sehat-info-strip border-b border-teal-500/15 bg-[#09211E] text-[11px] text-teal-100/85"
       >
-        <div className="mx-auto flex h-9 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
-          {/* Desktop smooth continuous marquee */}
-          <div className="hidden min-w-0 flex-1 overflow-hidden md:block">
-            <div
-              className="sehat-info-track items-center gap-8"
-              data-paused={stripPaused ? "true" : "false"}
-            >
+        <div className="mx-auto flex h-8 max-w-7xl items-center px-3 sm:px-6">
+          {/* Desktop Continuous Glide with Soft Edge Fade */}
+          <div className="hidden min-w-0 flex-1 overflow-hidden md:block [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
+            <div className="sehat-info-track items-center gap-7">
               {[...infoFacts, ...infoFacts].map((fact, idx) => {
                 const Icon = fact.icon;
                 return (
                   <span
                     key={`${fact.id}-${idx}`}
-                    className="inline-flex shrink-0 items-center gap-1.5 font-medium text-teal-900"
+                    className="inline-flex shrink-0 items-center gap-1.5 font-medium text-teal-100/85"
                   >
-                    <Icon className="h-3.5 w-3.5 shrink-0 text-teal-700" />
+                    <Icon className="h-3 w-3 shrink-0 text-teal-300" />
                     <span>{lang === "hi" ? fact.hi : fact.en}</span>
-                    <span aria-hidden="true" className="ml-4 text-teal-300">
-                      ·
+                    <span aria-hidden="true" className="ml-3 text-teal-500/50">
+                      •
                     </span>
                   </span>
                 );
@@ -702,41 +947,259 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          {/* Mobile single rotating fact */}
-          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden md:hidden">
-            <MobileFactIcon className="h-3.5 w-3.5 shrink-0 text-teal-700" />
-            <span className="truncate font-medium text-teal-900">
+          {/* Mobile Single Rotating Pill */}
+          <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 overflow-hidden md:hidden">
+            <MobileFactIcon className="h-3 w-3 shrink-0 text-teal-300" />
+            <span className="truncate font-medium text-teal-100/90">
               {lang === "hi"
                 ? infoFacts[mobileFactIdx]?.hi
                 : infoFacts[mobileFactIdx]?.en}
             </span>
           </div>
-
-          {/* Pause / Play button */}
-          <button
-            type="button"
-            onClick={() => setStripPaused((p) => !p)}
-            aria-label={
-              stripPaused
-                ? lang === "hi"
-                  ? "जानकारी पट्टी चलाएं"
-                  : "Resume info strip"
-                : lang === "hi"
-                ? "जानकारी पट्टी रोकें"
-                : "Pause info strip"
-            }
-            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-teal-200 bg-white text-teal-800 hover:bg-teal-100"
-          >
-            {stripPaused ? (
-              <Play className="h-3 w-3" />
-            ) : (
-              <Pause className="h-3 w-3" />
-            )}
-          </button>
         </div>
       </div>
 
-      {/* Sign In Modal (Focus-trapped, Esc closes, Patient | Hospital | Admin tabs) */}
+      {/* Left-Side Interactive Dashboard Drawer */}
+      <div
+        className={`fixed inset-0 z-50 transition-opacity duration-250 ${
+          dashboardOpen
+            ? "pointer-events-auto opacity-100"
+            : "pointer-events-none opacity-0"
+        }`}
+        aria-hidden={!dashboardOpen}
+      >
+        <div
+          className="absolute inset-0 bg-slate-950/60 backdrop-blur-xs"
+          onClick={() => setDashboardOpen(false)}
+        />
+        <aside
+          id="sehat-left-dashboard"
+          aria-label={lang === "hi" ? "डैशबोर्ड नेविगेशन" : "Dashboard Navigation"}
+          className={`relative flex h-full w-[300px] max-w-[85vw] flex-col border-r border-teal-500/20 bg-[#071C19] text-white shadow-2xl transition-transform duration-300 ease-out ${
+            dashboardOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
+        >
+          {/* Drawer Header */}
+          <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
+            <Link
+              href="/"
+              onClick={() => setDashboardOpen(false)}
+              className="flex items-center gap-2.5"
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-teal-400 to-teal-700 text-white">
+                <HeartPulse className="h-4 w-4" />
+              </span>
+              <div>
+                <div className="text-sm font-extrabold leading-none text-white">
+                  {t.brandName}
+                </div>
+                <div className="mt-0.5 text-[10px] font-medium text-teal-300/80">
+                  {lang === "hi" ? "नेविगेशन डैशबोर्ड" : "Navigation Dashboard"}
+                </div>
+              </div>
+            </Link>
+            <button
+              ref={dashboardCloseBtnRef}
+              type="button"
+              onClick={() => setDashboardOpen(false)}
+              aria-label={lang === "hi" ? "डैशबोर्ड बंद करें" : "Close dashboard"}
+              className="rounded-lg p-1.5 text-teal-200/80 hover:bg-white/10 hover:text-white"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          {/* Drawer Account Card */}
+          <div className="border-b border-white/10 px-4 py-3">
+            {authUser ? (
+              <div className="space-y-2 rounded-xl border border-teal-500/25 bg-white/[0.04] p-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-teal-600 text-xs font-extrabold text-white">
+                    {userInitial}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-bold text-white">
+                      {authUser.fullName || authUser.email}
+                    </div>
+                    <div className="text-[10px] capitalize text-teal-300/80">
+                      {authUser.role.replace("_", " ")}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  <Link
+                    href="/account"
+                    onClick={() => setDashboardOpen(false)}
+                    className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold hover:bg-white/20"
+                  >
+                    {lang === "hi" ? "अकाउंट" : "Account"}
+                  </Link>
+                  {authUser.role === "hospital_staff" && (
+                    <Link
+                      href="/portal"
+                      onClick={() => setDashboardOpen(false)}
+                      className="rounded-lg bg-teal-500/20 px-2.5 py-1 text-[11px] font-semibold text-teal-200"
+                    >
+                      {lang === "hi" ? "पोर्टल" : "Portal"}
+                    </Link>
+                  )}
+                  {authUser.role === "admin" && (
+                    <Link
+                      href="/admin"
+                      onClick={() => setDashboardOpen(false)}
+                      className="rounded-lg bg-amber-500/20 px-2.5 py-1 text-[11px] font-semibold text-amber-200"
+                    >
+                      {lang === "hi" ? "एडमिन" : "Admin"}
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="ml-auto rounded-lg px-2 py-1 text-[11px] font-semibold text-red-300 hover:bg-red-500/15"
+                  >
+                    {lang === "hi" ? "साइन आउट" : "Sign out"}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-teal-500/20 bg-white/[0.04] px-3 py-2.5">
+                <div className="text-xs">
+                  <div className="font-bold text-white">
+                    {lang === "hi" ? "अतिथि मोड" : "Guest Mode"}
+                  </div>
+                  <div className="text-[10px] text-teal-200/75">
+                    {lang === "hi" ? "डिवाइस पर सुरक्षित" : "Saved locally"}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDashboardOpen(false);
+                    setSignInOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg bg-teal-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-teal-400"
+                >
+                  <LogIn className="h-3.5 w-3.5" />
+                  <span>{lang === "hi" ? "साइन इन" : "Sign in"}</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Drawer Navigation Sections */}
+          <div className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+            {DASHBOARD_SECTIONS.map((sec) => (
+              <div key={sec.id}>
+                <div className="px-2 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-teal-300/65">
+                  {lang === "hi" ? sec.titleHi : sec.titleEn}
+                </div>
+                <div className="space-y-1">
+                  {sec.items
+                    .filter((item) =>
+                      EXISTING_ROUTES.has(item.href.split("?")[0])
+                    )
+                    .map((item) => {
+                      const Icon = item.icon;
+                      const base = item.href.split("?")[0];
+                      const active =
+                        pathname === base || pathname.startsWith(`${base}/`);
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={() => setDashboardOpen(false)}
+                          className={`flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
+                            active
+                              ? "bg-teal-500/20 text-teal-200 ring-1 ring-teal-400/30"
+                              : "text-teal-50/85 hover:bg-white/[0.07] hover:text-white"
+                          }`}
+                        >
+                          <span className="flex items-center gap-2.5 min-w-0">
+                            <Icon className="h-4 w-4 shrink-0 text-teal-300" />
+                            <span className="truncate">
+                              {lang === "hi" ? item.labelHi : item.labelEn}
+                            </span>
+                          </span>
+                          <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-50" />
+                        </Link>
+                      );
+                    })}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Drawer Footer Actions */}
+          <div className="border-t border-white/10 p-3 space-y-2">
+            {(canInstall || !isInstalled) && (
+              <button
+                type="button"
+                onClick={() => {
+                  triggerInstall();
+                  setDashboardOpen(false);
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-teal-400/30 bg-teal-500/15 px-3 py-2 text-xs font-bold text-teal-200 hover:bg-teal-500/25"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>{lang === "hi" ? "ऐप इंस्टॉल करें" : "Install App"}</span>
+              </button>
+            )}
+            <Link
+              href="/hospital/register"
+              onClick={() => setDashboardOpen(false)}
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/10 px-3 py-2 text-[11px] font-semibold text-teal-200/80 hover:bg-white/5"
+            >
+              <Building2 className="h-3.5 w-3.5" />
+              <span>
+                {lang === "hi"
+                  ? "अस्पताल लिस्टिंग का दावा करें"
+                  : "Claim Hospital Listing"}
+              </span>
+            </Link>
+          </div>
+        </aside>
+      </div>
+
+      {/* PWA Install Guidance Modal */}
+      {installHintOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setInstallHintOpen(false);
+          }}
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-slate-900">
+                {lang === "hi" ? "SehatSaarthi ऐप इंस्टॉल करें" : "Install SehatSaarthi App"}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setInstallHintOpen(false)}
+                className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              {lang === "hi"
+                ? "ऑफ़लाइन उपयोग के लिए अपने ब्राउज़र मेनू (⋮ या Share) में 'Add to Home Screen' / 'Install App' चुनें।"
+                : "To install for offline access, open your browser menu and select 'Install App' or 'Add to Home Screen'."}
+            </p>
+            <button
+              type="button"
+              onClick={() => setInstallHintOpen(false)}
+              className="w-full rounded-xl bg-[#0F766E] py-2 text-xs font-bold text-white"
+            >
+              {lang === "hi" ? "ठीक है" : "Done"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Sign In Modal */}
       {signInOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
@@ -771,7 +1234,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               </button>
             </div>
 
-            {/* Role Tabs */}
             <div
               role="tablist"
               className="mt-4 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 text-xs font-semibold"
@@ -798,7 +1260,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               ))}
             </div>
 
-            {/* Tab content */}
             <div className="mt-4 space-y-4 text-xs text-slate-700">
               {signInTab === "patient" && (
                 <div className="space-y-3">
@@ -880,24 +1341,24 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      {/* Main Content Area (extra bottom padding on mobile for 5-tab bar) */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-28 sm:px-6 md:py-8 md:pb-12">
+      {/* Main Content Area */}
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 md:py-8">
         {children}
       </main>
 
-      {/* Footer (matching AA-contrast links, EN/Hindi labels) */}
-      <footer className="border-t border-slate-200 bg-white pb-24 md:pb-0">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-3 px-4 py-6 text-xs text-slate-700 sm:px-6 md:flex-row md:items-center">
+      {/* Clean Modern Footer */}
+      <footer className="border-t border-slate-200/80 bg-white">
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-3 px-4 py-6 text-xs text-slate-600 sm:px-6 md:flex-row md:items-center">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 font-medium">
             <span className="inline-flex items-center gap-1.5 font-bold text-slate-900">
               <Activity className="h-4 w-4 text-[#0F766E]" />
               {t.brandName}
             </span>
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${
                 dataMode === "live"
                   ? "bg-emerald-50 text-emerald-900 ring-emerald-200"
-                  : "bg-amber-50 text-amber-950 ring-amber-200"
+                  : "bg-slate-100 text-slate-700 ring-slate-200"
               }`}
             >
               <Database className="h-3 w-3" />
@@ -907,32 +1368,32 @@ export function AppShell({ children }: { children: ReactNode }) {
                     ? `लाइव डेटा (${trustCounts.totalFacilities.toLocaleString("en-IN")})`
                     : `Live data (${trustCounts.totalFacilities.toLocaleString("en-IN")})`
                   : lang === "hi"
-                  ? "ऑफ़लाइन डेटा (JSON)"
-                  : "Offline data (JSON)"}
+                  ? "ऑफ़लाइन डेटा"
+                  : "Offline mode"}
               </span>
             </span>
             <Link href="/trust" className="font-semibold text-[#0F766E] hover:underline">
               {t.trustPage.trustLinkLabel}
             </Link>
-            <Link href="/health" className="font-semibold text-slate-700 hover:text-[#0F766E] hover:underline">
-              {lang === "hi" ? "स्वास्थ्य कोश" : "Health Library"}
+            <Link href="/health" className="hover:text-[#0F766E] hover:underline">
+              {lang === "hi" ? "हेल्थ बुक" : "Health Book"}
             </Link>
-            <Link href="/insights" className="font-semibold text-slate-700 hover:text-[#0F766E] hover:underline">
+            <Link href="/insights" className="hover:text-[#0F766E] hover:underline">
               {lang === "hi" ? "शहर अंतर्दृष्टि" : "City Insights"}
             </Link>
-            <Link href="/demo" className="font-semibold text-[#0F766E] hover:underline">
-              {lang === "hi" ? "गाइडेड डेमो" : "Demo mode"}
+            <Link href="/demo" className="text-[#0F766E] hover:underline">
+              {lang === "hi" ? "गाइडेड डेमो" : "Demo"}
             </Link>
-            <Link href="/emergency" className="font-semibold text-red-700 hover:underline">
+            <Link href="/emergency" className="font-semibold text-red-600 hover:underline">
               {lang === "hi" ? "आपातकाल" : "Emergency"}
             </Link>
-            <Link href="/account" className="font-semibold text-slate-700 hover:text-[#0F766E] hover:underline">
+            <Link href="/account" className="hover:text-[#0F766E] hover:underline">
               {lang === "hi" ? "अकाउंट" : "Account"}
             </Link>
-            <Link href="/hospital/register" className="font-semibold text-slate-700 hover:text-[#0F766E] hover:underline">
+            <Link href="/hospital/register" className="hover:text-[#0F766E] hover:underline">
               {lang === "hi" ? "अस्पताल पोर्टल" : "Hospital Portal"}
             </Link>
-            <Link href="/admin" className="font-semibold text-slate-700 hover:text-[#0F766E] hover:underline">
+            <Link href="/admin" className="hover:text-[#0F766E] hover:underline">
               {lang === "hi" ? "एडमिन" : "Admin"}
             </Link>
           </div>
@@ -943,40 +1404,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Floating Saarthi AI chat (hidden on /assistant) */}
       <ChatWidget />
-
-      {/* Mobile 5-Tab Bottom Bar */}
-      <nav
-        aria-label="Mobile Navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md md:hidden"
-      >
-        <div className="grid grid-cols-5 px-1 py-1.5">
-          {mobileBottomNav.map((item) => {
-            const Icon = item.icon;
-            const baseHref = item.href.split("?")[0];
-            const isActive =
-              baseHref === "/"
-                ? pathname === "/"
-                : pathname.startsWith(baseHref);
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[10px] font-medium transition-colors ${
-                  isActive
-                    ? "bg-teal-50 text-[#0F766E] font-bold"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span className="max-w-full truncate">
-                  {lang === "hi" ? item.hi : item.en}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
     </div>
   );
 }

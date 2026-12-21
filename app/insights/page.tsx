@@ -398,8 +398,8 @@ function InsightsContent() {
             </h1>
             <p className="mt-1.5 text-sm text-teal-100">
               {lang === "hi"
-                ? "भोपाल, टीयर-2 (Y) और टीयर-3 (Z) शहरों में अस्पताल, आपातकालीन तैयारी, मॉडल कीमतें व डेटा गुणवत्ता की पारदर्शी तुलना।"
-                : "Compare up to 6 cities across Bhopal, Tier 2 (Y), and Tier 3 (Z) towns using precomputed PostGIS & HBP metrics with explicit provenance."}
+                ? "भोपाल, प्रमुख शहर (Y) और जिला कस्बों (Z) में अस्पताल, आपातकालीन तैयारी व डेटा गुणवत्ता की पारदर्शी तुलना।"
+                : "Compare up to 6 cities across major regional hubs and district towns using precomputed PostGIS & HBP metrics."}
             </p>
           </div>
           <div className="flex flex-col items-end gap-2">
@@ -483,14 +483,14 @@ function InsightsContent() {
                 onClick={applyPresetTierY}
                 className="rounded-xl border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100"
               >
-                + {lang === "hi" ? "अन्य टीयर-2 (Y) शहर" : "Other Tier 2 (Y) cities"}
+                + {lang === "hi" ? "अन्य प्रमुख शहर (Y)" : "Major cities (Y)"}
               </button>
               <button
                 type="button"
                 onClick={applyPresetTierZ}
                 className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-800 hover:bg-sky-100"
               >
-                + {lang === "hi" ? "टीयर-3 (Z) कस्बे" : "Tier 3 (Z) towns"}
+                + {lang === "hi" ? "जिला कस्बे (Z)" : "District towns (Z)"}
               </button>
             </div>
           </div>
@@ -652,8 +652,8 @@ function InsightsContent() {
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-slate-900">
               {lang === "hi"
-                ? "भोपाल बनाम टीयर-Y शहर बनाम टीयर-Z कस्बे"
-                : "Bhopal vs Tier 2 (Y) Cities vs Tier 3 (Z) Towns"}
+                ? "भोपाल बनाम प्रमुख शहर बनाम जिला कस्बे"
+                : "Capital vs Major Cities vs District Towns"}
             </h2>
             <ProvenanceBadge provenance="derived" compact />
           </div>

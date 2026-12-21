@@ -38,10 +38,11 @@
 .sehat-info-track {
   display: flex;
   width: max-content;
-  animation: sehat-strip-scroll 48s linear infinite;
+  will-change: transform;
+  animation: sehat-strip-scroll 40s linear infinite;
 }
 
-.sehat-info-track[data-paused="true"] {
+.sehat-info-strip:hover .sehat-info-track {
   animation-play-state: paused;
 }
 

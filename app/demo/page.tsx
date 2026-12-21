@@ -430,7 +430,7 @@ export default function DemoModePage() {
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-teal-50/95 sm:text-base">
           {lang === "hi"
             ? "सिहोर (म.प्र.) की एक 62 वर्षीय रोगी के घुटने के दर्द से लेकर असली जेब खर्च, अस्पताल तुलना और बिल ऑडिट तक की पूरी यात्रा एक क्लिक में देखें।"
-            : "Follow one realistic Tier 2/3 family scenario (a 62-year-old mother from Sehore needing knee care) across all 5 modules with live preloaded calculations."}
+            : "Follow one realistic regional family scenario (a 62-year-old mother from Sehore needing knee care) across all 5 modules with live preloaded calculations."}
         </p>
 
         {/* 5 Step Stepper Buttons */}
