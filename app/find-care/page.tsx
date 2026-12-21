@@ -2,6 +2,7 @@
 
 import { DataSources } from "@/components/DataSources";
 import { PartnerRequestDialog, usePartners } from "@/components/PartnerRequestDialog";
+import { HospitalThumb } from "@/components/HospitalThumb";
 import React, {
   Suspense,
   useCallback,
@@ -908,7 +909,7 @@ function FindCareContent() {
                 </button>
               </div>
             ) : (
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
                 {visibleHospitals.map((hospital, idx) => {
                   const selected = selectedHospitalId === hospital.id;
                   const compared = isCompared(hospital.id);
@@ -922,18 +923,43 @@ function FindCareContent() {
                         hospIndexRefs.current[idx] = el;
                       }}
                       onClick={() => handleCardClick(hospital.id)}
-                      className={`cursor-pointer rounded-2xl border bg-white p-4 shadow-sm transition space-y-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] ${
+                      className={`flex cursor-pointer flex-col gap-3 rounded-2xl border bg-white p-4 shadow-sm transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] ${
                         selected
                           ? "border-[#0F766E] ring-2 ring-[#0F766E]/25"
                           : "border-slate-200 hover:border-teal-300"
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <h2 className="text-sm font-extrabold text-slate-900">
-                            {hospital.name}
-                          </h2>
-                          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+                      {/* Header: photo + name + meta */}
+                      <div className="flex items-start gap-3">
+                        <HospitalThumb
+                          id={hospital.id}
+                          name={hospital.name}
+                          type={hospital.type}
+                          className="h-16 w-16 sm:h-[72px] sm:w-[72px]"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-start justify-between gap-2">
+                            <h2 className="line-clamp-2 text-[15px] font-extrabold leading-snug text-slate-900">
+                              {hospital.name}
+                            </h2>
+                            <button
+                              type="button"
+                              disabled={disableCompare}
+                              aria-pressed={compared}
+                              aria-label={compared ? `Remove ${hospital.name} from compare` : `Compare ${hospital.name}`}
+                              title={compared ? "Added to compare" : "Compare"}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleCompare(hospital.id);
+                              }}
+                              className={`-mr-1 -mt-1 shrink-0 rounded-lg p-1.5 disabled:opacity-40 ${
+                                compared ? "text-[#0F766E]" : "text-slate-400 hover:text-slate-700"
+                              }`}
+                            >
+                              {compared ? <CheckSquare className="h-4 w-4" /> : <Square className="h-4 w-4" />}
+                            </button>
+                          </div>
+                          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
                             <span
                               className={`rounded-full px-2 py-0.5 font-semibold ring-1 ${
                                 TYPE_BADGE_CLASSES[hospital.type]
@@ -941,8 +967,8 @@ function FindCareContent() {
                             >
                               {hp.types[hospital.type]}
                             </span>
-                            <span className="inline-flex items-center gap-0.5 font-semibold text-[#0F766E]">
-                              <MapPin className="h-3 w-3" />
+                            <span className="inline-flex items-center gap-0.5 font-semibold text-slate-600">
+                              <MapPin className="h-3 w-3 text-[#0F766E]" />
                               {hospital.distanceKm} km
                             </span>
                             {showDemoRatings && (
@@ -952,43 +978,45 @@ function FindCareContent() {
                               </span>
                             )}
                           </div>
-                        </div>
-
-                        <div className="flex shrink-0 flex-col items-end gap-1">
-                          {hospital.hasEmergency && (
-                            <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700 ring-1 ring-red-200">
-                              24x7 ER
-                            </span>
-                          )}
-                          {partnerIds.has(hospital.id) && (
-                            <span
-                              title="SehatSaarthi partner (demo): takes appointment requests in the app"
-                              className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-[#0F766E] ring-1 ring-teal-200"
-                            >
-                              <Handshake className="h-3 w-3" /> Partner
-                            </span>
+                          {(hospital.hasEmergency || partnerIds.has(hospital.id)) && (
+                            <div className="mt-1.5 flex flex-wrap gap-1.5">
+                              {hospital.hasEmergency && (
+                                <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700 ring-1 ring-red-200">
+                                  24x7 ER
+                                </span>
+                              )}
+                              {partnerIds.has(hospital.id) && (
+                                <span
+                                  title="SehatSaarthi partner (demo): takes appointment requests in the app"
+                                  className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-[#0F766E] ring-1 ring-teal-200"
+                                >
+                                  <Handshake className="h-3 w-3" /> Partner
+                                </span>
+                              )}
+                            </div>
                           )}
                         </div>
                       </div>
 
                       {hospital.estimatedCost !== undefined && (
-                        <div className="flex items-center justify-between rounded-xl bg-teal-50/70 px-3 py-2 text-xs">
-                          <span className="font-semibold text-slate-700">
-                            Est. ({activeTreatment?.name})
+                        <div className="flex items-baseline justify-between gap-3 border-t border-slate-100 pt-3 text-xs">
+                          <span className="min-w-0 truncate text-slate-500">
+                            Est. {activeTreatment?.name}
                           </span>
-                          <span className="font-extrabold text-[#0F766E]">
+                          <span className="shrink-0 text-base font-extrabold text-[#0F766E]">
                             {formatInr(hospital.estimatedCost)}
                           </span>
                         </div>
                       )}
 
-                      <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                      {/* Actions */}
+                      <div className="mt-auto grid grid-cols-3 gap-2 text-xs">
                         <a
                           href={`tel:${hospital.phone}`}
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 rounded-xl bg-[#0F766E] px-3 py-1.5 font-bold text-white"
+                          className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl bg-[#0F766E] px-2 font-bold text-white hover:bg-[#115E59]"
                         >
-                          <PhoneCall className="h-3 w-3" />
+                          <PhoneCall className="h-3.5 w-3.5" />
                           <span>{hp.callBtn}</span>
                         </a>
                         <a
@@ -996,10 +1024,10 @@ function FindCareContent() {
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 font-semibold text-slate-700"
+                          className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border border-slate-200 px-2 font-semibold text-slate-700 hover:bg-slate-50"
                         >
-                          <Navigation className="h-3 w-3 text-[#0F766E]" />
-                          <span>{hp.directionsBtn}</span>
+                          <Navigation className="h-3.5 w-3.5 text-[#0F766E]" />
+                          <span className="truncate">{hp.directionsBtn}</span>
                         </a>
                         <button
                           type="button"
@@ -1007,9 +1035,9 @@ function FindCareContent() {
                             e.stopPropagation();
                             setDetailModal({ id: hospital.id, name: hospital.name });
                           }}
-                          className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 font-semibold text-slate-700"
+                          className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border border-slate-200 px-2 font-semibold text-slate-700 hover:bg-slate-50"
                         >
-                          <BedDouble className="h-3 w-3 text-[#0F766E]" />
+                          <BedDouble className="h-3.5 w-3.5 text-[#0F766E]" />
                           <span>Details</span>
                         </button>
                         {partnerIds.has(hospital.id) && (
@@ -1019,33 +1047,12 @@ function FindCareContent() {
                               e.stopPropagation();
                               setRequestFor({ id: hospital.id, name: hospital.name });
                             }}
-                            className="inline-flex items-center gap-1 rounded-xl border border-[#0F766E] bg-teal-50 px-3 py-1.5 font-bold text-[#0F766E]"
+                            className="col-span-3 inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-[#0F766E] bg-teal-50 px-3 font-bold text-[#0F766E] hover:bg-teal-100"
                           >
-                            <Handshake className="h-3 w-3" />
+                            <Handshake className="h-3.5 w-3.5" />
                             <span>Request appointment</span>
                           </button>
                         )}
-
-                        <button
-                          type="button"
-                          disabled={disableCompare}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleCompare(hospital.id);
-                          }}
-                          className={`ml-auto inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 font-bold ${
-                            compared
-                              ? "border-[#0F766E] bg-teal-50 text-[#0F766E]"
-                              : "border-slate-200 text-slate-600 disabled:opacity-40"
-                          }`}
-                        >
-                          {compared ? (
-                            <CheckSquare className="h-3.5 w-3.5" />
-                          ) : (
-                            <Square className="h-3.5 w-3.5" />
-                          )}
-                          <span>{compared ? "Added" : "Compare"}</span>
-                        </button>
                       </div>
                     </div>
                   );

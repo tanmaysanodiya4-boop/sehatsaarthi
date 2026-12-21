@@ -2,7 +2,7 @@
 
 import { championSentence } from "@/lib/modelFacts";
 import { DataSources } from "@/components/DataSources";
-import React, { Suspense, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -19,6 +19,7 @@ import {
   TrendingDown,
   Users,
   Wallet,
+  Calculator,
 } from "lucide-react";
 import {
   getAllHospitals,
@@ -253,8 +254,74 @@ function MergedCostContent() {
     [towns, situation.homeTownId]
   );
 
+  // ---- Calculate on demand -------------------------------------------------
+  // Form edits change the live selection; results only change when the user presses Calculate.
+  // The first load (and assistant/shared links) calculates once automatically.
+  const liveKey = JSON.stringify([
+    selectedTreatment?.id,
+    selectedHospital?.id,
+    selectedHomeTown?.id,
+    situation.city,
+    situation.hospitalType,
+    situation.roomType,
+    situation.ageBand,
+    situation.age70Plus,
+    situation.attendants,
+    situation.dailyWageLost,
+    situation.savings,
+    situation.hasAyushmanCard,
+    situation.incomeBand,
+    situation.privateInsuranceCover,
+  ]);
+  const [calc, setCalc] = useState<{
+    key: string;
+    treatment: typeof selectedTreatment;
+    hospital: typeof selectedHospital;
+    homeTown: typeof selectedHomeTown;
+    situation: typeof situation;
+  } | null>(null);
+  const [autoCalcOpen, setAutoCalcOpen] = useState(true);
+  // A "saving tip" applied from the results recalculates right away (the user asked for that change).
+  const calcOnNextChange = useRef(false);
+  const runCalculation = () =>
+    setCalc({
+      key: liveKey,
+      treatment: selectedTreatment,
+      hospital: selectedHospital,
+      homeTown: selectedHomeTown,
+      situation,
+    });
+  // Auto-calculate while the page (and any URL overrides) settle, then hand control to the button.
+  useEffect(() => {
+    if (!hydrated || !selectedTreatment) return;
+    if (autoCalcOpen || calcOnNextChange.current) {
+      calcOnNextChange.current = false;
+      runCalculation();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, liveKey, autoCalcOpen]);
+  useEffect(() => {
+    if (!hydrated) return;
+    const t = setTimeout(() => setAutoCalcOpen(false), 1200);
+    return () => clearTimeout(t);
+  }, [hydrated]);
+  const isDirty = Boolean(calc) && calc!.key !== liveKey;
+  const calcTreatment = calc?.treatment;
+  const calcHospital = calc?.hospital;
+  const calcSituation = calc?.situation ?? situation;
+
+  const handleCalculate = () => {
+    runCalculation();
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      document.getElementById("cost-results")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
   // Single engine pipeline: costEstimator.estimate -> realCost.calculateRealCost
   const stickerResult = useMemo(() => {
+    const selectedTreatment = calcTreatment;
+    const selectedHospital = calcHospital;
+    const situation = calcSituation;
     if (!selectedTreatment) return null;
     return estimate({
       treatmentId: selectedTreatment.id,
@@ -264,17 +331,13 @@ function MergedCostContent() {
       ageBand: situation.age70Plus ? "56+" : situation.ageBand,
       treatmentOverride: selectedTreatment,
     });
-  }, [
-    selectedTreatment,
-    situation.city,
-    selectedHospital?.type,
-    situation.hospitalType,
-    situation.roomType,
-    situation.age70Plus,
-    situation.ageBand,
-  ]);
+  }, [calcTreatment, calcHospital, calcSituation]);
 
   const realResult = useMemo(() => {
+    const selectedTreatment = calcTreatment;
+    const selectedHospital = calcHospital;
+    const selectedHomeTown = calc?.homeTown;
+    const situation = calcSituation;
     if (!selectedTreatment || !selectedHospital) return null;
     return calculateRealCost({
       treatmentId: selectedTreatment.id,
@@ -295,7 +358,7 @@ function MergedCostContent() {
       homeTownOverride: selectedHomeTown,
       allHospitalsOverride: hospitals,
     });
-  }, [selectedTreatment, selectedHospital, selectedHomeTown, hospitals, situation]);
+  }, [calcTreatment, calcHospital, calc?.homeTown, hospitals, calcSituation]);
 
   const breakdownRows = useMemo(() => {
     if (!stickerResult) return [];
@@ -350,6 +413,7 @@ function MergedCostContent() {
     if (lever.targetRoomType) {
       patch.roomType = lever.targetRoomType;
     }
+    calcOnNextChange.current = true;
     updateSituation(patch);
   };
 
@@ -397,9 +461,9 @@ function MergedCostContent() {
           <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-teal-100">
-                <span>{selectedTreatment?.name}</span>
+                <span>{calcTreatment?.name}</span>
                 <span>·</span>
-                <span>{selectedHospital?.name}</span>
+                <span>{calcHospital?.name}</span>
                 <span>·</span>
                 <span>{cp.roomTypes[situation.roomType]}</span>
                 {realResult.pmjayEmpanelled && (
@@ -435,12 +499,12 @@ function MergedCostContent() {
 
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               <AddToPlanFlow
-                treatmentId={selectedTreatment.id}
-                treatmentName={selectedTreatment.name}
-                hospitalId={selectedHospital.id}
-                hospitalName={selectedHospital.name}
-                city={selectedHospital.city}
-                department={selectedTreatment.specialty}
+                treatmentId={calcTreatment!.id}
+                treatmentName={calcTreatment!.name}
+                hospitalId={calcHospital!.id}
+                hospitalName={calcHospital!.name}
+                city={calcHospital!.city}
+                department={calcTreatment!.specialty}
                 estimateLow={realResult.realOutOfPocket.low}
                 estimateHigh={stickerResult.range.high}
                 realOutOfPocketBudget={budgetForPlan}
@@ -449,7 +513,7 @@ function MergedCostContent() {
               />
               <Link
                 href={`/find-care?treatment=${encodeURIComponent(
-                  selectedTreatment.id
+                  calcTreatment!.id
                 )}`}
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2 text-xs font-bold text-white hover:bg-white/20"
               >
@@ -782,10 +846,52 @@ function MergedCostContent() {
               </div>
             )}
           </div>
+
+          {/* Calculate (results only change when pressed) */}
+          <div className="sticky bottom-20 z-10 -mx-1 rounded-2xl bg-white/95 p-1 backdrop-blur md:bottom-4">
+            <button
+              type="button"
+              onClick={handleCalculate}
+              className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-extrabold shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-300 ${
+                isDirty || !calc
+                  ? "bg-[#0F766E] text-white hover:bg-[#115E59]"
+                  : "border border-teal-200 bg-teal-50 text-[#0F766E]"
+              }`}
+            >
+              <Calculator className="h-4 w-4" aria-hidden />
+              {isDirty || !calc
+                ? lang === "hi"
+                  ? "खर्च कैलकुलेट करें"
+                  : "Calculate cost"
+                : lang === "hi"
+                  ? "नतीजे अप-टू-डेट हैं"
+                  : "Results are up to date"}
+            </button>
+          </div>
         </section>
 
         {/* Right: Segmented Control + Active View */}
-        <div className="min-w-0 space-y-5 lg:col-span-8">
+        <div id="cost-results" className="relative min-w-0 scroll-mt-20 space-y-5 lg:col-span-8">
+          {isDirty && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900"
+            >
+              <span>
+                {lang === "hi"
+                  ? "आपने विकल्प बदले हैं। नए नतीजे देखने के लिए कैलकुलेट दबाएँ।"
+                  : "You changed your choices. Press Calculate to update the results."}
+              </span>
+              <button
+                type="button"
+                onClick={handleCalculate}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F766E] px-3 py-1.5 font-bold text-white hover:bg-[#115E59]"
+              >
+                <Calculator className="h-3.5 w-3.5" aria-hidden />
+                {lang === "hi" ? "कैलकुलेट" : "Calculate"}
+              </button>
+            </div>
+          )}
           {/* Segmented Control */}
           <div
             role="tablist"
@@ -1146,18 +1252,18 @@ function MergedCostContent() {
           )}
 
           {/* TAB 3: ACROSS CITIES */}
-          {activeView === "cities" && stickerResult && selectedTreatment && (
+          {activeView === "cities" && stickerResult && calcTreatment && (
             <StockCityCostCharts
               baseCityName={
                 treatmentCityFilter === "All"
-                  ? (selectedHospital ? getHospitalCityName(selectedHospital) : "") ||
-                    situation.city
+                  ? (calcHospital ? getHospitalCityName(calcHospital) : "") ||
+                    calcSituation.city
                   : treatmentCityFilter
               }
-              treatment={selectedTreatment}
-              hospitalType={selectedHospital?.type ?? situation.hospitalType}
-              roomType={situation.roomType}
-              ageBand={situation.age70Plus ? "56+" : situation.ageBand}
+              treatment={calcTreatment}
+              hospitalType={calcHospital?.type ?? calcSituation.hospitalType}
+              roomType={calcSituation.roomType}
+              ageBand={calcSituation.age70Plus ? "56+" : calcSituation.ageBand}
             />
           )}
         </div>
