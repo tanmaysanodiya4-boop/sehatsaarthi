@@ -305,10 +305,10 @@ export default function HospitalPortalPage() {
       </div>
 
       {/* Header */}
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-teal-200 bg-white p-6 shadow-sm">
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand-200 bg-white p-6 shadow-sm">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-[#0F766E] ring-1 ring-teal-200">
+            <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700 ring-1 ring-brand-200">
               <ShieldCheck className="h-3.5 w-3.5" />
               {data?.facility?.provenance === "hospital_verified"
                 ? "Hospital-verified"
@@ -334,7 +334,7 @@ export default function HospitalPortalPage() {
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700"
           >
             {soundEnabled ? (
-              <Volume2 className="h-4 w-4 text-[#0F766E]" />
+              <Volume2 className="h-4 w-4 text-brand-700" />
             ) : (
               <VolumeX className="h-4 w-4 text-slate-400" />
             )}
@@ -343,7 +343,7 @@ export default function HospitalPortalPage() {
           <button
             type="button"
             onClick={loadPortal}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#0F766E] px-3.5 py-2 text-xs font-bold text-white"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-bold text-white"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             <span>Refresh</span>
@@ -381,8 +381,8 @@ export default function HospitalPortalPage() {
             onClick={() => setTab(id)}
             className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
               tab === id
-                ? "bg-[#0F766E] text-white"
-                : "border border-slate-200 bg-white text-slate-700 hover:bg-teal-50"
+                ? "bg-brand-700 text-white"
+                : "border border-slate-200 bg-white text-slate-700 hover:bg-brand-50"
             }`}
           >
             <Icon className="h-3.5 w-3.5" />
@@ -403,7 +403,7 @@ export default function HospitalPortalPage() {
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
               <p className="text-xs font-semibold text-slate-500">ER Status</p>
-              <p className="mt-1 text-2xl font-extrabold uppercase text-[#0F766E]">
+              <p className="mt-1 text-2xl font-extrabold uppercase text-brand-700">
                 {data?.availability?.er_status ?? "open"}
               </p>
             </div>
@@ -424,7 +424,7 @@ export default function HospitalPortalPage() {
             <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                  <BedDouble className="h-4 w-4 text-[#0F766E]" />
+                  <BedDouble className="h-4 w-4 text-brand-700" />
                   <span>ER &amp; Bed Availability</span>
                 </h2>
                 <span className="text-[11px] font-semibold text-slate-500">
@@ -489,7 +489,7 @@ export default function HospitalPortalPage() {
                     "Updated live ER status and bed count."
                   )
                 }
-                className="min-h-[44px] w-full rounded-xl bg-[#0F766E] px-4 text-xs font-bold text-white"
+                className="min-h-[44px] w-full rounded-xl bg-brand-700 px-4 text-xs font-bold text-white"
               >
                 Save Live Availability
               </button>
@@ -498,7 +498,7 @@ export default function HospitalPortalPage() {
             {/* Appointment Requests */}
             <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
               <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                <CalendarClock className="h-4 w-4 text-[#0F766E]" />
+                <CalendarClock className="h-4 w-4 text-brand-700" />
                 <span>Appointment Requests ({data?.appointments.length ?? 0})</span>
               </h2>
               {data?.appointments.length === 0 ? (
@@ -514,7 +514,7 @@ export default function HospitalPortalPage() {
                         <span>
                           {ap.patient_name} ({ap.specialty})
                         </span>
-                        <span className="uppercase text-[#0F766E]">{ap.status}</span>
+                        <span className="uppercase text-brand-700">{ap.status}</span>
                       </div>
                       <p className="text-slate-600">
                         Phone: {ap.phone} · Preferred: {ap.preferred_time}
@@ -615,7 +615,7 @@ export default function HospitalPortalPage() {
                   <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
                     <a
                       href={`tel:${a.contact_phone}`}
-                      className="inline-flex items-center gap-1 font-bold text-[#0F766E] hover:underline"
+                      className="inline-flex items-center gap-1 font-bold text-brand-700 hover:underline"
                     >
                       <PhoneCall className="h-3.5 w-3.5" /> {a.contact_phone}
                     </a>
@@ -714,7 +714,7 @@ export default function HospitalPortalPage() {
                     "Updated contact details with Hospital-verified badge."
                   )
                 }
-                className="min-h-[42px] rounded-xl bg-[#0F766E] px-4 text-xs font-bold text-white"
+                className="min-h-[42px] rounded-xl bg-brand-700 px-4 text-xs font-bold text-white"
               >
                 Save Contact Profile
               </button>
@@ -752,7 +752,7 @@ export default function HospitalPortalPage() {
 
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
             <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <Stethoscope className="h-4 w-4 text-[#0F766E]" />
+              <Stethoscope className="h-4 w-4 text-brand-700" />
               <span>Doctors (Demo Profiles Only)</span>
             </h2>
             <div className="max-h-56 space-y-2 overflow-y-auto">
@@ -772,7 +772,7 @@ export default function HospitalPortalPage() {
                       {d.specialty} · {d.qualification}
                     </p>
                   </div>
-                  <span className="font-bold text-[#0F766E]">
+                  <span className="font-bold text-brand-700">
                     {formatInr(d.consultation_fee)}
                   </span>
                 </div>
@@ -886,7 +886,7 @@ export default function HospitalPortalPage() {
                 "Saved Hospital-reported price override."
               )
             }
-            className="min-h-[42px] rounded-xl bg-[#0F766E] px-5 text-xs font-bold text-white"
+            className="min-h-[42px] rounded-xl bg-brand-700 px-5 text-xs font-bold text-white"
           >
             Save Hospital-Reported Price
           </button>
@@ -908,7 +908,7 @@ export default function HospitalPortalPage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#0F766E] ring-1 ring-teal-200">
+                    <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-[10px] font-bold uppercase text-brand-700 ring-1 ring-brand-200">
                       Hospital-reported
                     </span>
                     {o.deviation_flag && (
@@ -939,7 +939,7 @@ export default function HospitalPortalPage() {
                 className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
               >
                 <p className="text-xs font-semibold text-slate-500">{label}</p>
-                <p className="mt-1 text-2xl font-extrabold text-[#0F766E]">{val}</p>
+                <p className="mt-1 text-2xl font-extrabold text-brand-700">{val}</p>
               </div>
             ))}
           </div>
@@ -956,7 +956,7 @@ export default function HospitalPortalPage() {
                   <YAxis tick={{ fontSize: 11 }} />
                   <Tooltip />
                   <Legend />
-                  <Bar dataKey="yourPrice" name="Your Price (INR)" fill="#0F766E" />
+                  <Bar dataKey="yourPrice" name="Your Price (INR)" fill="#275636" />
                   <Bar dataKey="tierMedian" name="Tier Median (INR)" fill="#94A3B8" />
                 </BarChart>
               </ResponsiveContainer>
@@ -1008,7 +1008,7 @@ export default function HospitalPortalPage() {
               >
                 <div className="space-y-2">
                   <h3 className="text-lg font-bold text-slate-900">{tier.name}</h3>
-                  <p className="text-xl font-extrabold text-[#0F766E]">{tier.price}</p>
+                  <p className="text-xl font-extrabold text-brand-700">{tier.price}</p>
                   <ul className="space-y-1.5 text-xs text-slate-700">
                     {tier.features.map((f) => (
                       <li key={f}>• {f}</li>
@@ -1020,7 +1020,7 @@ export default function HospitalPortalPage() {
                   onClick={() =>
                     setStatusMsg(`Demo preview only: ${tier.name} tier selected (no billing).`)
                   }
-                  className="min-h-[40px] rounded-xl border border-[#0F766E] px-4 py-2 text-xs font-bold text-[#0F766E] hover:bg-teal-50"
+                  className="min-h-[40px] rounded-xl border border-brand-700 px-4 py-2 text-xs font-bold text-brand-700 hover:bg-brand-50"
                 >
                   Select Demo Plan
                 </button>

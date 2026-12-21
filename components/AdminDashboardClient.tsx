@@ -204,9 +204,9 @@ export default function AdminDashboardClient({
   return (
     <div className="space-y-6">
       {/* Header & Global Admin Actions */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-teal-200 bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 rounded-2xl border border-brand-200 bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-[#0F766E]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">
             <ShieldCheck className="h-3.5 w-3.5" /> Admin Session ({adminEmail || "role: admin"})
           </span>
           <h1 className="mt-2 text-2xl font-bold text-slate-900">
@@ -223,7 +223,7 @@ export default function AdminDashboardClient({
                 "Recomputed Quality Index from editable assumptions and logged to audit trail."
               )
             }
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#0F766E] px-4 py-2 text-xs font-bold text-white hover:bg-[#115E59]"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-brand-700 px-4 py-2 text-xs font-bold text-white hover:bg-brand-800"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             <span>Recompute Quality Index</span>
@@ -233,7 +233,7 @@ export default function AdminDashboardClient({
             onClick={() => handleCsvDownload("facilities")}
             className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100"
           >
-            <Download className="h-3.5 w-3.5 text-[#0F766E]" />
+            <Download className="h-3.5 w-3.5 text-brand-700" />
             <span>Facilities CSV</span>
           </button>
           <button
@@ -241,7 +241,7 @@ export default function AdminDashboardClient({
             onClick={() => handleCsvDownload("assumptions")}
             className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100"
           >
-            <Download className="h-3.5 w-3.5 text-[#0F766E]" />
+            <Download className="h-3.5 w-3.5 text-brand-700" />
             <span>Assumptions CSV</span>
           </button>
         </div>
@@ -276,8 +276,8 @@ export default function AdminDashboardClient({
             onClick={() => setTab(id)}
             className={`min-h-[40px] rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
               tab === id
-                ? "bg-[#0F766E] text-white"
-                : "border border-slate-200 bg-white text-slate-700 hover:bg-teal-50"
+                ? "bg-brand-700 text-white"
+                : "border border-slate-200 bg-white text-slate-700 hover:bg-brand-50"
             }`}
           >
             {label}
@@ -290,12 +290,12 @@ export default function AdminDashboardClient({
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <ClipboardCheck className="h-4 w-4 text-[#0F766E]" />
+              <ClipboardCheck className="h-4 w-4 text-brand-700" />
               <span>Hospital Listing Claims Queue</span>
             </h2>
             <Link
               href="/hospital/register"
-              className="text-xs font-semibold text-[#0F766E] hover:underline"
+              className="text-xs font-semibold text-brand-700 hover:underline"
             >
               Open Claim Form →
             </Link>
@@ -446,7 +446,7 @@ export default function AdminDashboardClient({
                             `Marked ${f.name_display} as hospital_verified & PM-JAY empanelled.`
                           )
                         }
-                        className="rounded-lg bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-[#0F766E] hover:bg-teal-100"
+                        className="rounded-lg bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-brand-700 hover:bg-brand-100"
                       >
                         Mark Verified
                       </button>
@@ -463,7 +463,7 @@ export default function AdminDashboardClient({
       {tab === "users" && (
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
           <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <Users className="h-4 w-4 text-[#0F766E]" />
+            <Users className="h-4 w-4 text-brand-700" />
             <span>Users &amp; Roles (`profiles`)</span>
           </h2>
           <div className="overflow-x-auto rounded-xl border border-slate-200">
@@ -483,7 +483,7 @@ export default function AdminDashboardClient({
                       <div className="font-bold text-slate-900">{u.full_name || "Unnamed User"}</div>
                       <div className="font-mono text-[10px] text-slate-500">{u.id}</div>
                     </td>
-                    <td className="px-2 py-2.5 font-bold uppercase text-[#0F766E]">
+                    <td className="px-2 py-2.5 font-bold uppercase text-brand-700">
                       {u.role}
                     </td>
                     <td className="px-2 py-2.5">
@@ -531,7 +531,7 @@ export default function AdminDashboardClient({
       {tab === "assumptions" && (
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
           <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-            <Sliders className="h-4 w-4 text-[#0F766E]" />
+            <Sliders className="h-4 w-4 text-brand-700" />
             <span>Editable Pricing &amp; Quality Assumptions</span>
           </div>
           <div className="space-y-2.5">
@@ -625,7 +625,7 @@ export default function AdminDashboardClient({
       {tab === "doctors" && (
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm max-w-xl space-y-4">
           <div className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <Stethoscope className="h-5 w-5 text-[#0F766E]" />
+            <Stethoscope className="h-5 w-5 text-brand-700" />
             <span>Add Fictional Demo Doctor (`Dr. X. Surname`)</span>
           </div>
           <div className="grid gap-3">
@@ -671,7 +671,7 @@ export default function AdminDashboardClient({
                   `Added Demo profile ${docName} to ${docFacId}.`
                 )
               }
-              className="min-h-[44px] rounded-xl bg-[#0F766E] px-4 text-xs font-bold text-white"
+              className="min-h-[44px] rounded-xl bg-brand-700 px-4 text-xs font-bold text-white"
             >
               Create Demo Doctor Profile
             </button>
@@ -752,7 +752,7 @@ function AssumptionEditorRow({
         <button
           type="button"
           onClick={() => onSave(Number(low), Number(high))}
-          className="rounded-lg bg-[#0F766E] px-3 py-1.5 font-bold text-white"
+          className="rounded-lg bg-brand-700 px-3 py-1.5 font-bold text-white"
         >
           Save
         </button>

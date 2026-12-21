@@ -78,7 +78,7 @@ function CostCandleShape({
       ? "#10B981"
       : kind === "rise"
       ? "#F59E0B"
-      : "#0F766E";
+      : "#275636";
 
   const finalTop = kind === "base" || kind === "final" ? scale(balance) : topY;
   const finalHeight =
@@ -250,10 +250,10 @@ export function RealCostWaterfallChart({
             →
           </span>
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#0F766E]">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-brand-700">
               {labels.real}
             </span>
-            <div className="font-extrabold text-[#0F766E]">
+            <div className="font-extrabold text-brand-700">
               {formatInr(realTotal)}
             </div>
           </div>
@@ -286,7 +286,7 @@ export function RealCostWaterfallChart({
             onClick={() => setChartStyle("trend")}
             className={`inline-flex items-center gap-1 rounded-md px-2 py-1 transition ${
               chartStyle === "trend"
-                ? "bg-[#0F766E] text-white"
+                ? "bg-brand-700 text-white"
                 : "text-slate-600 hover:bg-slate-100"
             }`}
           >
@@ -298,7 +298,7 @@ export function RealCostWaterfallChart({
             onClick={() => setChartStyle("candles")}
             className={`inline-flex items-center gap-1 rounded-md px-2 py-1 transition ${
               chartStyle === "candles"
-                ? "bg-[#0F766E] text-white"
+                ? "bg-brand-700 text-white"
                 : "text-slate-600 hover:bg-slate-100"
             }`}
           >
@@ -350,7 +350,7 @@ export function RealCostWaterfallChart({
                 strokeDasharray="4 4"
               />
               <Tooltip
-                cursor={{ stroke: "#0F766E", strokeDasharray: "3 3", strokeOpacity: 0.45 }}
+                cursor={{ stroke: "#275636", strokeDasharray: "3 3", strokeOpacity: 0.45 }}
                 content={({ active, payload }) => {
                   if (!active || !payload?.length) return null;
                   const pt = payload[0]?.payload as ProgressionPoint | undefined;
@@ -363,7 +363,7 @@ export function RealCostWaterfallChart({
                       : "+";
                   return (
                     <div className="rounded-xl border border-slate-700 bg-slate-900/95 px-3 py-2 text-xs text-white shadow-xl">
-                      <div className="font-bold text-teal-200">{pt.fullLabel}</div>
+                      <div className="font-bold text-brand-200">{pt.fullLabel}</div>
                       <div className="mt-1 flex items-center justify-between gap-4">
                         <span className="text-slate-300">
                           {pt.kind === "base" || pt.kind === "final"
@@ -413,7 +413,7 @@ export function RealCostWaterfallChart({
                       : pt.kind === "rise"
                       ? "#F59E0B"
                       : pt.kind === "final"
-                      ? "#0F766E"
+                      ? "#275636"
                       : "#475569";
                   return (
                     <circle
@@ -470,7 +470,7 @@ export function RealCostWaterfallChart({
                   if (!pt) return null;
                   return (
                     <div className="rounded-xl border border-slate-700 bg-slate-900/95 px-3 py-2 text-xs text-white shadow-xl">
-                      <div className="font-bold text-teal-200">{pt.fullLabel}</div>
+                      <div className="font-bold text-brand-200">{pt.fullLabel}</div>
                       <div className="mt-1 font-extrabold">
                         {pt.kind === "drop" ? "−" : pt.kind === "rise" ? "+" : ""}
                         {formatInr(Math.abs(pt.signedDelta))}
@@ -506,7 +506,7 @@ export function RealCostWaterfallChart({
               key={pt.key}
               className={`rounded-xl border px-3 py-2 text-xs ${
                 isFinal
-                  ? "border-teal-300 bg-teal-50/80"
+                  ? "border-brand-300 bg-brand-50/80"
                   : isDrop
                   ? "border-emerald-200/80 bg-emerald-50/40"
                   : isRise
@@ -520,7 +520,7 @@ export function RealCostWaterfallChart({
               <div
                 className={`mt-0.5 font-extrabold ${
                   isFinal
-                    ? "text-[#0F766E]"
+                    ? "text-brand-700"
                     : isDrop
                     ? "text-emerald-700"
                     : isRise

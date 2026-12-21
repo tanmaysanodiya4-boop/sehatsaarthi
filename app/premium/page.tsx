@@ -106,22 +106,22 @@ export default function PremiumPage() {
           )}
         </section>
 
-        <section className="space-y-3 rounded-2xl border-2 border-[#0F766E] bg-white p-5 shadow-md">
+        <section className="space-y-3 rounded-2xl border-2 border-brand-700 bg-white p-5 shadow-md">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-slate-900">Premium</h2>
             {active && (
-              <span className="rounded-full bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-[#0F766E] ring-1 ring-teal-200">
+              <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-brand-700 ring-1 ring-brand-200">
                 {hi ? "चालू" : "Active"}
               </span>
             )}
           </div>
-          <p className="text-2xl font-extrabold text-[#0F766E]">
+          <p className="text-2xl font-extrabold text-brand-700">
             ₹{PREMIUM_PRICE_INR}
             <span className="text-sm font-semibold text-slate-500"> / {hi ? "महीना (डेमो)" : "month (demo)"}</span>
           </p>
           <ul className="space-y-1.5 text-sm text-slate-700">
             <li className="flex gap-2"><Zap className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />{hi ? "तुरंत डॉक्टर से ऑनलाइन बात" : "Instant online doctor consult"}</li>
-            <li className="flex gap-2"><Video className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />{hi ? `${PREMIUM_CONSULT_MINUTES} मिनट तक की कॉल` : `Calls up to ${PREMIUM_CONSULT_MINUTES} minutes`}</li>
+            <li className="flex gap-2"><Video className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />{hi ? `${PREMIUM_CONSULT_MINUTES} मिनट तक की कॉल` : `Calls up to ${PREMIUM_CONSULT_MINUTES} minutes`}</li>
             <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />{hi ? "मुफ़्त प्लान की सभी सुविधाएँ" : "Everything in Free"}</li>
           </ul>
 
@@ -130,7 +130,7 @@ export default function PremiumPage() {
           ) : !state.signedIn ? (
             <Link
               href="/login?next=/premium"
-              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#0F766E] px-4 text-sm font-bold text-white hover:bg-[#115E59]"
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
             >
               {hi ? "Premium के लिए साइन इन करें" : "Sign in to start Premium"}
             </Link>
@@ -153,7 +153,7 @@ export default function PremiumPage() {
               type="button"
               disabled={busy}
               onClick={() => change("POST")}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 text-sm font-bold text-white hover:bg-[#115E59] disabled:opacity-50"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800 disabled:opacity-50"
             >
               {busy && <Loader2 className="h-4 w-4 animate-spin" />}
               {hi ? "30 दिन का डेमो शुरू करें (मुफ़्त)" : "Start 30-day demo (free)"}
@@ -163,7 +163,7 @@ export default function PremiumPage() {
       </div>
 
       {msg && (
-        <p role="status" className="rounded-xl bg-teal-50 px-4 py-2 text-sm font-semibold text-[#0F766E]">
+        <p role="status" className="rounded-xl bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-700">
           {msg}
         </p>
       )}
@@ -171,7 +171,7 @@ export default function PremiumPage() {
       {/* Talk to a doctor */}
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-          <Stethoscope className="h-5 w-5 text-[#0F766E]" />
+          <Stethoscope className="h-5 w-5 text-brand-700" />
           {hi ? "अभी डॉक्टर से बात करें" : "Talk to a doctor now"}
         </h2>
         <p className="text-xs text-slate-600">
@@ -211,7 +211,7 @@ export default function PremiumPage() {
                 const p = consultPartners.find((x) => x.facility_id === pick);
                 if (p) setConsultFor({ id: p.facility_id, name: p.display_name });
               }}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 text-sm font-bold text-white hover:bg-[#115E59] disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 text-sm font-bold text-white hover:bg-brand-800 disabled:opacity-50"
             >
               <Video className="h-4 w-4" />
               {active ? (hi ? "तुरंत जुड़ें" : "Connect instantly") : hi ? "कतार में जुड़ें" : "Join the queue"}
@@ -220,7 +220,7 @@ export default function PremiumPage() {
         )}
         {state && !state.signedIn && (
           <p className="text-xs text-slate-500">
-            <Link href="/login?next=/premium" className="font-semibold text-[#0F766E] underline">
+            <Link href="/login?next=/premium" className="font-semibold text-brand-700 underline">
               {hi ? "साइन इन" : "Sign in"}
             </Link>{" "}
             {hi ? "करें ताकि डॉक्टर आपको कॉल कर सकें।" : "so a doctor can call you back."}
@@ -235,7 +235,7 @@ export default function PremiumPage() {
             <tr>
               <th className="px-4 py-3">{hi ? "सुविधा" : "Feature"}</th>
               <th className="px-4 py-3">{hi ? "मुफ़्त" : "Free"}</th>
-              <th className="px-4 py-3 text-[#0F766E]">Premium</th>
+              <th className="px-4 py-3 text-brand-700">Premium</th>
             </tr>
           </thead>
           <tbody>

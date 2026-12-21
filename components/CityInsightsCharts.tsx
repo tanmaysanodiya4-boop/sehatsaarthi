@@ -26,7 +26,7 @@ import type {
 import { buildCapabilityRadarData, toNormalizedShares } from "@/lib/insights";
 
 const PALETTE = [
-  "#0F766E",
+  "#275636",
   "#2563EB",
   "#D97706",
   "#7C3AED",
@@ -151,7 +151,7 @@ export default function CityInsightsCharts({
               <Bar
                 dataKey="publicHosp"
                 name={lang === "hi" ? "सरकारी अस्पताल" : "Public Facilities"}
-                fill="#0F766E"
+                fill="#275636"
                 radius={[4, 4, 0, 0]}
               />
               <Bar
@@ -200,7 +200,7 @@ export default function CityInsightsCharts({
                 name="24x7 ER"
                 fill="#DC2626"
               />
-              <Bar dataKey="icu" stackId="a" name="ICU" fill="#0F766E" />
+              <Bar dataKey="icu" stackId="a" name="ICU" fill="#275636" />
               <Bar
                 dataKey="maternity"
                 stackId="a"
@@ -340,7 +340,7 @@ export default function CityInsightsCharts({
               <Scatter
                 name={lang === "hi" ? "चयनित शहर" : "Compared Cities"}
                 data={scatterData}
-                fill="#0F766E"
+                fill="#275636"
               />
             </ScatterChart>
           </ResponsiveContainer>

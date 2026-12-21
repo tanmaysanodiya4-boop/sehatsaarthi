@@ -364,7 +364,7 @@ export default function DemoModePage() {
       )}
 
       {/* Judge Demo Accounts Banner */}
-      <section className="rounded-2xl border border-teal-200 bg-teal-50/70 p-5 shadow-sm space-y-3">
+      <section className="rounded-2xl border border-brand-200 bg-brand-50/70 p-5 shadow-sm space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <span className="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
@@ -381,7 +381,7 @@ export default function DemoModePage() {
           <div className="flex flex-wrap gap-2">
             <Link
               href="/login"
-              className="rounded-xl bg-[#0F766E] px-3.5 py-2 text-xs font-bold text-white"
+              className="rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-bold text-white"
             >
               Open /login
             </Link>
@@ -401,8 +401,8 @@ export default function DemoModePage() {
             { role: "Tier 2 Staff (Indore)", email: "staff.tier2@sehatsaarthi.in", dest: "/portal" },
             { role: "Tier 3 Staff (Vidisha)", email: "staff.tier3@sehatsaarthi.in", dest: "/portal" },
           ].map((acc) => (
-            <div key={acc.email} className="rounded-xl border border-teal-200 bg-white p-3">
-              <p className="font-bold text-[#0F766E]">{acc.role}</p>
+            <div key={acc.email} className="rounded-xl border border-brand-200 bg-white p-3">
+              <p className="font-bold text-brand-700">{acc.role}</p>
               <p className="mt-0.5 break-all font-mono text-[11px] text-slate-800">{acc.email}</p>
               <p className="mt-1 text-[10px] text-slate-500">
                 Pass: <span className="font-mono">SehatDemo#2026</span> · {acc.dest}
@@ -413,8 +413,8 @@ export default function DemoModePage() {
       </section>
 
       {/* Hero Header */}
-      <section className="rounded-2xl border border-teal-200 bg-gradient-to-br from-[#0F766E] to-[#115E59] p-6 text-white shadow-sm sm:p-8">
-        <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-teal-50">
+      <section className="rounded-2xl border border-brand-200 bg-gradient-to-br from-brand-700 to-brand-800 p-6 text-white shadow-sm sm:p-8">
+        <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-brand-50">
           <PlayCircle className="h-3.5 w-3.5" />
           <span>
             {lang === "hi"
@@ -427,7 +427,7 @@ export default function DemoModePage() {
             ? "सेहतसारथी एंड-टू-एंड लाइव डेमो"
             : "SehatSaarthi End-to-End Patient Journey Demo"}
         </h1>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-teal-50/95 sm:text-base">
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-brand-50/95 sm:text-base">
           {lang === "hi"
             ? "सिहोर (म.प्र.) की एक 62 वर्षीय रोगी के घुटने के दर्द से लेकर असली जेब खर्च, अस्पताल तुलना और बिल ऑडिट तक की पूरी यात्रा एक क्लिक में देखें।"
             : "Follow one realistic regional family scenario (a 62-year-old mother from Sehore needing knee care) across all 5 modules with live preloaded calculations."}
@@ -445,7 +445,7 @@ export default function DemoModePage() {
                 onClick={() => setActiveStep(idx)}
                 className={`flex min-h-[54px] flex-col items-start justify-center rounded-xl p-3 text-left transition-all ${
                   isActive
-                    ? "bg-white text-[#0F766E] shadow-md ring-2 ring-teal-200"
+                    ? "bg-white text-brand-700 shadow-md ring-2 ring-brand-200"
                     : "bg-white/15 text-white hover:bg-white/25"
                 }`}
               >
@@ -484,11 +484,11 @@ export default function DemoModePage() {
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1.5">
-            <span className="inline-flex rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-[#0F766E] ring-1 ring-teal-200">
+            <span className="inline-flex rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700 ring-1 ring-brand-200">
               {current.badge}
             </span>
             <h2 className="flex items-center gap-2.5 text-xl font-bold text-slate-900 sm:text-2xl">
-              <CurrentIcon className="h-6 w-6 shrink-0 text-[#0F766E]" />
+              <CurrentIcon className="h-6 w-6 shrink-0 text-brand-700" />
               <span>{current.title}</span>
             </h2>
           </div>
@@ -508,7 +508,7 @@ export default function DemoModePage() {
               onClick={() =>
                 setActiveStep((p) => Math.min(steps.length - 1, p + 1))
               }
-              className="min-h-[40px] rounded-xl bg-teal-50 px-3.5 py-2 text-xs font-semibold text-[#0F766E] ring-1 ring-teal-200 hover:bg-teal-100 disabled:opacity-40"
+              className="min-h-[40px] rounded-xl bg-brand-50 px-3.5 py-2 text-xs font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-100 disabled:opacity-40"
             >
               {lang === "hi" ? "अगला चरण" : "Next Step"}
             </button>
@@ -534,9 +534,9 @@ export default function DemoModePage() {
           {current.metrics.map((m) => (
             <div
               key={m.label}
-              className="rounded-xl border border-teal-200/80 bg-teal-50/50 p-4"
+              className="rounded-xl border border-brand-200/80 bg-brand-50/50 p-4"
             >
-              <p className="text-xs font-semibold text-[#0F766E]">{m.label}</p>
+              <p className="text-xs font-semibold text-brand-700">{m.label}</p>
               <p className="mt-1 text-base font-extrabold text-slate-900 sm:text-lg">
                 {m.value}
               </p>
@@ -548,7 +548,7 @@ export default function DemoModePage() {
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <Link
             href={current.ctaHref}
-            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#115E59]"
+            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-brand-800"
           >
             <span>{current.ctaLabel}</span>
             <ArrowRight className="h-4 w-4" />
@@ -558,9 +558,9 @@ export default function DemoModePage() {
             <button
               type="button"
               onClick={handleLoadCompareIntoStorage}
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 hover:border-[#0F766E] hover:text-[#0F766E]"
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 hover:border-brand-700 hover:text-brand-700"
             >
-              <Building2 className="h-4 w-4 text-[#0F766E]" />
+              <Building2 className="h-4 w-4 text-brand-700" />
               <span>
                 {lang === "hi"
                   ? "तुलना सूची में सहेजें"
@@ -583,7 +583,7 @@ export default function DemoModePage() {
             <Link
               key={s.id}
               href={s.ctaHref}
-              className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs font-bold text-slate-800 transition-colors hover:border-[#0F766E] hover:bg-teal-50 hover:text-[#0F766E]"
+              className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs font-bold text-slate-800 transition-colors hover:border-brand-700 hover:bg-brand-50 hover:text-brand-700"
             >
               <span className="truncate">{s.title}</span>
               <ArrowRight className="h-3.5 w-3.5 shrink-0" />

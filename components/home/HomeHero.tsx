@@ -68,15 +68,15 @@ export function HomeHero({ lang }: { lang: "en" | "hi" }) {
   const typed = useTypingPlaceholder(hi ? PROMPTS_HI : PROMPTS_EN);
 
   return (
-    <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#F4FBF8] via-[#EEF8F4] to-[#FFF7EC] px-5 py-10 ring-1 ring-teal-900/5 sm:px-10 sm:py-12 lg:px-14 lg:py-14">
+    <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-cream via-brand-50 to-[#FFF7EC] px-5 py-10 ring-1 ring-brand-900/5 sm:px-10 sm:py-12 lg:px-14 lg:py-14">
       {/* soft background shapes */}
-      <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-teal-200/40 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-brand-200/40 blur-3xl" />
       <div aria-hidden className="pointer-events-none absolute -bottom-32 right-10 h-96 w-96 rounded-full bg-amber-100/70 blur-3xl" />
 
       <div className="relative grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
         {/* Left: message + search */}
         <div className="animate-page-in space-y-6">
-          <span className="inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-1.5 text-xs font-bold text-[#0F766E] shadow-sm ring-1 ring-teal-100">
+          <span className="inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-1.5 text-xs font-bold text-brand-700 shadow-sm ring-1 ring-brand-100">
             <HeartHandshake className="h-4 w-4" />
             {hi ? "मरीज़ों के लिए मुफ़्त · हिंदी और English" : "Free for patients · Hindi & English"}
           </span>
@@ -84,12 +84,12 @@ export function HomeHero({ lang }: { lang: "en" | "hi" }) {
           <h1 className="text-[2.15rem] font-extrabold leading-[1.1] tracking-tight text-slate-900 sm:text-5xl lg:text-[3.1rem]">
             {hi ? (
               <>
-                सही इलाज, <span className="text-[#0F766E]">सच्चा खर्च</span>,
+                सही इलाज, <span className="text-brand-700">सच्चा खर्च</span>,
                 <br className="hidden sm:block" /> हर कदम आपके साथ।
               </>
             ) : (
               <>
-                The right care, <span className="text-[#0F766E]">the honest cost</span>,
+                The right care, <span className="text-brand-700">the honest cost</span>,
                 <br className="hidden sm:block" /> right beside you.
               </>
             )}
@@ -106,9 +106,9 @@ export function HomeHero({ lang }: { lang: "en" | "hi" }) {
               e.preventDefault();
               router.push(routeQuery(q));
             }}
-            className="group flex max-w-xl items-center gap-2 rounded-2xl bg-white p-2 shadow-lg shadow-teal-900/5 ring-1 ring-slate-200 transition focus-within:ring-2 focus-within:ring-[#0F766E]"
+            className="group flex max-w-xl items-center gap-2 rounded-2xl bg-white p-2 shadow-lg shadow-brand-900/5 ring-1 ring-slate-200 transition focus-within:ring-2 focus-within:ring-brand-700"
           >
-            <Search className="ml-3 h-5 w-5 shrink-0 text-[#0F766E]" aria-hidden />
+            <Search className="ml-3 h-5 w-5 shrink-0 text-brand-700" aria-hidden />
             <div className="relative min-w-0 flex-1">
               <input
                 value={q}
@@ -119,14 +119,14 @@ export function HomeHero({ lang }: { lang: "en" | "hi" }) {
               {!q && (
                 <span aria-hidden className="pointer-events-none absolute inset-y-0 left-2 flex items-center truncate text-base text-slate-400">
                   {hi ? "खोजें: " : "Try: "}
-                  <span className="ml-1 text-[#0F766E]">{typed}</span>
-                  <span className="sehat-caret ml-0.5 text-[#0F766E]">|</span>
+                  <span className="ml-1 text-brand-700">{typed}</span>
+                  <span className="sehat-caret ml-0.5 text-brand-700">|</span>
                 </span>
               )}
             </div>
             <button
               type="submit"
-              className="inline-flex min-h-[48px] shrink-0 items-center gap-1.5 rounded-xl bg-[#0F766E] px-5 text-sm font-bold text-white transition hover:bg-[#115E59]"
+              className="inline-flex min-h-[48px] shrink-0 items-center gap-1.5 rounded-xl bg-brand-700 px-5 text-sm font-bold text-white transition hover:bg-brand-800"
             >
               <span className="hidden sm:inline">{hi ? "शुरू करें" : "Start"}</span>
               <ArrowRight className="h-4 w-4" />
@@ -142,7 +142,7 @@ export function HomeHero({ lang }: { lang: "en" | "hi" }) {
               { icon: ShieldCheck, en: "Guidance, not a diagnosis", hi: "सलाह, निदान नहीं" },
             ].map(({ icon: Icon, en, hi: h }) => (
               <li key={en} className="inline-flex items-center gap-2">
-                <Icon className="h-4 w-4 text-[#0F766E]" aria-hidden />
+                <Icon className="h-4 w-4 text-brand-700" aria-hidden />
                 {hi ? h : en}
               </li>
             ))}
@@ -151,12 +151,12 @@ export function HomeHero({ lang }: { lang: "en" | "hi" }) {
 
         {/* Right: floating "what it feels like" preview cards */}
         <div className="relative mx-auto h-[340px] w-full max-w-md sm:h-[380px]" aria-label={hi ? "ऐप की झलक (उदाहरण)" : "App preview (example)"}>
-          <div className="absolute inset-6 rounded-[2rem] bg-gradient-to-br from-[#0F766E] to-[#0B4F49] shadow-2xl shadow-teal-900/20">
+          <div className="absolute inset-6 rounded-[2rem] bg-gradient-to-br from-brand-700 to-brand-900 shadow-2xl shadow-brand-900/20">
             <svg viewBox="0 0 300 80" className="absolute inset-x-6 top-10 h-16 opacity-30" fill="none" aria-hidden>
               <path className="sehat-ecg-loop" d="M0 40 H90 L105 40 L117 12 L131 68 L143 24 L152 40 H300" stroke="#99F6E4" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <div className="absolute bottom-24 left-7 hidden w-[48%] text-white sm:bottom-28 sm:block">
-              <p className="text-xs font-semibold uppercase tracking-widest text-teal-200">{hi ? "सेहतसारथी" : "SehatSaarthi"}</p>
+              <p className="text-xs font-semibold uppercase tracking-widest text-brand-200">{hi ? "सेहतसारथी" : "SehatSaarthi"}</p>
               <p className="mt-1 text-xl font-bold leading-snug">
                 {hi ? "घबराइए मत। हम साथ मिलकर समझेंगे।" : "Don't worry. We'll figure it out together."}
               </p>
@@ -165,7 +165,7 @@ export function HomeHero({ lang }: { lang: "en" | "hi" }) {
 
           {/* chat bubble */}
           <div className="sehat-float absolute -left-1 top-2 w-60 rounded-2xl bg-white p-4 shadow-xl ring-1 ring-slate-100 sm:-left-6">
-            <p className="flex items-center gap-2 text-xs font-bold text-[#0F766E]">
+            <p className="flex items-center gap-2 text-xs font-bold text-brand-700">
               <Bot className="h-4 w-4" /> Saarthi AI
             </p>
             <p className="mt-1.5 text-sm text-slate-700">
@@ -181,7 +181,7 @@ export function HomeHero({ lang }: { lang: "en" | "hi" }) {
             <p className="mt-1 text-xs text-slate-400 line-through">{hi ? "बिल ₹1,50,753" : "Sticker ₹1,50,753"}</p>
             <p className="text-lg font-extrabold text-slate-900">₹97,663</p>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
-              <div className="h-full w-[64%] rounded-full bg-gradient-to-r from-teal-400 to-[#0F766E]" />
+              <div className="h-full w-[64%] rounded-full bg-gradient-to-r from-brand-400 to-brand-700" />
             </div>
           </div>
 

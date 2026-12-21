@@ -49,6 +49,7 @@ import type {
   StructuredAssistantResponse,
 } from "@/lib/assistant/types";
 import AssistantMemoryDrawer from "@/components/AssistantMemoryDrawer";
+import { EmergencyTakeover } from "@/components/emergency/EmergencyTakeover";
 
 interface ChatMessage {
   id: string;
@@ -231,6 +232,17 @@ function AssistantContent() {
     refreshInspection();
   };
 
+  // Danger sign in a new reply? Show the full-screen emergency steps at once.
+  const [takeover, setTakeover] = useState<{ text: string; selfHarm: boolean } | null>(null);
+  const openTakeoverIfDanger = (
+    data: { urgency?: string; isSelfHarm?: boolean } | undefined,
+    userText: string
+  ) => {
+    if (data?.urgency === "emergency") {
+      setTakeover({ text: userText, selfHarm: Boolean(data.isSelfHarm) });
+    }
+  };
+
   const sendMessage = async (rawText: string) => {
     const text = rawText.trim();
     if (!text || loading) return;
@@ -297,6 +309,7 @@ function AssistantContent() {
       const updatedMsgs = [...optimisticMessages, assistantMsg];
       setMessages(updatedMsgs);
       setConversationState(data.state);
+      openTakeoverIfDanger(data, text);
       persistMessagesIfConsented(updatedMsgs, data.state, prefs);
     } catch {
       if (activeTurnIdRef.current !== turnId) return;
@@ -329,6 +342,7 @@ function AssistantContent() {
       const updatedMsgs = [...optimisticMessages, assistantMsg];
       setMessages(updatedMsgs);
       setConversationState(fallbackData.state);
+      openTakeoverIfDanger(fallbackData, text);
       persistMessagesIfConsented(updatedMsgs, fallbackData.state, prefs);
     } finally {
       if (activeTurnIdRef.current === turnId) {
@@ -391,6 +405,13 @@ function AssistantContent() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 sm:space-y-5">
+      <EmergencyTakeover
+        open={Boolean(takeover)}
+        lang={lang === "hi" ? "hi" : "en"}
+        userText={takeover?.text ?? ""}
+        selfHarm={takeover?.selfHarm ?? false}
+        onClose={() => setTakeover(null)}
+      />
       {/* Visible Disclaimer */}
       <div
         role="note"
@@ -425,11 +446,11 @@ function AssistantContent() {
         {/* Automatic Language Detection Indicator (No manual reply-language buttons) */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-600">
           <span className="inline-flex items-center gap-1.5 font-medium">
-            <Languages className="h-3.5 w-3.5 text-[#0F766E]" />
+            <Languages className="h-3.5 w-3.5 text-brand-700" />
             <span>{extra.autoLangBadge}</span>
           </span>
           {conversationState?.preferredReplyLang && (
-            <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#0F766E] ring-1 ring-teal-200/70">
+            <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-700 ring-1 ring-brand-200/70">
               {extra.replyLangBadges[conversationState.preferredReplyLang]}
             </span>
           )}
@@ -454,14 +475,14 @@ function AssistantContent() {
       {conversationState &&
         conversationState.stage !== "casual" &&
         conversationState.summaryReportedFacts.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-teal-200/80 bg-teal-50/50 px-4 py-2.5 text-xs text-slate-700">
-          <span className="font-bold text-[#0F766E]">
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-brand-200/80 bg-brand-50/50 px-4 py-2.5 text-xs text-slate-700">
+          <span className="font-bold text-brand-700">
             {extra.activeContextLabel}:
           </span>
           {conversationState.summaryReportedFacts.slice(0, 3).map((fact, idx) => (
             <span
               key={idx}
-              className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-800 ring-1 ring-teal-200"
+              className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-800 ring-1 ring-brand-200"
             >
               {fact}
             </span>
@@ -474,7 +495,7 @@ function AssistantContent() {
         <div className="max-h-[560px] min-h-[340px] space-y-5 overflow-y-auto p-4 sm:p-6">
           {/* Welcome Assistant Bubble */}
           <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0F766E] text-white">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white">
               <Bot className="h-5 w-5" />
             </div>
             <div className="min-w-0 max-w-[88%] space-y-3 rounded-2xl rounded-tl-xs bg-slate-50 p-4 text-sm leading-relaxed text-slate-800 ring-1 ring-slate-200/70">
@@ -488,7 +509,7 @@ function AssistantContent() {
                       key={chip}
                       type="button"
                       onClick={() => sendMessage(chip)}
-                      className="rounded-full border border-teal-200 bg-white px-3 py-1.5 text-left text-xs font-medium text-[#0F766E] transition-colors hover:bg-teal-50"
+                      className="rounded-full border border-brand-200 bg-white px-3 py-1.5 text-left text-xs font-medium text-brand-700 transition-colors hover:bg-brand-50"
                     >
                       {chip}
                     </button>
@@ -502,7 +523,7 @@ function AssistantContent() {
           {messages.map((msg) =>
             msg.role === "user" ? (
               <div key={msg.id} className="flex items-start justify-end gap-3">
-                <div className="max-w-[82%] break-words rounded-2xl rounded-tr-xs bg-[#0F766E] px-4 py-3 text-sm leading-relaxed text-white shadow-xs">
+                <div className="max-w-[82%] break-words rounded-2xl rounded-tr-xs bg-brand-700 px-4 py-3 text-sm leading-relaxed text-white shadow-xs">
                   {msg.text}
                 </div>
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-200 text-slate-700">
@@ -511,7 +532,7 @@ function AssistantContent() {
               </div>
             ) : (
               <div key={msg.id} className="flex items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0F766E] text-white">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white">
                   <Bot className="h-5 w-5" />
                 </div>
 
@@ -535,7 +556,7 @@ function AssistantContent() {
                           </span>
                         )}
 
-                        <span className="inline-flex items-center rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-[#0F766E] ring-1 ring-teal-200">
+                        <span className="inline-flex items-center rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700 ring-1 ring-brand-200">
                           {msg.data.specialty}
                         </span>
 
@@ -544,7 +565,7 @@ function AssistantContent() {
                             extra.generalInfoBadge
                           ) : msg.data.assistantAction === "ask_followup" ? (
                             <>
-                              <MessageCircleQuestion className="h-3 w-3 text-[#0F766E]" />
+                              <MessageCircleQuestion className="h-3 w-3 text-brand-700" />
                               {extra.questionBadge}
                             </>
                           ) : msg.data.assistantAction === "clarify_ambiguity" ? (
@@ -586,7 +607,7 @@ function AssistantContent() {
                       (msg.data.assistantAction === "ask_followup" ||
                         msg.data.assistantAction === "clarify_ambiguity") &&
                       !msg.text.includes(msg.data.followUpQuestion) && (
-                        <div className="rounded-xl border-l-4 border-[#0F766E] bg-teal-50/70 p-3 text-xs font-semibold text-slate-900">
+                        <div className="rounded-xl border-l-4 border-brand-700 bg-brand-50/70 p-3 text-xs font-semibold text-slate-900">
                           {msg.data.followUpQuestion}
                         </div>
                       )}
@@ -598,8 +619,8 @@ function AssistantContent() {
                         msg.data.unknownsAndAssumptions.length > 0) && (
                         <div className="grid gap-2.5 sm:grid-cols-2">
                           {msg.data.reportedSummary.length > 0 && (
-                            <div className="rounded-xl bg-white p-3 ring-1 ring-teal-200/80">
-                              <p className="text-[11px] font-bold uppercase tracking-wider text-[#0F766E]">
+                            <div className="rounded-xl bg-white p-3 ring-1 ring-brand-200/80">
+                              <p className="text-[11px] font-bold uppercase tracking-wider text-brand-700">
                                 {extra.reportedFactsTitle}
                               </p>
                               <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-slate-700">
@@ -635,7 +656,7 @@ function AssistantContent() {
                           {msg.data.assistantAction === "give_guidance" &&
                             msg.data.specialtyReasoning && (
                               <div className="rounded-xl bg-white p-3 text-xs text-slate-700 ring-1 ring-slate-200/70">
-                                <span className="font-bold text-[#0F766E]">
+                                <span className="font-bold text-brand-700">
                                   {extra.whySpecialtyLabel}:{" "}
                                 </span>
                                 <span>{msg.data.specialtyReasoning}</span>
@@ -667,7 +688,7 @@ function AssistantContent() {
                             href={`/find-care?tab=hospitals&specialty=${encodeURIComponent(
                               msg.data.specialty
                             )}`}
-                            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#0F766E] px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#115E59]"
+                            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-brand-800"
                           >
                             <Building2 className="h-3.5 w-3.5" />
                             <span>
@@ -681,7 +702,7 @@ function AssistantContent() {
                             href={`/find-care?tab=doctors&specialty=${encodeURIComponent(
                               msg.data.specialty
                             )}`}
-                            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-teal-200 bg-white px-3.5 py-2 text-xs font-bold text-[#0F766E] hover:bg-teal-50"
+                            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-brand-200 bg-white px-3.5 py-2 text-xs font-bold text-brand-700 hover:bg-brand-50"
                           >
                             <Stethoscope className="h-3.5 w-3.5" />
                             <span>
@@ -696,9 +717,9 @@ function AssistantContent() {
                               href={`/cost?treatment=${encodeURIComponent(
                                 msg.data.suggestedTreatmentId
                               )}`}
-                              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:border-[#0F766E]/40 hover:text-[#0F766E]"
+                              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:border-brand-700/40 hover:text-brand-700"
                             >
-                              <IndianRupee className="h-3.5 w-3.5 text-[#0F766E]" />
+                              <IndianRupee className="h-3.5 w-3.5 text-brand-700" />
                               <span>{ap.estimateCostBtn}</span>
                             </Link>
                           )}
@@ -706,7 +727,7 @@ function AssistantContent() {
                           {msg.data.relatedCondition && (
                             <Link
                               href={`/health/${msg.data.relatedCondition.slug}`}
-                              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3.5 py-2 text-xs font-bold text-[#0F766E] hover:bg-teal-100"
+                              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2 text-xs font-bold text-brand-700 hover:bg-brand-100"
                             >
                               <BookOpen className="h-3.5 w-3.5 shrink-0" />
                               <span>
@@ -726,9 +747,9 @@ function AssistantContent() {
                       <div className="flex flex-wrap items-center gap-2 border-t border-slate-200/70 pt-2.5 text-[11px] text-slate-500">
                         <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 font-semibold text-slate-700 ring-1 ring-slate-200">
                           {msg.data.source === "gemini" ? (
-                            <Sparkles className="h-3 w-3 text-[#0F766E]" />
+                            <Sparkles className="h-3 w-3 text-brand-700" />
                           ) : (
-                            <Cpu className="h-3 w-3 text-[#0F766E]" />
+                            <Cpu className="h-3 w-3 text-brand-700" />
                           )}
                           <span>
                             {ap.howMadeLabel}:{" "}
@@ -806,7 +827,7 @@ function AssistantContent() {
           {/* Typing Indicator */}
           {loading && (
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0F766E] text-white">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-700 text-white">
                 <Bot className="h-5 w-5" />
               </div>
               <div className="rounded-2xl bg-slate-50 px-4 py-3 text-xs font-medium text-slate-600 ring-1 ring-slate-200">
@@ -838,7 +859,7 @@ function AssistantContent() {
             onChange={(e) => setInput(e.target.value)}
             placeholder={ap.inputPlaceholder}
             aria-label={ap.inputPlaceholder}
-            className="min-h-[48px] min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-900 focus:border-[#0F766E] focus:bg-white focus:outline-none"
+            className="min-h-[48px] min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-900 focus:border-brand-700 focus:bg-white focus:outline-none"
           />
 
           {/* Web Speech API Voice Input (hidden automatically if unsupported) */}
@@ -851,7 +872,7 @@ function AssistantContent() {
               className={`inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center rounded-xl border transition-colors ${
                 listening
                   ? "border-red-500 bg-red-50 text-red-600 animate-pulse"
-                  : "border-slate-200 bg-white text-slate-700 hover:bg-teal-50 hover:text-[#0F766E]"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-brand-50 hover:text-brand-700"
               }`}
             >
               {listening ? (
@@ -865,7 +886,7 @@ function AssistantContent() {
           <button
             type="submit"
             disabled={loading || !input.trim()}
-            className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-2.5 text-sm font-bold text-white shadow-xs transition-colors hover:bg-[#115E59] disabled:opacity-50"
+            className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-2.5 text-sm font-bold text-white shadow-xs transition-colors hover:bg-brand-800 disabled:opacity-50"
           >
             <Send className="h-4 w-4" />
             <span className="hidden sm:inline">{ap.sendBtn}</span>

@@ -161,10 +161,10 @@ export function AddToPlanFlow({
         onClick={openModal}
         className={
           buttonClassName ||
-          "inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl border border-teal-200 bg-white px-4 py-2.5 text-sm font-semibold text-teal-900 shadow-xs transition hover:border-teal-600/40 hover:bg-teal-50/50"
+          "inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl border border-brand-200 bg-white px-4 py-2.5 text-sm font-semibold text-brand-900 shadow-xs transition hover:border-brand-600/40 hover:bg-brand-50/50"
         }
       >
-        <BookmarkPlus className="h-4 w-4 text-[#0F766E]" />
+        <BookmarkPlus className="h-4 w-4 text-brand-700" />
         <span>
           {buttonLabel || (lang === "hi" ? "प्लान में जोड़ें" : "Add to plan")}
         </span>
@@ -182,7 +182,7 @@ export function AddToPlanFlow({
           <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl sm:p-6">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-teal-700">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-brand-700">
                   {step === 1
                     ? lang === "hi"
                       ? "चरण 1 / 2 · बजट की पुष्टि करें"
@@ -224,7 +224,7 @@ export function AddToPlanFlow({
                 </div>
 
                 {realOutOfPocketBudget !== undefined && (
-                  <label className="flex cursor-pointer items-center justify-between rounded-xl border border-teal-200 bg-teal-50/60 px-3.5 py-2.5 text-xs font-semibold text-teal-950">
+                  <label className="flex cursor-pointer items-center justify-between rounded-xl border border-brand-200 bg-brand-50/60 px-3.5 py-2.5 text-xs font-semibold text-brand-950">
                     <span>
                       {lang === "hi"
                         ? `असली खर्च बजट उपयोग करें (₹${realOutOfPocketBudget.toLocaleString("en-IN")})`
@@ -234,7 +234,7 @@ export function AddToPlanFlow({
                       type="checkbox"
                       checked={useRealCost}
                       onChange={(e) => setUseRealCost(e.target.checked)}
-                      className="h-4 w-4 accent-[#0F766E]"
+                      className="h-4 w-4 accent-brand-700"
                     />
                   </label>
                 )}
@@ -273,7 +273,7 @@ export function AddToPlanFlow({
                   <button
                     type="button"
                     onClick={() => setStep(2)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F766E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#115E59]"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-800"
                   >
                     <span>{lang === "hi" ? "प्लान बनाएं" : "Create plan"}</span>
                     <ChevronRight className="h-4 w-4" />
@@ -409,7 +409,7 @@ export function AddToPlanFlow({
                     type="button"
                     disabled={saving}
                     onClick={() => handleSave(true)}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F766E] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#115E59]"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-brand-800"
                   >
                     <Calendar className="h-3.5 w-3.5" />
                     <span>
@@ -456,7 +456,7 @@ export function AddToPlanFlow({
                   <Link
                     href="/appointments"
                     onClick={() => setOpen(false)}
-                    className="rounded-xl bg-[#0F766E] px-4 py-2 text-xs font-bold text-white hover:bg-[#115E59]"
+                    className="rounded-xl bg-brand-700 px-4 py-2 text-xs font-bold text-white hover:bg-brand-800"
                   >
                     {lang === "hi" ? "अपॉइंटमेंट्स देखें →" : "Go to Appointments →"}
                   </Link>

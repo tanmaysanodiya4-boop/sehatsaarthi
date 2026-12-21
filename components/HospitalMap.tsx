@@ -61,7 +61,7 @@ interface HospitalMapProps {
 }
 
 const PIN_COLORS: Record<HospitalType | "emergency", string> = {
-  private: "#0F766E",
+  private: "#275636",
   government: "#2563EB",
   trust: "#EA580C",
   emergency: "#DC2626",
@@ -97,7 +97,7 @@ function createPinIcon(
 }
 
 function createClusterIcon(count: number, emergencyMode: boolean): L.DivIcon {
-  const bg = emergencyMode ? "#DC2626" : "#0F766E";
+  const bg = emergencyMode ? "#DC2626" : "#275636";
   return L.divIcon({
     className: "sehat-cluster-pin",
     html: `
@@ -115,7 +115,7 @@ const USER_LOCATION_ICON = L.divIcon({
   html: `
     <div style="position:relative;width:20px;height:20px;display:flex;align-items:center;justify-content:center;">
       <span style="position:absolute;width:20px;height:20px;border-radius:9999px;background:rgba(15,118,110,0.28);"></span>
-      <span style="width:11px;height:11px;border-radius:9999px;background:#0F766E;border:2.5px solid #ffffff;box-shadow:0 1px 4px rgba(0,0,0,0.3);"></span>
+      <span style="width:11px;height:11px;border-radius:9999px;background:#275636;border:2.5px solid #ffffff;box-shadow:0 1px 4px rgba(0,0,0,0.3);"></span>
     </div>
   `,
   iconSize: [20, 20],
@@ -271,8 +271,8 @@ export default function HospitalMap({
             center={[center.lat, center.lng]}
             radius={Math.min(5000, Math.max(50, accuracyMeters))}
             pathOptions={{
-              color: "#0F766E",
-              fillColor: "#0F766E",
+              color: "#275636",
+              fillColor: "#275636",
               fillOpacity: 0.12,
               weight: 1.5,
             }}
@@ -285,7 +285,7 @@ export default function HospitalMap({
             center={[center.lat, center.lng]}
             radius={radiusKm * 1000}
             pathOptions={{
-              color: emergencyMode ? "#DC2626" : "#0F766E",
+              color: emergencyMode ? "#DC2626" : "#275636",
               fillColor: "transparent",
               dashArray: "6 6",
               weight: 1.5,
@@ -302,7 +302,7 @@ export default function HospitalMap({
               {
                 id: selectedHospital.id,
                 to: { lat: selectedHospital.lat, lng: selectedHospital.lng },
-                color: emergencyMode ? "#DC2626" : "#0F766E",
+                color: emergencyMode ? "#DC2626" : "#275636",
               },
             ]
           : []
@@ -314,7 +314,7 @@ export default function HospitalMap({
               [line.to.lat, line.to.lng],
             ]}
             pathOptions={{
-              color: line.color ?? (emergencyMode ? "#DC2626" : "#0F766E"),
+              color: line.color ?? (emergencyMode ? "#DC2626" : "#275636"),
               weight: 3,
               dashArray: "7 7",
               opacity: 0.8,
@@ -372,7 +372,7 @@ export default function HospitalMap({
                       <div className="space-y-0.5 text-slate-600">
                         <div className="flex items-center justify-between gap-2">
                           <span>{labels.types[hospital.type]}</span>
-                          <span className="font-semibold text-[#0F766E]">
+                          <span className="font-semibold text-brand-700">
                             {hospital.distanceKm} {labels.kmAway}
                           </span>
                         </div>
@@ -388,14 +388,14 @@ export default function HospitalMap({
                     </div>
                   )}
                   {hospital.estimatedCost !== undefined && (
-                    <div className="rounded-lg bg-teal-50 px-2 py-1 font-semibold text-[#0F766E]">
+                    <div className="rounded-lg bg-brand-50 px-2 py-1 font-semibold text-brand-700">
                       {labels.estCost}: {formatInr(hospital.estimatedCost)}
                     </div>
                   )}
                   <div className="flex gap-2 pt-1">
                     <a
                       href={`tel:${hospital.phone}`}
-                      className="flex-1 rounded-lg bg-[#0F766E] px-2 py-1.5 text-center font-semibold text-white"
+                      className="flex-1 rounded-lg bg-brand-700 px-2 py-1.5 text-center font-semibold text-white"
                     >
                       {labels.call}
                     </a>
@@ -419,7 +419,7 @@ export default function HospitalMap({
       <button
         type="button"
         onClick={() => setRecentreTick((n) => n + 1)}
-        className="absolute top-3 right-3 z-20 inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-800 shadow-md hover:bg-teal-50 hover:text-[#0F766E]"
+        className="absolute top-3 right-3 z-20 inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-800 shadow-md hover:bg-brand-50 hover:text-brand-700"
       >
         <span>⌖ {labels.recentre ?? "Recentre"}</span>
       </button>
@@ -434,7 +434,7 @@ export default function HospitalMap({
         ) : (
           <>
             <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#0F766E]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-brand-700" />
               {labels.types.private}
             </span>
             <span className="inline-flex items-center gap-1">

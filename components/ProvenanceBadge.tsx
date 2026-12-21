@@ -19,7 +19,7 @@ const BADGE_STYLES: Record<
     hi: "OSM मैप डेटा",
   },
   derived: {
-    cls: "bg-teal-50 text-teal-800 border-teal-200",
+    cls: "bg-brand-50 text-brand-800 border-brand-200",
     en: "Derived Metrics",
     hi: "व्युत्पन्न आंकड़े",
   },

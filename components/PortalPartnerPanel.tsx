@@ -99,7 +99,7 @@ export function PortalPartnerPanel() {
         {data.partner ? (
           <div className="space-y-1">
             <p className="flex items-center gap-2 text-sm font-bold text-slate-900">
-              <Handshake className="h-4 w-4 text-[#0F766E]" />
+              <Handshake className="h-4 w-4 text-brand-700" />
               SehatSaarthi partner · {data.partner.plan === "plus" ? "Partner Plus" : "Partner"}
               {data.partner.is_demo && (
                 <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-900 ring-1 ring-amber-200">
@@ -116,14 +116,14 @@ export function PortalPartnerPanel() {
           <div className="space-y-1">
             <p className="text-sm font-bold text-slate-900">Not a partner yet</p>
             <p className="text-xs text-slate-600">Patients can only book appointments in the app with partner hospitals.</p>
-            <Link href="/partners" className="text-xs font-bold text-[#0F766E] underline">
+            <Link href="/partners" className="text-xs font-bold text-brand-700 underline">
               See partner plans
             </Link>
           </div>
         )}
         <div className="flex gap-3 text-center">
-          <div className="rounded-xl bg-teal-50 px-4 py-2">
-            <p className="text-xl font-extrabold text-[#0F766E]">{open.length}</p>
+          <div className="rounded-xl bg-brand-50 px-4 py-2">
+            <p className="text-xl font-extrabold text-brand-700">{open.length}</p>
             <p className="text-[10px] font-semibold text-slate-600">Open leads</p>
           </div>
           <div className="rounded-xl bg-slate-50 px-4 py-2">
@@ -137,7 +137,7 @@ export function PortalPartnerPanel() {
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="text-base font-bold text-slate-900">Patient requests</h2>
         <p className="flex items-center gap-1.5 text-[11px] text-slate-500">
-          <ShieldCheck className="h-3.5 w-3.5 text-[#0F766E]" />
+          <ShieldCheck className="h-3.5 w-3.5 text-brand-700" />
           Every patient below ticked consent to share these details with your hospital. Use them only for this request.
         </p>
         {data.leads.length === 0 ? (
@@ -166,7 +166,7 @@ export function PortalPartnerPanel() {
                       )}
                     </p>
                     <p className="text-slate-600">
-                      <a href={`tel:${l.patient_phone}`} className="inline-flex items-center gap-1 font-semibold text-[#0F766E]">
+                      <a href={`tel:${l.patient_phone}`} className="inline-flex items-center gap-1 font-semibold text-brand-700">
                         <PhoneCall className="h-3 w-3" /> {l.patient_phone}
                       </a>
                       {l.preferred_date ? ` · prefers ${l.preferred_date}` : ""}
@@ -200,7 +200,7 @@ export function PortalPartnerPanel() {
       <section className="grid gap-4 lg:grid-cols-2">
         <form onSubmit={send} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <MessageSquare className="h-4 w-4 text-[#0F766E]" /> Contact the SehatSaarthi team
+            <MessageSquare className="h-4 w-4 text-brand-700" /> Contact the SehatSaarthi team
           </h2>
           <input
             value={subject}
@@ -219,7 +219,7 @@ export function PortalPartnerPanel() {
           <button
             type="submit"
             disabled={sending}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#0F766E] px-4 text-xs font-bold text-white disabled:opacity-50"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-brand-700 px-4 text-xs font-bold text-white disabled:opacity-50"
           >
             {sending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Send message
           </button>
@@ -236,7 +236,7 @@ export function PortalPartnerPanel() {
                     {m.subject} <span className="font-normal text-slate-400">· {fmt(m.created_at)} · {m.status}</span>
                   </p>
                   <p className="mt-1 whitespace-pre-wrap text-slate-700">{m.body}</p>
-                  {m.reply && <p className="mt-2 rounded-lg bg-teal-50 p-2 text-[#0F766E]">SehatSaarthi: {m.reply}</p>}
+                  {m.reply && <p className="mt-2 rounded-lg bg-brand-50 p-2 text-brand-700">SehatSaarthi: {m.reply}</p>}
                 </li>
               ))}
             </ul>

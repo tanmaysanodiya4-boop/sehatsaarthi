@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { EmergencyTakeover } from "@/components/emergency/EmergencyTakeover";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bot, ExternalLink, MessageCircle, PhoneCall, Send, Sparkles, X } from "lucide-react";
@@ -20,7 +21,8 @@ interface WidgetMessage {
 }
 
 const SESSION_KEY = "sehat_v1_widget_chat";
-const HIDDEN_ON = ["/assistant"];
+// Hidden on the full chat page, and on emergency screens so nothing covers the big buttons.
+const HIDDEN_ON = ["/assistant", "/emergency"];
 
 function newId() {
   return Math.random().toString(36).slice(2, 10);
@@ -92,6 +94,9 @@ export function ChatWidget() {
     setSmart(res.prefs.cloudAiConsent);
   };
 
+  // Danger sign in the reply? Show the full-screen emergency steps at once.
+  const [takeover, setTakeover] = useState<{ text: string; selfHarm: boolean } | null>(null);
+
   const send = useCallback(
     async (text: string) => {
       const message = text.trim();
@@ -136,6 +141,9 @@ export function ChatWidget() {
           },
         ]);
         setState(data.state);
+        if (data.urgency === "emergency") {
+          setTakeover({ text: message, selfHarm: Boolean(data.isSelfHarm) });
+        }
       } catch (e) {
         setMessages((prev) => [
           ...prev,
@@ -169,13 +177,20 @@ export function ChatWidget() {
 
   return (
     <>
+      <EmergencyTakeover
+        open={Boolean(takeover)}
+        lang={hi ? "hi" : "en"}
+        userText={takeover?.text ?? ""}
+        selfHarm={takeover?.selfHarm ?? false}
+        onClose={() => setTakeover(null)}
+      />
       {!open && (
         <button
           ref={buttonRef}
           type="button"
           onClick={() => setOpen(true)}
           aria-label={hi ? "सारथी AI से बात करें" : "Chat with Saarthi AI"}
-          className="fixed bottom-20 right-4 z-40 inline-flex h-14 items-center gap-2 rounded-full bg-[#0F766E] px-4 text-sm font-bold text-white shadow-lg shadow-teal-900/20 transition hover:bg-[#115E59] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-300 md:bottom-6 md:right-6"
+          className="fixed bottom-20 right-4 z-40 inline-flex h-14 items-center gap-2 rounded-full bg-brand-700 px-4 text-sm font-bold text-white shadow-lg shadow-brand-900/20 transition hover:bg-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-300 md:bottom-6 md:right-6"
         >
           <MessageCircle className="h-6 w-6" aria-hidden />
           <span className="hidden sm:inline">{hi ? "सारथी से पूछें" : "Ask Saarthi"}</span>
@@ -192,12 +207,12 @@ export function ChatWidget() {
           {/* Header */}
           <header className="flex items-center justify-between gap-2 bg-[#062E2C] px-4 py-3 text-white">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-500/20">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-500/20">
                 <Bot className="h-5 w-5" aria-hidden />
               </span>
               <div className="min-w-0">
                 <p className="text-sm font-bold leading-tight">Saarthi AI</p>
-                <p className="truncate text-[11px] text-teal-100">
+                <p className="truncate text-[11px] text-brand-100">
                   {hi ? "बात करें, पूछें, रास्ता पाएं · डॉक्टर नहीं" : "Chat, ask, get guided · not a doctor"}
                 </p>
               </div>
@@ -206,7 +221,7 @@ export function ChatWidget() {
               <Link
                 href="/assistant"
                 onClick={() => setOpen(false)}
-                className="rounded-lg p-2 text-teal-100 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="rounded-lg p-2 text-brand-100 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 aria-label={hi ? "पूरा Health Check खोलें" : "Open full Health Check"}
                 title={hi ? "पूरा Health Check" : "Full Health Check"}
               >
@@ -218,7 +233,7 @@ export function ChatWidget() {
                   setOpen(false);
                   setTimeout(() => buttonRef.current?.focus(), 0);
                 }}
-                className="rounded-lg p-2 text-teal-100 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="rounded-lg p-2 text-brand-100 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 aria-label={hi ? "चैट बंद करें" : "Close chat"}
               >
                 <X className="h-4 w-4" />
@@ -227,9 +242,9 @@ export function ChatWidget() {
           </header>
 
           {/* Smart replies toggle */}
-          <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-teal-50/60 px-4 py-2 text-[11px] text-slate-700">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-brand-50/60 px-4 py-2 text-[11px] text-slate-700">
             <span className="flex min-w-0 items-center gap-1.5">
-              <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#0F766E]" aria-hidden />
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-brand-700" aria-hidden />
               <span className="truncate">
                 {smart
                   ? hi
@@ -245,7 +260,7 @@ export function ChatWidget() {
               role="switch"
               aria-checked={smart}
               onClick={toggleSmart}
-              className={`relative h-5 w-9 shrink-0 rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] ${smart ? "bg-[#0F766E]" : "bg-slate-300"}`}
+              className={`relative h-5 w-9 shrink-0 rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 ${smart ? "bg-brand-700" : "bg-slate-300"}`}
               aria-label={hi ? "स्मार्ट जवाब" : "Smart replies"}
             >
               <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition ${smart ? "left-[18px]" : "left-0.5"}`} />
@@ -267,7 +282,7 @@ export function ChatWidget() {
                       key={s}
                       type="button"
                       onClick={() => send(s)}
-                      className="rounded-full border border-teal-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F766E] hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
+                      className="rounded-full border border-brand-200 bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
                     >
                       {s}
                     </button>
@@ -281,7 +296,7 @@ export function ChatWidget() {
               if (m.role === "user") {
                 return (
                   <div key={m.id} className="flex justify-end">
-                    <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-tr-sm bg-[#0F766E] px-3 py-2 text-sm text-white">
+                    <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-tr-sm bg-brand-700 px-3 py-2 text-sm text-white">
                       {m.text}
                     </p>
                   </div>
@@ -316,7 +331,7 @@ export function ChatWidget() {
                           key={l.href}
                           href={l.href}
                           onClick={() => setOpen(false)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0F766E] ring-1 ring-teal-200 hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
+                          className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
                         >
                           {hi ? l.labelHi : l.labelEn} →
                         </Link>
@@ -330,7 +345,7 @@ export function ChatWidget() {
                           key={s}
                           type="button"
                           onClick={() => send(s)}
-                          className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 hover:border-teal-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
+                          className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 hover:border-brand-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
                         >
                           {s}
                         </button>
@@ -370,13 +385,13 @@ export function ChatWidget() {
               rows={1}
               placeholder={hi ? "कुछ भी लिखें…" : "Type anything…"}
               aria-label={hi ? "संदेश" : "Message"}
-              className="max-h-28 min-h-[44px] flex-1 resize-none rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-200"
+              className="max-h-28 min-h-[44px] flex-1 resize-none rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-200"
             />
             <button
               type="submit"
               disabled={busy || !input.trim()}
               aria-label={hi ? "भेजें" : "Send"}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0F766E] text-white hover:bg-[#115E59] disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white hover:bg-brand-800 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
             >
               <Send className="h-4 w-4" />
             </button>

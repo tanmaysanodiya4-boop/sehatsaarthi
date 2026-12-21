@@ -247,7 +247,7 @@ export function SignInForm({
             }}
             placeholder="name@example.com"
             aria-invalid={error === "bad_email" || (error === "empty" && !email.trim())}
-            className="min-h-[48px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 text-sm text-slate-900 transition focus:border-teal-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-600/10 disabled:opacity-60 aria-[invalid=true]:border-red-300"
+            className="min-h-[48px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 text-sm text-slate-900 transition focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-600/10 disabled:opacity-60 aria-[invalid=true]:border-red-300"
           />
         </span>
       </label>
@@ -270,7 +270,7 @@ export function SignInForm({
             onBlur={() => setCapsLock(false)}
             placeholder="••••••••"
             aria-invalid={error === "invalid_credentials" || (error === "empty" && !password)}
-            className="min-h-[48px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-12 text-sm text-slate-900 transition focus:border-teal-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-600/10 disabled:opacity-60 aria-[invalid=true]:border-red-300"
+            className="min-h-[48px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-12 text-sm text-slate-900 transition focus:border-brand-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand-600/10 disabled:opacity-60 aria-[invalid=true]:border-red-300"
           />
           <button
             type="button"
@@ -293,7 +293,7 @@ export function SignInForm({
         type="submit"
         disabled={busy}
         className={`inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-extrabold text-white shadow-sm transition disabled:cursor-wait ${
-          status === "success" ? "bg-emerald-600" : "bg-[#0F766E] hover:bg-[#115E59]"
+          status === "success" ? "bg-emerald-600" : "bg-brand-700 hover:bg-brand-800"
         }`}
       >
         {status === "loading" ? (

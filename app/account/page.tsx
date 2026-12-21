@@ -184,7 +184,7 @@ export default function AccountPage() {
       {data?.user && (
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex items-center gap-3.5">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0F766E] text-white">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-700 text-white">
               <User className="h-6 w-6" />
             </div>
             <div>
@@ -193,7 +193,7 @@ export default function AccountPage() {
               </h1>
               <p className="text-xs text-slate-600">
                 {data.user.email} ·{" "}
-                <span className="font-bold uppercase text-[#0F766E]">
+                <span className="font-bold uppercase text-brand-700">
                   {data.user.role}
                 </span>
                 {data.user.facilityName ? ` · ${data.user.facilityName}` : ""}
@@ -214,7 +214,7 @@ export default function AccountPage() {
             {(data.user.role === "hospital_staff" || data.user.role === "admin") && (
               <Link
                 href="/portal"
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#0F766E] px-3.5 py-2 text-xs font-bold text-white"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-bold text-white"
               >
                 <span>Hospital Portal</span>
               </Link>
@@ -233,9 +233,9 @@ export default function AccountPage() {
 
       {/* Explicit Consent Migration Banner for Guest LocalStorage Plans */}
       {localPlans.length > 0 && (
-        <section className="space-y-3 rounded-2xl border border-teal-200 bg-teal-50/60 p-5">
+        <section className="space-y-3 rounded-2xl border border-brand-200 bg-brand-50/60 p-5">
           <div className="flex items-start gap-2.5 text-sm font-bold text-slate-900">
-            <UploadCloud className="mt-0.5 h-5 w-5 text-[#0F766E]" />
+            <UploadCloud className="mt-0.5 h-5 w-5 text-brand-700" />
             <div>
               <p>
                 {lang === "hi"
@@ -255,7 +255,7 @@ export default function AccountPage() {
               type="checkbox"
               checked={migrateConsent}
               onChange={(e) => setMigrateConsent(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 text-[#0F766E]"
+              className="h-4 w-4 rounded border-slate-300 text-brand-700"
             />
             <span>
               {lang === "hi"
@@ -268,7 +268,7 @@ export default function AccountPage() {
             type="button"
             disabled={!migrateConsent}
             onClick={handleMigratePlans}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2 text-xs font-bold text-white disabled:opacity-40"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-brand-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-40"
           >
             {lang === "hi" ? "खाते में सिंक करें" : "Migrate Plans to Account"}
           </button>
@@ -280,10 +280,10 @@ export default function AccountPage() {
         <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <ClipboardList className="h-4 w-4 text-[#0F766E]" />
+              <ClipboardList className="h-4 w-4 text-brand-700" />
               <span>{lang === "hi" ? "सिंक किए गए हेल्थ प्लान" : "Saved Account Plans"}</span>
             </h2>
-            <Link href="/appointments" className="text-xs font-semibold text-[#0F766E] hover:underline">
+            <Link href="/appointments" className="text-xs font-semibold text-brand-700 hover:underline">
               {lang === "hi" ? "अपॉइंटमेंट्स खोलें" : "Open /appointments"}
             </Link>
           </div>
@@ -309,10 +309,10 @@ export default function AccountPage() {
         <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <FileHeart className="h-4 w-4 text-[#0F766E]" />
+              <FileHeart className="h-4 w-4 text-brand-700" />
               <span>{lang === "hi" ? "सहेजी गई लैब रिपोर्ट (केवल मान)" : "Saved Lab Reports (Values Only)"}</span>
             </h2>
-            <Link href="/scan?mode=report" className="text-xs font-semibold text-[#0F766E] hover:underline">
+            <Link href="/scan?mode=report" className="text-xs font-semibold text-brand-700 hover:underline">
               {lang === "hi" ? "स्कैन टूल खोलें" : "Open /scan"}
             </Link>
           </div>
@@ -371,11 +371,11 @@ export default function AccountPage() {
                 <Link
                   key={a.id}
                   href={`/emergency/${a.id}`}
-                  className="block rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs hover:border-[#0F766E]"
+                  className="block rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs hover:border-brand-700"
                 >
                   <div className="flex items-center justify-between font-bold text-slate-900">
                     <span className="capitalize">{a.condition_type}</span>
-                    <span className="uppercase text-[#0F766E]">{a.status}</span>
+                    <span className="uppercase text-brand-700">{a.status}</span>
                   </div>
                   <p className="mt-0.5 text-slate-600">
                     {a.accepted_facility_name || new Date(a.created_at).toLocaleString()}
@@ -389,7 +389,7 @@ export default function AccountPage() {
         {/* Appointment Requests */}
         <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <CalendarClock className="h-4 w-4 text-[#0F766E]" />
+            <CalendarClock className="h-4 w-4 text-brand-700" />
             <span>{lang === "hi" ? "अपॉइंटमेंट अनुरोध" : "Appointment Requests"}</span>
           </h2>
           {data?.appointments.length === 0 ? (
@@ -402,7 +402,7 @@ export default function AccountPage() {
                 <div key={ap.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
                   <div className="flex justify-between font-bold text-slate-900">
                     <span>{ap.facility_name || "Hospital"}</span>
-                    <span className="uppercase text-[#0F766E]">{ap.status}</span>
+                    <span className="uppercase text-brand-700">{ap.status}</span>
                   </div>
                   <p className="text-slate-600">
                     {ap.specialty} · {ap.preferred_time}

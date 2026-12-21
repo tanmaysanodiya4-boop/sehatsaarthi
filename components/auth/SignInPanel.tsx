@@ -80,7 +80,7 @@ export function SignInPanel({
   return (
     <div className="space-y-5">
       <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-600 to-teal-800 text-white shadow-sm">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-brand-800 text-white shadow-sm">
           <HeartPulse className="h-5 w-5" />
         </span>
         <div className="min-w-0">
@@ -103,7 +103,7 @@ export function SignInPanel({
               aria-selected={active}
               onClick={() => setIntent(r.key)}
               className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition ${
-                active ? "bg-white text-teal-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
+                active ? "bg-white text-brand-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -124,23 +124,23 @@ export function SignInPanel({
       />
 
       {intent === "patient" && (
-        <div className="rounded-xl bg-teal-50/70 px-4 py-3 ring-1 ring-teal-900/5">
+        <div className="rounded-xl bg-brand-50/70 px-4 py-3 ring-1 ring-brand-900/5">
           <p className="text-sm font-semibold text-slate-800">
             {hi ? "नए हैं? मुफ़्त खाता बनाइए" : "New here? Create a free account"}
           </p>
           <ul className="mt-1.5 grid gap-1 text-xs text-slate-600 sm:grid-cols-2">
             <li className="inline-flex items-center gap-1.5">
-              <CalendarCheck className="h-3.5 w-3.5 text-teal-700" />
+              <CalendarCheck className="h-3.5 w-3.5 text-brand-700" />
               {hi ? "प्लान और रिमाइंडर सेव" : "Plans & reminders saved"}
             </li>
             <li className="inline-flex items-center gap-1.5">
-              <FileHeart className="h-3.5 w-3.5 text-teal-700" />
+              <FileHeart className="h-3.5 w-3.5 text-brand-700" />
               {hi ? "रिपोर्ट हर डिवाइस पर" : "Reports on every device"}
             </li>
           </ul>
           <Link
             href="/signup"
-            className="mt-2.5 inline-flex items-center gap-1 text-sm font-extrabold text-teal-800 hover:underline"
+            className="mt-2.5 inline-flex items-center gap-1 text-sm font-extrabold text-brand-800 hover:underline"
           >
             {hi ? "खाता बनाएँ" : "Create account"} <ArrowRight className="h-4 w-4" />
           </Link>
@@ -153,7 +153,7 @@ export function SignInPanel({
             {hi ? "अभी पार्टनर नहीं हैं?" : "Not a partner yet?"}
           </span>
           <span className="flex gap-3">
-            <Link href="/hospital/register" className="font-extrabold text-teal-800 hover:underline">
+            <Link href="/hospital/register" className="font-extrabold text-brand-800 hover:underline">
               {hi ? "अस्पताल जोड़ें" : "Claim your hospital"}
             </Link>
             <Link href="/partners" className="font-semibold text-slate-600 hover:underline">
@@ -177,7 +177,7 @@ export function SignInPanel({
           {hi
             ? "सहायक, असली खर्च, अस्पताल खोज और तुलना बिना लॉगिन के चलते हैं।"
             : "Assistant, Asli Kharcha, Find care and Compare all work without an account."}{" "}
-          <Link href="/demo" className="font-semibold text-teal-800 hover:underline">
+          <Link href="/demo" className="font-semibold text-brand-800 hover:underline">
             {hi ? "डेमो खाते" : "Demo accounts"}
           </Link>
         </p>

@@ -60,12 +60,12 @@ function SectionHead({
   return (
     <Reveal className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6">
       <div className="max-w-2xl">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#0F766E]">{eyebrow}</p>
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-700">{eyebrow}</p>
         <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{title}</h2>
         {sub && <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base">{sub}</p>}
       </div>
       {action && (
-        <Link href={action.href} className="group inline-flex items-center gap-1.5 text-sm font-bold text-[#0F766E] hover:underline">
+        <Link href={action.href} className="group inline-flex items-center gap-1.5 text-sm font-bold text-brand-700 hover:underline">
           {action.label}
           <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
         </Link>
@@ -80,7 +80,7 @@ function SectionHead({
 export function QuickTiles({ lang }: L) {
   const hi = lang === "hi";
   const tiles = [
-    { href: "/assistant", icon: Bot, en: "Check symptoms", hi: "लक्षण जाँचें", subEn: "Talk to Saarthi AI", subHi: "सारथी AI से बात करें", tone: "from-teal-500 to-[#0F766E]" },
+    { href: "/assistant", icon: Bot, en: "Check symptoms", hi: "लक्षण जाँचें", subEn: "Talk to Saarthi AI", subHi: "सारथी AI से बात करें", tone: "from-brand-500 to-brand-700" },
     { href: "/cost?view=real", icon: IndianRupee, en: "Real treatment cost", hi: "इलाज का असली खर्च", subEn: "Beyond the sticker price", subHi: "सिर्फ़ बिल नहीं, पूरा खर्च", tone: "from-amber-400 to-orange-500" },
     { href: "/find-care?tab=hospitals", icon: Building2, en: "Find a hospital", hi: "अस्पताल खोजें", subEn: "Near you, compared fairly", subHi: "पास में, ईमानदार तुलना", tone: "from-sky-500 to-blue-600" },
     { href: "/scan?mode=report", icon: ScanLine, en: "Understand a report", hi: "रिपोर्ट समझें", subEn: "Photo of report or bill", subHi: "रिपोर्ट या बिल की फ़ोटो", tone: "from-violet-500 to-purple-600" },
@@ -91,7 +91,7 @@ export function QuickTiles({ lang }: L) {
         <Reveal key={t.href} delay={i * 90}>
           <Link
             href={t.href}
-            className="group relative flex h-full items-center gap-4 overflow-hidden rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200/70 transition duration-300 hover:-translate-y-1 hover:shadow-lg hover:ring-teal-200 sm:p-5"
+            className="group relative flex h-full items-center gap-4 overflow-hidden rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200/70 transition duration-300 hover:-translate-y-1 hover:shadow-lg hover:ring-brand-200 sm:p-5"
           >
             <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${t.tone} text-white shadow-md transition duration-300 group-hover:scale-110 group-hover:rotate-3`}>
               <t.icon className="h-6 w-6" />
@@ -100,7 +100,7 @@ export function QuickTiles({ lang }: L) {
               <p className="text-sm font-bold text-slate-900 sm:text-base">{hi ? t.hi : t.en}</p>
               <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">{hi ? t.subHi : t.subEn}</p>
             </div>
-            <ArrowRight className="ml-auto hidden h-5 w-5 shrink-0 text-slate-300 transition group-hover:translate-x-1 group-hover:text-[#0F766E] sm:block" />
+            <ArrowRight className="ml-auto hidden h-5 w-5 shrink-0 text-slate-300 transition group-hover:translate-x-1 group-hover:text-brand-700 sm:block" />
           </Link>
         </Reveal>
       ))}
@@ -149,9 +149,9 @@ export function SpecialitiesAndSymptoms({ lang }: L) {
           <Reveal key={x.s} delay={(i % 6) * 50}>
             <Link
               href={`/find-care?tab=hospitals&specialty=${encodeURIComponent(x.s)}`}
-              className="group flex h-full flex-col items-center gap-2 rounded-2xl bg-white px-2 py-3.5 text-center ring-1 ring-slate-200/70 transition duration-300 hover:-translate-y-1 hover:bg-teal-50/60 hover:shadow-md hover:ring-teal-200"
+              className="group flex h-full flex-col items-center gap-2 rounded-2xl bg-white px-2 py-3.5 text-center ring-1 ring-slate-200/70 transition duration-300 hover:-translate-y-1 hover:bg-brand-50/60 hover:shadow-md hover:ring-brand-200"
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-teal-50 text-[#0F766E] ring-1 ring-teal-100 transition duration-300 group-hover:scale-110 group-hover:bg-[#0F766E] group-hover:text-white">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-brand-100 transition duration-300 group-hover:scale-110 group-hover:bg-brand-700 group-hover:text-white">
                 <x.icon className="h-5 w-5" />
               </span>
               <span className="text-[12px] font-semibold leading-tight text-slate-800">{hi ? x.hi : x.en}</span>
@@ -229,18 +229,18 @@ export function HowItWorks({ lang }: L) {
                 aria-current={on ? "step" : undefined}
                 className={`relative flex h-full w-full flex-col items-start gap-2 overflow-hidden rounded-2xl p-4 text-left transition-all duration-500 ${
                   on
-                    ? "bg-gradient-to-br from-[#0F766E] to-[#0B4F49] text-white shadow-lg shadow-teal-900/15"
-                    : "bg-white text-slate-800 ring-1 ring-slate-200/70 hover:ring-teal-200"
+                    ? "bg-gradient-to-br from-brand-700 to-brand-900 text-white shadow-lg shadow-brand-900/15"
+                    : "bg-white text-slate-800 ring-1 ring-slate-200/70 hover:ring-brand-200"
                 }`}
               >
                 <span aria-hidden className={`absolute -right-1 -top-3 text-6xl font-black leading-none ${on ? "text-white/10" : "text-slate-100"}`}>
                   0{i + 1}
                 </span>
-                <span className={`relative flex h-10 w-10 items-center justify-center rounded-xl ${on ? "bg-white text-[#0F766E]" : "bg-teal-50 text-[#0F766E]"}`}>
+                <span className={`relative flex h-10 w-10 items-center justify-center rounded-xl ${on ? "bg-white text-brand-700" : "bg-brand-50 text-brand-700"}`}>
                   <st.icon className="h-5 w-5" />
                 </span>
                 <span className="relative text-sm font-bold">{title}</span>
-                <span className={`relative text-xs leading-relaxed ${on ? "text-teal-50/90" : "text-slate-500"}`}>{body}</span>
+                <span className={`relative text-xs leading-relaxed ${on ? "text-brand-50/90" : "text-slate-500"}`}>{body}</span>
                 <span className="relative mt-auto block h-1 w-full overflow-hidden rounded-full bg-black/10">
                   {on && (
                     <span
@@ -265,7 +265,7 @@ export function HowItWorks({ lang }: L) {
 function CostVisual({ hi }: { hi: boolean }) {
   const { ref, inView } = useInView<HTMLDivElement>();
   const rows = [
-    { en: "Hospital bill", hi: "अस्पताल बिल", v: 62, c: "bg-teal-500" },
+    { en: "Hospital bill", hi: "अस्पताल बिल", v: 62, c: "bg-brand-500" },
     { en: "Travel & stay", hi: "सफ़र व रुकना", v: 18, c: "bg-sky-400" },
     { en: "Food & medicines", hi: "खाना व दवाइयाँ", v: 12, c: "bg-amber-400" },
     { en: "Lost wages", hi: "कमाई का नुकसान", v: 8, c: "bg-rose-400" },
@@ -431,7 +431,7 @@ const FEATURES = [
     points: { en: ["Simple, no jargon", "Clear warning signs", "Works offline once loaded"], hi: ["आसान भाषा", "ख़तरे के संकेत साफ़", "एक बार खुलने पर ऑफ़लाइन भी"] },
     href: "/health",
     cta: { en: "Open Health Book", hi: "हेल्थ बुक खोलें" },
-    bg: "from-emerald-500 via-teal-600 to-[#0F766E]",
+    bg: "from-brand-500 via-brand-600 to-brand-800",
     Visual: HealthBookVisual,
   },
 ];
@@ -493,7 +493,7 @@ export function TrustSection({ lang }: L) {
     { icon: ShieldCheck, en: ["Safety first", "Danger signs always point you to 108 or the nearest hospital, fast."], hi: ["सुरक्षा सबसे पहले", "ख़तरे के संकेत पर हमेशा तुरंत 108 या पास का अस्पताल।"] },
   ];
   return (
-    <section className="rounded-3xl bg-gradient-to-b from-[#F4FBF8] to-white px-5 py-7 ring-1 ring-teal-900/5 sm:px-8 sm:py-8">
+    <section className="rounded-3xl bg-gradient-to-b from-cream to-white px-5 py-7 ring-1 ring-brand-900/5 sm:px-8 sm:py-8">
       <SectionHead
         eyebrow={hi ? "भरोसा" : "Why trust us"}
         title={hi ? "सच्चाई पर बना, आपकी सुविधा के लिए" : "Built on honesty, made for your comfort"}
@@ -503,7 +503,7 @@ export function TrustSection({ lang }: L) {
         {stats.map((s, i) => (
           <Reveal key={s.en} delay={i * 80}>
             <div className="h-full rounded-2xl bg-white p-4 text-center shadow-sm ring-1 ring-slate-200/70">
-              <p className="text-2xl font-extrabold text-[#0F766E] sm:text-3xl">
+              <p className="text-2xl font-extrabold text-brand-700 sm:text-3xl">
                 <CountUp value={s.v} />
                 {s.v > 2 ? "+" : ""}
               </p>
@@ -521,7 +521,7 @@ export function TrustSection({ lang }: L) {
         {promises.map((x, i) => (
           <Reveal key={x.en[0]} delay={(i % 2) * 100}>
             <div className="flex h-full gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200/70 transition hover:shadow-md">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-[#0F766E]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
                 <x.icon className="h-5 w-5" />
               </span>
               <div>
@@ -551,28 +551,28 @@ export function PlansSection({ lang }: L) {
       <div className="grid gap-4 lg:grid-cols-3">
         <Reveal>
           <div className="flex h-full flex-col rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200/70">
-            <p className="text-lg font-bold text-[#0F766E]">{hi ? "मुफ़्त" : "Free"}</p>
+            <p className="text-lg font-bold text-brand-700">{hi ? "मुफ़्त" : "Free"}</p>
             <p className="mt-1 text-3xl font-extrabold text-slate-900">₹0</p>
             <ul className="mt-4 flex-1 space-y-2 text-sm text-slate-700">
               {(hi
                 ? ["सारथी AI और लक्षण जाँच", "असली खर्च और अस्पताल तुलना", `डॉक्टर से ${FREE_CONSULT_MINUTES} मिनट की कॉल, कतार में`]
                 : ["Saarthi AI & symptom check", "Real cost & hospital comparison", `${FREE_CONSULT_MINUTES}-minute doctor call, queued`]
               ).map((t) => (
-                <li key={t} className="flex gap-2.5"><CircleCheck className="h-5 w-5 shrink-0 text-[#0F766E]" />{t}</li>
+                <li key={t} className="flex gap-2.5"><CircleCheck className="h-5 w-5 shrink-0 text-brand-700" />{t}</li>
               ))}
             </ul>
-            <Link href="/assistant" className="mt-5 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#0F766E] text-sm font-bold text-white transition hover:bg-[#115E59]">
+            <Link href="/assistant" className="mt-5 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-brand-700 text-sm font-bold text-white transition hover:bg-brand-800">
               {hi ? "मुफ़्त शुरू करें" : "Start free"} <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         </Reveal>
         <Reveal delay={100}>
-          <div className="relative flex h-full flex-col overflow-hidden rounded-3xl bg-gradient-to-br from-[#0F766E] to-[#063B36] p-6 text-white shadow-xl shadow-teal-900/20">
+          <div className="relative flex h-full flex-col overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 to-[#063B36] p-6 text-white shadow-xl shadow-brand-900/20">
             <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10" />
             <span className="inline-flex w-fit rounded-full bg-amber-300 px-3 py-1 text-[11px] font-extrabold text-amber-950">{hi ? "लोकप्रिय" : "POPULAR"}</span>
             <p className="mt-3 flex items-center gap-2 text-lg font-bold text-amber-200"><Crown className="h-5 w-5" /> Premium</p>
-            <p className="mt-1 text-3xl font-extrabold">₹{PREMIUM_PRICE_INR}<span className="text-base font-medium text-teal-100">{hi ? "/महीना" : "/month"}</span></p>
-            <ul className="mt-4 flex-1 space-y-2 text-sm text-teal-50">
+            <p className="mt-1 text-3xl font-extrabold">₹{PREMIUM_PRICE_INR}<span className="text-base font-medium text-brand-100">{hi ? "/महीना" : "/month"}</span></p>
+            <ul className="mt-4 flex-1 space-y-2 text-sm text-brand-50">
               {(hi
                 ? ["तुरंत ऑनलाइन डॉक्टर अपॉइंटमेंट", `डॉक्टर से ${PREMIUM_CONSULT_MINUTES} मिनट तक बात`, "मुफ़्त की सारी सुविधाएँ"]
                 : ["Instant online doctor appointment", `Up to ${PREMIUM_CONSULT_MINUTES} minutes with a doctor`, "Everything in Free"]
@@ -613,23 +613,23 @@ export function ClosingCta({ lang }: L) {
   const hi = lang === "hi";
   return (
     <Reveal>
-      <section className="relative overflow-hidden rounded-3xl bg-[#071C19] px-6 py-8 text-white sm:px-10">
+      <section className="relative overflow-hidden rounded-3xl bg-night px-6 py-8 text-white sm:px-10">
         <svg viewBox="0 0 600 80" className="pointer-events-none absolute inset-x-0 top-2 mx-auto h-14 w-full opacity-20" fill="none" aria-hidden>
           <path className="sehat-ecg-loop" d="M0 40 H220 L240 40 L256 8 L276 72 L292 20 L304 40 H600" stroke="#5EEAD4" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
         <div className="relative flex flex-col items-start gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-teal-400/15 text-teal-300 ring-1 ring-teal-300/30">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-400/15 text-brand-300 ring-1 ring-brand-300/30">
               <HeartPulse className="h-6 w-6" />
             </span>
             <div>
               <h2 className="text-2xl font-extrabold sm:text-3xl">
                 {hi ? "आप अकेले नहीं हैं।" : "You don't have to figure it out alone."}
               </h2>
-              <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-teal-100/85">
+              <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-brand-100/85">
                 {hi ? "जब भी चिंता हो, सारथी से पूछिए। हम आराम से, आपकी भाषा में, सही रास्ता दिखाएँगे।" : "Whenever you're worried, ask Saarthi. We'll calmly show you the right way, in your language."}
               </p>
-              <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-teal-100/60">
+              <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-brand-100/60">
                 <span className="inline-flex items-center gap-1.5"><Languages className="h-3.5 w-3.5" /> {hi ? "हिंदी और English" : "Hindi & English"}</span>
                 <span className="inline-flex items-center gap-1.5"><Clock3 className="h-3.5 w-3.5" /> {hi ? "24x7 उपलब्ध" : "Available 24x7"}</span>
                 <span className="inline-flex items-center gap-1.5"><MapPinned className="h-3.5 w-3.5" /> {hi ? "टियर 2/3 शहरों के लिए" : "Made for Tier 2/3 India"}</span>
@@ -638,7 +638,7 @@ export function ClosingCta({ lang }: L) {
             </div>
           </div>
           <div className="flex shrink-0 flex-wrap gap-3">
-            <Link href="/assistant" className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-teal-400 px-6 text-sm font-extrabold text-slate-950 transition hover:bg-teal-300">
+            <Link href="/assistant" className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-brand-400 px-6 text-sm font-extrabold text-slate-950 transition hover:bg-brand-300">
               <Bot className="h-5 w-5" /> {hi ? "सारथी से बात करें" : "Talk to Saarthi"}
             </Link>
             <a href="tel:108" className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-red-400/50 bg-red-600/90 px-6 text-sm font-bold transition hover:bg-red-500">

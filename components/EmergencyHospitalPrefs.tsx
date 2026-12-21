@@ -86,7 +86,7 @@ export function EmergencyHospitalPrefs({ lang }: { lang: "en" | "hi" }) {
                       add({ id: h.id, name: h.name, city: h.cityName ?? h.city });
                       setQ("");
                     }}
-                    className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs hover:bg-teal-50"
+                    className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs hover:bg-brand-50"
                   >
                     <span className="min-w-0">
                       <span className="block truncate font-semibold text-slate-900">{h.name}</span>
@@ -95,7 +95,7 @@ export function EmergencyHospitalPrefs({ lang }: { lang: "en" | "hi" }) {
                         {h.hasEmergency ? " · 24x7 ER" : ""}
                       </span>
                     </span>
-                    <Plus className="h-4 w-4 shrink-0 text-[#0F766E]" />
+                    <Plus className="h-4 w-4 shrink-0 text-brand-700" />
                   </button>
                 </li>
               ))}

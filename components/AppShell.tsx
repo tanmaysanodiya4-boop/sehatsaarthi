@@ -607,7 +607,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const MobileFactIcon = infoFacts[mobileFactIdx]?.icon ?? Building2;
 
   return (
-    <div className="min-h-screen flex flex-col overflow-x-hidden bg-[#F8FAFC] text-slate-900">
+    <div className="min-h-screen flex flex-col overflow-x-hidden bg-cream text-slate-900">
       {/* Offline Banner */}
       {!isOnline && (
         <div
@@ -627,15 +627,15 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       {/* Sleek Dark-Emerald Header */}
-      <header className="sticky top-0 z-40 border-b border-teal-500/20 bg-[#071C19]/95 text-white backdrop-blur-md shadow-sm">
+      <header className="sticky top-0 z-40 border-b border-brand-500/20 bg-night/95 text-white backdrop-blur-md shadow-sm">
         <div className="mx-auto flex h-16 max-w-shell items-center justify-between gap-1.5 px-2.5 sm:gap-2 sm:px-6 lg:px-8">
           {/* Left: Brand + Max 5 Compact Dropdown Tabs (Desktop) */}
           <div className="flex min-w-0 items-center gap-3 xl:gap-5">
             <Link
               href="/"
-              className="flex shrink-0 items-center gap-2 text-white focus-visible:outline-teal-300"
+              className="flex shrink-0 items-center gap-2 text-white focus-visible:outline-brand-300"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-teal-400 to-teal-700 text-white shadow-sm ring-1 ring-white/25 sm:h-9 sm:w-9">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-700 text-white shadow-sm ring-1 ring-white/25 sm:h-9 sm:w-9">
                 <HeartPulse className="h-4 w-4 sm:h-5 sm:w-5" />
               </span>
               <span className="truncate text-sm font-extrabold tracking-tight max-[359px]:hidden sm:text-base">
@@ -667,14 +667,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                       aria-haspopup="menu"
                       className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[12.5px] font-semibold transition-all whitespace-nowrap 2xl:px-2.5 ${
                         isOpen || isRouteActive
-                          ? "bg-teal-500/20 text-teal-200 ring-1 ring-teal-400/35"
-                          : "text-teal-50/85 hover:bg-white/10 hover:text-white"
+                          ? "bg-brand-500/20 text-brand-200 ring-1 ring-brand-400/35"
+                          : "text-brand-50/85 hover:bg-white/10 hover:text-white"
                       }`}
                     >
                       <span>{lang === "hi" ? group.labelHi : group.labelEn}</span>
                       <ChevronDown
                         className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                          isOpen ? "rotate-180 text-teal-300" : "opacity-70"
+                          isOpen ? "rotate-180 text-brand-300" : "opacity-70"
                         }`}
                       />
                     </button>
@@ -684,7 +684,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       <div
                         role="menu"
                         aria-label={lang === "hi" ? group.labelHi : group.labelEn}
-                        className="absolute left-0 top-full z-50 mt-2.5 w-[356px] rounded-2xl border border-teal-500/25 bg-[#09211E]/95 p-3 text-white shadow-2xl backdrop-blur-xl"
+                        className="absolute left-0 top-full z-50 mt-2.5 w-[356px] rounded-2xl border border-brand-500/25 bg-night-soft/95 p-3 text-white shadow-2xl backdrop-blur-xl"
                       >
                         <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
                           <div className="min-w-0">
@@ -692,19 +692,19 @@ export function AppShell({ children }: { children: ReactNode }) {
                               <span>
                                 {lang === "hi" ? group.labelHi : group.labelEn}
                               </span>
-                              <span className="text-[11px] font-medium text-teal-300/80">
+                              <span className="text-[11px] font-medium text-brand-300/80">
                                 · {group.items.length}{" "}
                                 {lang === "hi" ? "सुविधाएं" : "tools"}
                               </span>
                             </div>
-                            <p className="truncate text-[11px] text-teal-100/65">
+                            <p className="truncate text-[11px] text-brand-100/65">
                               {lang === "hi" ? group.summaryHi : group.summaryEn}
                             </p>
                           </div>
                           <Link
                             href={group.primaryHref}
                             onClick={() => setOpenTabId(null)}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-teal-400/30 bg-teal-500/15 px-2.5 py-1 text-[11px] font-bold text-teal-200 transition hover:bg-teal-500/30"
+                            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-brand-400/30 bg-brand-500/15 px-2.5 py-1 text-[11px] font-bold text-brand-200 transition hover:bg-brand-500/30"
                           >
                             <span>{lang === "hi" ? group.ctaHi : group.ctaEn}</span>
                             <ArrowRight className="h-3 w-3" />
@@ -724,33 +724,33 @@ export function AppShell({ children }: { children: ReactNode }) {
                                   href={item.href}
                                   role="menuitem"
                                   onClick={() => setOpenTabId(null)}
-                                  className="group flex items-center gap-3 rounded-xl border border-transparent bg-white/[0.03] p-2.5 transition hover:border-teal-400/25 hover:bg-teal-500/15"
+                                  className="group flex items-center gap-3 rounded-xl border border-transparent bg-white/[0.03] p-2.5 transition hover:border-brand-400/25 hover:bg-brand-500/15"
                                 >
-                                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-teal-400/20 bg-teal-500/15 text-teal-300">
+                                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-brand-400/20 bg-brand-500/15 text-brand-300">
                                     <Icon className="h-4 w-4" />
                                   </span>
                                   <span className="min-w-0 flex-1">
                                     <span className="flex items-center gap-1.5">
-                                      <span className="truncate text-xs font-bold text-white group-hover:text-teal-200">
+                                      <span className="truncate text-xs font-bold text-white group-hover:text-brand-200">
                                         {lang === "hi"
                                           ? item.titleHi
                                           : item.titleEn}
                                       </span>
                                       {item.badgeEn && (
-                                        <span className="shrink-0 rounded-full bg-teal-400/15 px-1.5 py-0.5 text-[10px] font-semibold text-teal-200 ring-1 ring-teal-400/25">
+                                        <span className="shrink-0 rounded-full bg-brand-400/15 px-1.5 py-0.5 text-[10px] font-semibold text-brand-200 ring-1 ring-brand-400/25">
                                           {lang === "hi"
                                             ? item.badgeHi
                                             : item.badgeEn}
                                         </span>
                                       )}
                                     </span>
-                                    <span className="mt-0.5 block line-clamp-2 text-[11px] leading-snug text-teal-100/70">
+                                    <span className="mt-0.5 block line-clamp-2 text-[11px] leading-snug text-brand-100/70">
                                       {lang === "hi"
                                         ? item.descHi
                                         : item.descEn}
                                     </span>
                                   </span>
-                                  <ChevronRight className="h-4 w-4 shrink-0 text-teal-300/60 transition-transform group-hover:translate-x-0.5 group-hover:text-teal-200" />
+                                  <ChevronRight className="h-4 w-4 shrink-0 text-brand-300/60 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-200" />
                                 </Link>
                               );
                             })}
@@ -816,7 +816,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 aria-label={lang === "hi" ? "साइन इन" : "Sign in"}
                 className="hidden sm:inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
               >
-                <LogIn className="h-3.5 w-3.5 text-teal-200" />
+                <LogIn className="h-3.5 w-3.5 text-brand-200" />
                 <span>{lang === "hi" ? "साइन इन" : "Sign in"}</span>
               </button>
             ) : (
@@ -830,20 +830,20 @@ export function AppShell({ children }: { children: ReactNode }) {
                   aria-expanded={avatarOpen}
                   aria-haspopup="menu"
                   aria-label="Account menu"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-teal-300/60 bg-teal-600 text-xs font-extrabold text-white hover:bg-teal-500"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-brand-300/60 bg-brand-600 text-xs font-extrabold text-white hover:bg-brand-500"
                 >
                   {userInitial}
                 </button>
                 {avatarOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 z-50 mt-2 w-52 rounded-2xl border border-teal-500/25 bg-[#09211E] p-1.5 text-white shadow-2xl"
+                    className="absolute right-0 z-50 mt-2 w-52 rounded-2xl border border-brand-500/25 bg-night-soft p-1.5 text-white shadow-2xl"
                   >
                     <div className="border-b border-white/10 px-3 py-2">
                       <div className="truncate text-xs font-bold text-white">
                         {authUser.fullName || authUser.email}
                       </div>
-                      <div className="text-[11px] capitalize text-teal-200/80">
+                      <div className="text-[11px] capitalize text-brand-200/80">
                         {authUser.role.replace("_", " ")}
                       </div>
                     </div>
@@ -852,7 +852,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       role="menuitem"
                       className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium hover:bg-white/10"
                     >
-                      <Calendar className="h-3.5 w-3.5 text-teal-300" />
+                      <Calendar className="h-3.5 w-3.5 text-brand-300" />
                       <span>{lang === "hi" ? "मेरे अपॉइंटमेंट्स" : "My appointments"}</span>
                     </Link>
                     <Link
@@ -860,14 +860,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                       role="menuitem"
                       className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium hover:bg-white/10"
                     >
-                      <User className="h-3.5 w-3.5 text-teal-300" />
+                      <User className="h-3.5 w-3.5 text-brand-300" />
                       <span>{lang === "hi" ? "मेरा अकाउंट" : "Account"}</span>
                     </Link>
                     {authUser.role === "hospital_staff" && (
                       <Link
                         href="/portal"
                         role="menuitem"
-                        className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-teal-200 hover:bg-white/10"
+                        className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-brand-200 hover:bg-white/10"
                       >
                         <Building2 className="h-3.5 w-3.5" />
                         <span>{lang === "hi" ? "अस्पताल पोर्टल" : "Hospital portal"}</span>
@@ -909,7 +909,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-controls="sehat-left-dashboard"
               aria-label={lang === "hi" ? "डैशबोर्ड खोलें" : "Open Dashboard"}
               title={lang === "hi" ? "डैशबोर्ड" : "Dashboard"}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/15 sm:h-[40px] sm:w-[40px] bg-white/10 text-teal-100 transition hover:border-teal-300/40 hover:bg-teal-500/20 hover:text-white"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/15 sm:h-[40px] sm:w-[40px] bg-white/10 text-brand-100 transition hover:border-brand-300/40 hover:bg-brand-500/20 hover:text-white"
             >
               <DashboardSidebarIcon className="h-5 w-5" />
             </button>
@@ -923,8 +923,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               href="/health"
               className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
                 pathname.startsWith("/health")
-                  ? "bg-teal-500 text-slate-950 shadow-xs"
-                  : "border border-teal-500/25 bg-white/[0.06] text-teal-50 hover:bg-white/10"
+                  ? "bg-brand-500 text-slate-950 shadow-xs"
+                  : "border border-brand-500/25 bg-white/[0.06] text-brand-50 hover:bg-white/10"
               }`}
             >
               <BookOpen className="h-3.5 w-3.5 shrink-0" />
@@ -934,8 +934,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               href="/cost"
               className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
                 pathname.startsWith("/cost")
-                  ? "bg-teal-500 text-slate-950 shadow-xs"
-                  : "border border-teal-500/25 bg-white/[0.06] text-teal-50 hover:bg-white/10"
+                  ? "bg-brand-500 text-slate-950 shadow-xs"
+                  : "border border-brand-500/25 bg-white/[0.06] text-brand-50 hover:bg-white/10"
               }`}
             >
               <IndianRupee className="h-3.5 w-3.5 shrink-0" />
@@ -949,7 +949,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div
         role="region"
         aria-label={lang === "hi" ? "प्लेटफ़ॉर्म जानकारी" : "Platform highlights"}
-        className="sehat-info-strip border-b border-teal-500/15 bg-[#09211E] text-[11px] text-teal-100/85"
+        className="sehat-info-strip border-b border-brand-500/15 bg-night-soft text-[11px] text-brand-100/85"
       >
         <div className="mx-auto flex h-8 max-w-shell items-center px-3 sm:px-6 lg:px-8">
           {/* Desktop Continuous Glide with Soft Edge Fade */}
@@ -960,11 +960,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                 return (
                   <span
                     key={`${fact.id}-${idx}`}
-                    className="inline-flex shrink-0 items-center gap-1.5 font-medium text-teal-100/85"
+                    className="inline-flex shrink-0 items-center gap-1.5 font-medium text-brand-100/85"
                   >
-                    <Icon className="h-3 w-3 shrink-0 text-teal-300" />
+                    <Icon className="h-3 w-3 shrink-0 text-brand-300" />
                     <span>{lang === "hi" ? fact.hi : fact.en}</span>
-                    <span aria-hidden="true" className="ml-3 text-teal-500/50">
+                    <span aria-hidden="true" className="ml-3 text-brand-500/50">
                       •
                     </span>
                   </span>
@@ -975,8 +975,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           {/* Mobile Single Rotating Pill */}
           <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 overflow-hidden md:hidden">
-            <MobileFactIcon className="h-3 w-3 shrink-0 text-teal-300" />
-            <span className="truncate font-medium text-teal-100/90">
+            <MobileFactIcon className="h-3 w-3 shrink-0 text-brand-300" />
+            <span className="truncate font-medium text-brand-100/90">
               {lang === "hi"
                 ? infoFacts[mobileFactIdx]?.hi
                 : infoFacts[mobileFactIdx]?.en}
@@ -1001,7 +1001,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <aside
           id="sehat-left-dashboard"
           aria-label={lang === "hi" ? "डैशबोर्ड नेविगेशन" : "Dashboard Navigation"}
-          className={`relative flex h-full w-[300px] max-w-[85vw] flex-col border-r border-teal-500/20 bg-[#071C19] text-white shadow-2xl transition-transform duration-300 ease-out ${
+          className={`relative flex h-full w-[300px] max-w-[85vw] flex-col border-r border-brand-500/20 bg-night text-white shadow-2xl transition-transform duration-300 ease-out ${
             dashboardOpen ? "translate-x-0" : "-translate-x-full"
           }`}
         >
@@ -1012,14 +1012,14 @@ export function AppShell({ children }: { children: ReactNode }) {
               onClick={() => setDashboardOpen(false)}
               className="flex items-center gap-2.5"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-teal-400 to-teal-700 text-white">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-700 text-white">
                 <HeartPulse className="h-4 w-4" />
               </span>
               <div>
                 <div className="text-sm font-extrabold leading-none text-white">
                   {t.brandName}
                 </div>
-                <div className="mt-0.5 text-[10px] font-medium text-teal-300/80">
+                <div className="mt-0.5 text-[10px] font-medium text-brand-300/80">
                   {lang === "hi" ? "नेविगेशन डैशबोर्ड" : "Navigation Dashboard"}
                 </div>
               </div>
@@ -1029,7 +1029,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => setDashboardOpen(false)}
               aria-label={lang === "hi" ? "डैशबोर्ड बंद करें" : "Close dashboard"}
-              className="rounded-lg p-1.5 text-teal-200/80 hover:bg-white/10 hover:text-white"
+              className="rounded-lg p-1.5 text-brand-200/80 hover:bg-white/10 hover:text-white"
             >
               <X className="h-5 w-5" />
             </button>
@@ -1038,16 +1038,16 @@ export function AppShell({ children }: { children: ReactNode }) {
           {/* Drawer Account Card */}
           <div className="border-b border-white/10 px-4 py-3">
             {authUser ? (
-              <div className="space-y-2 rounded-xl border border-teal-500/25 bg-white/[0.04] p-3">
+              <div className="space-y-2 rounded-xl border border-brand-500/25 bg-white/[0.04] p-3">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-teal-600 text-xs font-extrabold text-white">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-xs font-extrabold text-white">
                     {userInitial}
                   </span>
                   <div className="min-w-0">
                     <div className="truncate text-xs font-bold text-white">
                       {authUser.fullName || authUser.email}
                     </div>
-                    <div className="text-[10px] capitalize text-teal-300/80">
+                    <div className="text-[10px] capitalize text-brand-300/80">
                       {authUser.role.replace("_", " ")}
                     </div>
                   </div>
@@ -1064,7 +1064,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <Link
                       href="/portal"
                       onClick={() => setDashboardOpen(false)}
-                      className="rounded-lg bg-teal-500/20 px-2.5 py-1 text-[11px] font-semibold text-teal-200"
+                      className="rounded-lg bg-brand-500/20 px-2.5 py-1 text-[11px] font-semibold text-brand-200"
                     >
                       {lang === "hi" ? "पोर्टल" : "Portal"}
                     </Link>
@@ -1088,12 +1088,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </div>
               </div>
             ) : (
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-teal-500/20 bg-white/[0.04] px-3 py-2.5">
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-brand-500/20 bg-white/[0.04] px-3 py-2.5">
                 <div className="text-xs">
                   <div className="font-bold text-white">
                     {lang === "hi" ? "अतिथि मोड" : "Guest Mode"}
                   </div>
-                  <div className="text-[10px] text-teal-200/75">
+                  <div className="text-[10px] text-brand-200/75">
                     {lang === "hi" ? "डिवाइस पर सुरक्षित" : "Saved locally"}
                   </div>
                 </div>
@@ -1103,7 +1103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     setDashboardOpen(false);
                     setSignInOpen(true);
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg bg-teal-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-teal-400"
+                  className="inline-flex items-center gap-1 rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-brand-400"
                 >
                   <LogIn className="h-3.5 w-3.5" />
                   <span>{lang === "hi" ? "साइन इन" : "Sign in"}</span>
@@ -1116,7 +1116,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
             {DASHBOARD_SECTIONS.map((sec) => (
               <div key={sec.id}>
-                <div className="px-2 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-teal-300/65">
+                <div className="px-2 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-brand-300/65">
                   {lang === "hi" ? sec.titleHi : sec.titleEn}
                 </div>
                 <div className="space-y-1">
@@ -1136,12 +1136,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                           onClick={() => setDashboardOpen(false)}
                           className={`flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
                             active
-                              ? "bg-teal-500/20 text-teal-200 ring-1 ring-teal-400/30"
-                              : "text-teal-50/85 hover:bg-white/[0.07] hover:text-white"
+                              ? "bg-brand-500/20 text-brand-200 ring-1 ring-brand-400/30"
+                              : "text-brand-50/85 hover:bg-white/[0.07] hover:text-white"
                           }`}
                         >
                           <span className="flex items-center gap-2.5 min-w-0">
-                            <Icon className="h-4 w-4 shrink-0 text-teal-300" />
+                            <Icon className="h-4 w-4 shrink-0 text-brand-300" />
                             <span className="truncate">
                               {lang === "hi" ? item.labelHi : item.labelEn}
                             </span>
@@ -1164,7 +1164,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   triggerInstall();
                   setDashboardOpen(false);
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-teal-400/30 bg-teal-500/15 px-3 py-2 text-xs font-bold text-teal-200 hover:bg-teal-500/25"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-brand-400/30 bg-brand-500/15 px-3 py-2 text-xs font-bold text-brand-200 hover:bg-brand-500/25"
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>{lang === "hi" ? "ऐप इंस्टॉल करें" : "Install App"}</span>
@@ -1173,7 +1173,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               href="/hospital/register"
               onClick={() => setDashboardOpen(false)}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/10 px-3 py-2 text-[11px] font-semibold text-teal-200/80 hover:bg-white/5"
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/10 px-3 py-2 text-[11px] font-semibold text-brand-200/80 hover:bg-white/5"
             >
               <Building2 className="h-3.5 w-3.5" />
               <span>
@@ -1217,7 +1217,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => setInstallHintOpen(false)}
-              className="w-full rounded-xl bg-[#0F766E] py-2 text-xs font-bold text-white"
+              className="w-full rounded-xl bg-brand-700 py-2 text-xs font-bold text-white"
             >
               {lang === "hi" ? "ठीक है" : "Done"}
             </button>
@@ -1286,7 +1286,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           className="fixed left-1/2 top-20 z-[60] -translate-x-1/2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-xl motion-safe:animate-page-in"
         >
           <span className="inline-flex items-center gap-2">
-            <UserCheck className="h-4 w-4 text-teal-300" />
+            <UserCheck className="h-4 w-4 text-brand-300" />
             {authToast}
           </span>
         </div>
@@ -1306,7 +1306,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mx-auto flex max-w-shell flex-col items-start justify-between gap-3 px-4 py-6 text-xs text-slate-600 sm:px-6 md:flex-row md:items-center lg:px-8">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 font-medium">
             <span className="inline-flex items-center gap-1.5 font-bold text-slate-900">
-              <Activity className="h-4 w-4 text-[#0F766E]" />
+              <Activity className="h-4 w-4 text-brand-700" />
               {t.brandName}
             </span>
             <span
@@ -1327,28 +1327,28 @@ export function AppShell({ children }: { children: ReactNode }) {
                   : "Offline mode"}
               </span>
             </span>
-            <Link href="/trust" className="font-semibold text-[#0F766E] hover:underline">
+            <Link href="/trust" className="font-semibold text-brand-700 hover:underline">
               {t.trustPage.trustLinkLabel}
             </Link>
-            <Link href="/health" className="hover:text-[#0F766E] hover:underline">
+            <Link href="/health" className="hover:text-brand-700 hover:underline">
               {lang === "hi" ? "हेल्थ बुक" : "Health Book"}
             </Link>
-            <Link href="/insights" className="hover:text-[#0F766E] hover:underline">
+            <Link href="/insights" className="hover:text-brand-700 hover:underline">
               {lang === "hi" ? "शहर अंतर्दृष्टि" : "City Insights"}
             </Link>
-            <Link href="/demo" className="text-[#0F766E] hover:underline">
+            <Link href="/demo" className="text-brand-700 hover:underline">
               {lang === "hi" ? "गाइडेड डेमो" : "Demo"}
             </Link>
             <Link href="/emergency" className="font-semibold text-red-600 hover:underline">
               {lang === "hi" ? "आपातकाल" : "Emergency"}
             </Link>
-            <Link href="/account" className="hover:text-[#0F766E] hover:underline">
+            <Link href="/account" className="hover:text-brand-700 hover:underline">
               {lang === "hi" ? "अकाउंट" : "Account"}
             </Link>
-            <Link href="/hospital/register" className="hover:text-[#0F766E] hover:underline">
+            <Link href="/hospital/register" className="hover:text-brand-700 hover:underline">
               {lang === "hi" ? "अस्पताल पोर्टल" : "Hospital Portal"}
             </Link>
-            <Link href="/admin" className="hover:text-[#0F766E] hover:underline">
+            <Link href="/admin" className="hover:text-brand-700 hover:underline">
               {lang === "hi" ? "एडमिन" : "Admin"}
             </Link>
           </div>

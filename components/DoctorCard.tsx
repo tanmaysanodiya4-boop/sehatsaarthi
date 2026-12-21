@@ -21,14 +21,14 @@ export const DoctorCard = React.memo(function DoctorCard({
     <div
       ref={cardRef}
       tabIndex={-1}
-      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm text-xs space-y-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
+      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm text-xs space-y-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 className="truncate text-sm font-extrabold text-slate-900">
             {d.displayName}
           </h2>
-          <div className="font-semibold text-[#0F766E]">
+          <div className="font-semibold text-brand-700">
             {d.specialty} · {d.qualification}
           </div>
         </div>
@@ -53,7 +53,7 @@ export const DoctorCard = React.memo(function DoctorCard({
           <span>{d.opdSchedule || "Mon–Sat OPD"}</span>
         </div>
         <div className="flex items-center gap-1 font-bold text-slate-800">
-          <Award className="h-3.5 w-3.5 shrink-0 text-[#0F766E]" />
+          <Award className="h-3.5 w-3.5 shrink-0 text-brand-700" />
           <span>
             ~₹{d.feeMin}–₹{d.feeMax} OPD (Modeled)
           </span>

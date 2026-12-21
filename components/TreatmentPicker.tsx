@@ -59,7 +59,7 @@ export function TreatmentPicker({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-left text-sm font-medium text-slate-900 transition-colors hover:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
+        className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-left text-sm font-medium text-slate-900 transition-colors hover:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700"
       >
         <div className="min-w-0">
           <span className="block truncate font-semibold">{selected?.name}</span>
@@ -80,7 +80,7 @@ export function TreatmentPicker({
               onChange={(e) => setQuery(e.target.value)}
               placeholder={searchPlaceholder}
               autoFocus
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm text-slate-900 focus:border-[#0F766E] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm text-slate-900 focus:border-brand-700 focus:bg-white focus:outline-none"
             />
           </div>
           <ul className="max-h-64 divide-y divide-slate-100 overflow-y-auto">
@@ -102,7 +102,7 @@ export function TreatmentPicker({
                       }}
                       className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors ${
                         active
-                          ? "bg-teal-50 font-semibold text-[#0F766E]"
+                          ? "bg-brand-50 font-semibold text-brand-700"
                           : "text-slate-700 hover:bg-slate-50"
                       }`}
                     >
@@ -113,7 +113,7 @@ export function TreatmentPicker({
                         </span>
                       </div>
                       {active && (
-                        <Check className="h-4 w-4 shrink-0 text-[#0F766E]" />
+                        <Check className="h-4 w-4 shrink-0 text-brand-700" />
                       )}
                     </button>
                   </li>

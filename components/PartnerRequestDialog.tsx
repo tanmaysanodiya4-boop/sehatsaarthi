@@ -140,7 +140,7 @@ export function PartnerRequestDialog({ hospital, kind, department, treatmentId, 
             type="button"
             onClick={onClose}
             aria-label={hi ? "बंद करें" : "Close"}
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
           >
             <X className="h-4 w-4" />
           </button>
@@ -160,7 +160,7 @@ export function PartnerRequestDialog({ hospital, kind, department, treatmentId, 
             {done.consult && (
               <div
                 className={`rounded-xl px-3 py-2 text-xs font-semibold ${
-                  done.consult.tier === "premium" ? "bg-teal-50 text-[#0F766E]" : "bg-amber-50 text-amber-900"
+                  done.consult.tier === "premium" ? "bg-brand-50 text-brand-700" : "bg-amber-50 text-amber-900"
                 }`}
               >
                 {hi ? done.consult.waitHi : done.consult.waitEn}
@@ -183,7 +183,7 @@ export function PartnerRequestDialog({ hospital, kind, department, treatmentId, 
             <div className="flex gap-2">
               <Link
                 href="/appointments"
-                className="rounded-xl bg-[#0F766E] px-4 py-2 text-xs font-bold text-white hover:bg-[#115E59]"
+                className="rounded-xl bg-brand-700 px-4 py-2 text-xs font-bold text-white hover:bg-brand-800"
               >
                 {hi ? "मेरे अनुरोध देखें" : "See my requests"}
               </Link>
@@ -202,7 +202,7 @@ export function PartnerRequestDialog({ hospital, kind, department, treatmentId, 
                 value={name}
                 onChange={(e) => setName(e.target.value.slice(0, 80))}
                 autoComplete="name"
-                className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-200"
+                className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-200"
               />
             </label>
             <label className="block text-xs font-semibold text-slate-700">
@@ -214,7 +214,7 @@ export function PartnerRequestDialog({ hospital, kind, department, treatmentId, 
                 onChange={(e) => setPhone(e.target.value.slice(0, 16))}
                 autoComplete="tel"
                 placeholder="98XXXXXXXX"
-                className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-200"
+                className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-200"
               />
             </label>
             {kind === "appointment" && (
@@ -225,7 +225,7 @@ export function PartnerRequestDialog({ hospital, kind, department, treatmentId, 
                   min={today}
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-200"
+                  className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-200"
                 />
               </label>
             )}
@@ -235,19 +235,19 @@ export function PartnerRequestDialog({ hospital, kind, department, treatmentId, 
                 value={reason}
                 onChange={(e) => setReason(e.target.value.slice(0, 400))}
                 rows={2}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-200"
+                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-200"
               />
             </label>
 
-            <label className="flex items-start gap-2 rounded-xl border border-teal-200 bg-teal-50/60 p-3 text-xs text-slate-800">
+            <label className="flex items-start gap-2 rounded-xl border border-brand-200 bg-brand-50/60 p-3 text-xs text-slate-800">
               <input
                 type="checkbox"
                 checked={consent}
                 onChange={(e) => setConsent(e.target.checked)}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-[#0F766E]"
+                className="mt-0.5 h-4 w-4 shrink-0 accent-brand-700"
               />
               <span>
-                <ShieldCheck className="mr-1 inline h-3.5 w-3.5 text-[#0F766E]" aria-hidden />
+                <ShieldCheck className="mr-1 inline h-3.5 w-3.5 text-brand-700" aria-hidden />
                 {hi ? consentTextHi(hospital.name) : consentText(hospital.name)}
               </span>
             </label>
@@ -269,7 +269,7 @@ export function PartnerRequestDialog({ hospital, kind, department, treatmentId, 
             <button
               type="submit"
               disabled={busy || !consent}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 text-sm font-bold text-white hover:bg-[#115E59] disabled:opacity-50"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800 disabled:opacity-50"
             >
               {busy && <Loader2 className="h-4 w-4 animate-spin" />}
               {kind === "online_consult"

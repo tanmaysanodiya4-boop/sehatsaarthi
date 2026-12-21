@@ -93,13 +93,13 @@ export function HospitalFilters({
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-          <SlidersHorizontal className="h-4 w-4 text-[#0F766E]" />
+          <SlidersHorizontal className="h-4 w-4 text-brand-700" />
           <span>{hp.filtersTitle}</span>
         </div>
         <button
           type="button"
           onClick={onReset}
-          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-[#0F766E] hover:bg-teal-50"
+          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-50"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           <span>{hp.resetFilters}</span>
@@ -114,7 +114,7 @@ export function HospitalFilters({
           value={filters.search}
           onChange={(e) => onChange({ ...filters, search: e.target.value })}
           placeholder={hp.searchPlaceholder}
-          className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-8 text-sm text-slate-900 focus:border-[#0F766E] focus:bg-white focus:outline-none"
+          className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-8 text-sm text-slate-900 focus:border-brand-700 focus:bg-white focus:outline-none"
         />
         {filters.search && (
           <button
@@ -141,7 +141,7 @@ export function HospitalFilters({
             id="district-filter-select"
             value={filters.districtId}
             onChange={(e) => onChange({ ...filters, districtId: e.target.value })}
-            className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 focus:border-[#0F766E] focus:bg-white"
+            className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 focus:border-brand-700 focus:bg-white"
           >
             <option value="All">All Districts (55)</option>
             {districts.map((d) => (
@@ -165,8 +165,8 @@ export function HospitalFilters({
               onClick={() => onChange({ ...filters, careLevel: lvl })}
               className={`min-h-[34px] rounded-xl px-2.5 py-1 text-xs font-semibold transition-colors ${
                 filters.careLevel === lvl
-                  ? "bg-[#0F766E] text-white"
-                  : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-teal-50"
+                  ? "bg-brand-700 text-white"
+                  : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-brand-50"
               }`}
             >
               {lvl === 0 ? "All" : `L${lvl}`}
@@ -188,7 +188,7 @@ export function HospitalFilters({
               onClick={() => onChange({ ...filters, type: ht })}
               className={`min-h-[40px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
                 filters.type === ht
-                  ? "border-[#0F766E] bg-[#0F766E] text-white"
+                  ? "border-brand-700 bg-brand-700 text-white"
                   : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
               }`}
             >
@@ -209,7 +209,7 @@ export function HospitalFilters({
           onChange={(e) =>
             onChange({ ...filters, emergencyOnly: e.target.checked })
           }
-          className="h-4 w-4 rounded border-slate-300 text-[#0F766E] focus:ring-[#0F766E]"
+          className="h-4 w-4 rounded border-slate-300 text-brand-700 focus:ring-brand-700"
         />
       </label>
 
@@ -219,7 +219,7 @@ export function HospitalFilters({
           <span className="font-bold uppercase tracking-wider text-slate-500">
             {hp.maxDistanceLabel}
           </span>
-          <span className="font-semibold text-[#0F766E]">
+          <span className="font-semibold text-brand-700">
             {isAnyDistance ? hp.anyDistance : `≤ ${filters.maxDistanceKm} km`}
           </span>
         </div>
@@ -233,7 +233,7 @@ export function HospitalFilters({
             const val = Number(e.target.value);
             onChange({ ...filters, maxDistanceKm: val >= 50 ? 500 : val });
           }}
-          className="w-full accent-[#0F766E]"
+          className="w-full accent-brand-700"
         />
       </div>
 
@@ -243,7 +243,7 @@ export function HospitalFilters({
           <span className="font-bold uppercase tracking-wider text-slate-500">
             {hp.maxCostLabel}
           </span>
-          <span className="font-semibold text-[#0F766E]">
+          <span className="font-semibold text-brand-700">
             {isAnyCost
               ? hp.anyCost
               : `≤ ₹${filters.maxEstimatedCost.toLocaleString("en-IN")}`}
@@ -258,7 +258,7 @@ export function HospitalFilters({
           onChange={(e) =>
             onChange({ ...filters, maxEstimatedCost: Number(e.target.value) })
           }
-          className="w-full accent-[#0F766E]"
+          className="w-full accent-brand-700"
         />
       </div>
 
@@ -275,7 +275,7 @@ export function HospitalFilters({
               onClick={() => onChange({ ...filters, minRating: r })}
               className={`min-h-[38px] rounded-xl border px-2 py-1 text-xs font-semibold transition-colors ${
                 filters.minRating === r
-                  ? "border-[#0F766E] bg-teal-50 text-[#0F766E] ring-1 ring-[#0F766E]"
+                  ? "border-brand-700 bg-brand-50 text-brand-700 ring-1 ring-brand-700"
                   : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
               }`}
             >
@@ -300,8 +300,8 @@ export function HospitalFilters({
                 onClick={() => toggleSpecialty(spec)}
                 className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
                   active
-                    ? "border-[#0F766E] bg-[#0F766E] text-white"
-                    : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-teal-50/50"
+                    ? "border-brand-700 bg-brand-700 text-white"
+                    : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-brand-50/50"
                 }`}
               >
                 {spec}
@@ -326,7 +326,7 @@ export function HospitalFilters({
                 onClick={() => toggleFacility(fac)}
                 className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
                   active
-                    ? "border-[#0F766E] bg-teal-50 text-[#0F766E] ring-1 ring-[#0F766E]"
+                    ? "border-brand-700 bg-brand-50 text-brand-700 ring-1 ring-brand-700"
                     : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                 }`}
               >

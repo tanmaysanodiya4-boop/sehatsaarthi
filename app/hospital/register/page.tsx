@@ -117,7 +117,7 @@ export default function HospitalRegisterPage() {
 
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 text-xs font-bold text-[#0F766E]">
+          <div className="inline-flex items-center gap-2 text-xs font-bold text-brand-700">
             <Building2 className="h-4 w-4" />
             <span>
               {lang === "hi" ? "अस्पताल पोर्टल ऑनबोर्डिंग" : "Hospital Listing Onboarding"}
@@ -136,7 +136,7 @@ export default function HospitalRegisterPage() {
         {userRole === "hospital_staff" && (
           <Link
             href="/portal"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2 text-xs font-bold text-white hover:bg-[#115E59]"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-brand-700 px-4 py-2 text-xs font-bold text-white hover:bg-brand-800"
           >
             <ShieldCheck className="h-4 w-4" />
             <span>{lang === "hi" ? "अस्पताल पोर्टल खोलें" : "Open Hospital Portal"}</span>
@@ -145,7 +145,7 @@ export default function HospitalRegisterPage() {
       </header>
 
       {!authenticated && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-200 bg-teal-50/70 p-4 text-xs text-teal-950">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-200 bg-brand-50/70 p-4 text-xs text-brand-950">
           <span>
             {lang === "hi"
               ? "दावा जमा करने के लिए कृपया पहले साइन इन या नया खाता बनाएं।"
@@ -154,13 +154,13 @@ export default function HospitalRegisterPage() {
           <div className="flex gap-2">
             <Link
               href="/login?next=/hospital/register"
-              className="rounded-xl bg-[#0F766E] px-3.5 py-2 font-bold text-white"
+              className="rounded-xl bg-brand-700 px-3.5 py-2 font-bold text-white"
             >
               {lang === "hi" ? "साइन इन" : "Sign in"}
             </Link>
             <Link
               href="/signup"
-              className="rounded-xl border border-teal-300 bg-white px-3.5 py-2 font-bold text-[#0F766E]"
+              className="rounded-xl border border-brand-300 bg-white px-3.5 py-2 font-bold text-brand-700"
             >
               {lang === "hi" ? "खाता बनाएं" : "Sign up"}
             </Link>
@@ -206,7 +206,7 @@ export default function HospitalRegisterPage() {
                     ? "अस्पताल का नाम या शहर (भोपाल, इंदौर, विदिशा)..."
                     : "Hospital name or city (Bhopal, Indore, Vidisha)..."
                 }
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 focus:border-[#0F766E] focus:bg-white focus:outline-none"
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 focus:border-brand-700 focus:bg-white focus:outline-none"
               />
             </div>
             <button
@@ -227,8 +227,8 @@ export default function HospitalRegisterPage() {
                   onClick={() => setSelectedFacilityId(f.id)}
                   className={`flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left transition-colors ${
                     selected
-                      ? "border-[#0F766E] bg-teal-50/70"
-                      : "border-slate-200 bg-slate-50/50 hover:border-teal-300"
+                      ? "border-brand-700 bg-brand-50/70"
+                      : "border-slate-200 bg-slate-50/50 hover:border-brand-300"
                   }`}
                 >
                   <div className="min-w-0">
@@ -275,7 +275,7 @@ export default function HospitalRegisterPage() {
                 value={registrationNo}
                 onChange={(e) => setRegistrationNo(e.target.value)}
                 placeholder="e.g. MP-CEA-2026-114"
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-[#0F766E] focus:bg-white focus:outline-none"
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-brand-700 focus:bg-white focus:outline-none"
               />
             </label>
 
@@ -287,14 +287,14 @@ export default function HospitalRegisterPage() {
                 value={contactPhone}
                 onChange={(e) => setContactPhone(e.target.value)}
                 placeholder="9893XXXXXX"
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-[#0F766E] focus:bg-white focus:outline-none"
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-brand-700 focus:bg-white focus:outline-none"
               />
             </label>
 
             <button
               type="submit"
               disabled={!authenticated || !selectedFacilityId || loading}
-              className="inline-flex min-h-[46px] w-full items-center justify-center rounded-xl bg-[#0F766E] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#115E59] disabled:opacity-50"
+              className="inline-flex min-h-[46px] w-full items-center justify-center rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-800 disabled:opacity-50"
             >
               {loading
                 ? lang === "hi"
@@ -321,7 +321,7 @@ export default function HospitalRegisterPage() {
                       {c.facility_name || c.facility_id}
                     </span>
                     <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] font-bold uppercase text-slate-700 ring-1 ring-slate-200">
-                      <Clock className="h-3 w-3 text-[#0F766E]" />
+                      <Clock className="h-3 w-3 text-brand-700" />
                       {c.status}
                     </span>
                   </div>

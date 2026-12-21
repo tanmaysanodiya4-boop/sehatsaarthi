@@ -63,7 +63,7 @@ export function ScanInputPanel({
             onClick={() => onInputModeChange("upload")}
             className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold ${
               inputMode === "upload"
-                ? "bg-[#0F766E] text-white"
+                ? "bg-brand-700 text-white"
                 : "border border-slate-200 bg-slate-50 text-slate-700"
             }`}
           >
@@ -77,7 +77,7 @@ export function ScanInputPanel({
             onClick={() => onInputModeChange("paste")}
             className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold ${
               inputMode === "paste"
-                ? "bg-[#0F766E] text-white"
+                ? "bg-brand-700 text-white"
                 : "border border-slate-200 bg-slate-50 text-slate-700"
             }`}
           >
@@ -86,7 +86,7 @@ export function ScanInputPanel({
           </button>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-[11px] font-bold text-[#0F766E]">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-[11px] font-bold text-brand-700">
           <Lock className="h-3 w-3" />
           <span>
             {lang === "hi"
@@ -99,7 +99,7 @@ export function ScanInputPanel({
       {/* Synthetic Samples Row */}
       <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
         <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-          <Sparkles className="h-3.5 w-3.5 text-[#0F766E]" />
+          <Sparkles className="h-3.5 w-3.5 text-brand-700" />
           <span>
             {lang === "hi"
               ? "तुरंत टेस्ट करने के लिए सिंथेटिक नमूना लोड करें:"
@@ -112,7 +112,7 @@ export function ScanInputPanel({
               key={s.id}
               type="button"
               onClick={() => onLoadSample(s.id)}
-              className="rounded-xl border border-teal-200 bg-white px-3 py-1.5 text-left text-xs font-semibold text-slate-800 hover:border-[#0F766E] hover:bg-teal-50"
+              className="rounded-xl border border-brand-200 bg-white px-3 py-1.5 text-left text-xs font-semibold text-slate-800 hover:border-brand-700 hover:bg-brand-50"
             >
               <div>{s.label}</div>
               {s.sublabel && (
@@ -143,8 +143,8 @@ export function ScanInputPanel({
             </select>
           </div>
 
-          <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-6 text-center transition hover:border-[#0F766E] hover:bg-teal-50/30">
-            <Upload className="h-7 w-7 text-[#0F766E]" />
+          <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-6 text-center transition hover:border-brand-700 hover:bg-brand-50/30">
+            <Upload className="h-7 w-7 text-brand-700" />
             <span className="mt-2 text-xs font-bold text-slate-800">
               {lang === "hi"
                 ? "फ़ोटो (PNG/JPG) या PDF चुनें"
@@ -165,13 +165,13 @@ export function ScanInputPanel({
 
           {ocrProgress !== null && (
             <div className="space-y-1">
-              <div className="flex justify-between text-xs font-semibold text-teal-800">
+              <div className="flex justify-between text-xs font-semibold text-brand-800">
                 <span>{ocrStatusText || "Running browser OCR..."}</span>
                 <span>{ocrProgress}%</span>
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
                 <div
-                  className="h-full rounded-full bg-[#0F766E] transition-all"
+                  className="h-full rounded-full bg-brand-700 transition-all"
                   style={{ width: `${ocrProgress}%` }}
                 />
               </div>
@@ -191,12 +191,12 @@ export function ScanInputPanel({
             value={rawText}
             onChange={(e) => onRawTextChange(e.target.value)}
             placeholder={pastePlaceholder}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-xs text-slate-900 focus:border-[#0F766E] focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-xs text-slate-900 focus:border-brand-700 focus:bg-white focus:outline-none"
           />
           <button
             type="button"
             onClick={() => onParseText(rawText)}
-            className="rounded-xl bg-[#0F766E] px-4 py-2 text-xs font-bold text-white hover:bg-[#115E59]"
+            className="rounded-xl bg-brand-700 px-4 py-2 text-xs font-bold text-white hover:bg-brand-800"
           >
             {parseButtonLabel}
           </button>

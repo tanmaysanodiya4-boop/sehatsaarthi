@@ -37,7 +37,7 @@ export default function GlobalErrorPage({
         <button
           type="button"
           onClick={() => reset()}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0F766E] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#115E59]"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-brand-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-800"
         >
           <RotateCcw className="h-4 w-4" />
           <span>{lang === "hi" ? "पुनः प्रयास करें" : "Try again"}</span>
@@ -45,7 +45,7 @@ export default function GlobalErrorPage({
 
         <Link
           href="/"
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:border-[#0F766E] hover:text-[#0F766E]"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:border-brand-700 hover:text-brand-700"
         >
           <Home className="h-4 w-4" />
           <span>{lang === "hi" ? "होम पर लौटें" : "Back to Home"}</span>

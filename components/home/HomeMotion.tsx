@@ -104,13 +104,13 @@ export function HomeSplash({ lang }: { lang: "en" | "hi" }) {
   return (
     <div
       aria-hidden="true"
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-gradient-to-b from-[#F3FBF8] to-[#E6F5F0] ${
+      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-gradient-to-b from-cream to-brand-100 ${
         phase === "out" ? "sehat-splash-out" : ""
       }`}
     >
       <div className="relative flex h-20 w-20 items-center justify-center">
-        <span className="sehat-ring absolute inset-0 rounded-3xl bg-teal-400/40" />
-        <span className="relative flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-teal-500 to-[#0F766E] text-white shadow-xl">
+        <span className="sehat-ring absolute inset-0 rounded-3xl bg-brand-400/40" />
+        <span className="relative flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-xl">
           <HeartPulse className="h-10 w-10" />
         </span>
       </div>
@@ -118,13 +118,13 @@ export function HomeSplash({ lang }: { lang: "en" | "hi" }) {
         <path
           className="sehat-ecg"
           d="M0 20 H60 L70 20 L78 6 L88 34 L96 12 L102 20 H200"
-          stroke="#0F766E"
+          stroke="#275636"
           strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
       </svg>
-      <p className="mt-3 text-sm font-semibold text-[#0F766E]">
+      <p className="mt-3 text-sm font-semibold text-brand-700">
         {lang === "hi" ? "सेहतसारथी · आपके साथ" : "SehatSaarthi · with you, every step"}
       </p>
     </div>

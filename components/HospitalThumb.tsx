@@ -3,9 +3,9 @@ import React from "react";
 type HospitalKind = "government" | "trust" | "private";
 
 const PALETTE: Record<HospitalKind, { sky: [string, string]; wall: string; roof: string; accent: string }> = {
-  government: { sky: ["#DBEAFE", "#EFF6FF"], wall: "#F8FAFC", roof: "#1D4ED8", accent: "#2563EB" },
+  government: { sky: ["#DBEAFE", "#EFF6FF"], wall: "#F9F7F0", roof: "#1D4ED8", accent: "#2563EB" },
   trust: { sky: ["#FFEDD5", "#FFF7ED"], wall: "#FFFBF5", roof: "#C2410C", accent: "#EA580C" },
-  private: { sky: ["#CCFBF1", "#F0FDFA"], wall: "#FFFFFF", roof: "#0F766E", accent: "#0D9488" },
+  private: { sky: ["#E2E7F5", "#F2F4FB"], wall: "#FFFFFF", roof: "#275636", accent: "#0D9488" },
 };
 
 function hash(s: string) {

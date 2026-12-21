@@ -105,7 +105,7 @@ export default function CityDeepReportClient({
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link
           href={`/insights?cities=${encodeURIComponent(city.slug)}`}
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-800 hover:text-teal-900"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-800 hover:text-brand-900"
         >
           <ArrowLeft className="h-4 w-4" />
           {lang === "hi" ? "शहर तुलना पर लौटें" : "Back to City Compare"}
@@ -128,7 +128,7 @@ export default function CityDeepReportClient({
           <button
             type="button"
             onClick={handlePrint}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-800"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-800"
           >
             <Printer className="h-3.5 w-3.5" />
             {lang === "hi" ? "प्रिंट / PDF सहेजें" : "Print / Save PDF"}
@@ -141,7 +141,7 @@ export default function CityDeepReportClient({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-bold text-teal-800">
+              <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-bold text-brand-800">
                 HBP Tier {city.tier_label}
               </span>
               <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
@@ -162,7 +162,7 @@ export default function CityDeepReportClient({
           </div>
           <Link
             href={`/find-care?tab=hospitals&city=${encodeURIComponent(city.city_name)}`}
-            className="rounded-xl bg-teal-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-teal-800 print:hidden"
+            className="rounded-xl bg-brand-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-brand-800 print:hidden"
           >
             {lang === "hi" ? "यहाँ अस्पताल खोजें" : `Browse ${city.city_name} Hospitals`}
           </Link>
@@ -208,7 +208,7 @@ export default function CityDeepReportClient({
                     }
                     className={`block rounded-lg px-2.5 py-1.5 font-medium transition ${
                       openSections.has(sec.id)
-                        ? "bg-teal-50 text-teal-800"
+                        ? "bg-brand-50 text-brand-800"
                         : "text-slate-600 hover:bg-slate-50"
                     }`}
                   >
@@ -226,7 +226,7 @@ export default function CityDeepReportClient({
           <AccordionSection
             id="overview"
             title={lang === "hi" ? SECTIONS[0].hi : SECTIONS[0].en}
-            icon={<Activity className="h-4 w-4 text-teal-700" />}
+            icon={<Activity className="h-4 w-4 text-brand-700" />}
             open={openSections.has("overview")}
             onToggle={() => toggleSection("overview")}
             badge={<ProvenanceBadge provenance="derived" compact />}
@@ -263,7 +263,7 @@ export default function CityDeepReportClient({
           <AccordionSection
             id="facilities"
             title={lang === "hi" ? SECTIONS[1].hi : SECTIONS[1].en}
-            icon={<Building2 className="h-4 w-4 text-teal-700" />}
+            icon={<Building2 className="h-4 w-4 text-brand-700" />}
             open={openSections.has("facilities")}
             onToggle={() => toggleSection("facilities")}
             badge={<ProvenanceBadge provenance="osm" compact />}
@@ -372,7 +372,7 @@ export default function CityDeepReportClient({
           <AccordionSection
             id="specialties"
             title={lang === "hi" ? SECTIONS[2].hi : SECTIONS[2].en}
-            icon={<Stethoscope className="h-4 w-4 text-teal-700" />}
+            icon={<Stethoscope className="h-4 w-4 text-brand-700" />}
             open={openSections.has("specialties")}
             onToggle={() => toggleSection("specialties")}
             badge={<ProvenanceBadge provenance="modeled" compact />}
@@ -446,7 +446,7 @@ export default function CityDeepReportClient({
           <AccordionSection
             id="costs"
             title={lang === "hi" ? SECTIONS[4].hi : SECTIONS[4].en}
-            icon={<IndianRupee className="h-4 w-4 text-teal-700" />}
+            icon={<IndianRupee className="h-4 w-4 text-brand-700" />}
             open={openSections.has("costs")}
             onToggle={() => toggleSection("costs")}
             badge={<ProvenanceBadge provenance="modeled" compact />}
@@ -494,7 +494,7 @@ export default function CityDeepReportClient({
           <AccordionSection
             id="quality"
             title={lang === "hi" ? SECTIONS[5].hi : SECTIONS[5].en}
-            icon={<ShieldCheck className="h-4 w-4 text-teal-700" />}
+            icon={<ShieldCheck className="h-4 w-4 text-brand-700" />}
             open={openSections.has("quality")}
             onToggle={() => toggleSection("quality")}
             badge={<ProvenanceBadge provenance="derived" compact />}
@@ -549,7 +549,7 @@ export default function CityDeepReportClient({
                         </span>
                         <ProvenanceBadge provenance="demo" compact />
                       </div>
-                      <div className="mt-0.5 text-teal-800 font-medium">
+                      <div className="mt-0.5 text-brand-800 font-medium">
                         {doc.specialty} {doc.qualification ? `· ${doc.qualification}` : ""}
                       </div>
                       <div className="mt-1 text-slate-600">{doc.facility_name}</div>
@@ -599,7 +599,7 @@ export default function CityDeepReportClient({
           <AccordionSection
             id="gaps"
             title={lang === "hi" ? SECTIONS[7].hi : SECTIONS[7].en}
-            icon={<Compass className="h-4 w-4 text-teal-700" />}
+            icon={<Compass className="h-4 w-4 text-brand-700" />}
             open={openSections.has("gaps")}
             onToggle={() => toggleSection("gaps")}
             badge={<ProvenanceBadge provenance="derived" compact />}
@@ -653,7 +653,7 @@ export default function CityDeepReportClient({
           <AccordionSection
             id="provenance"
             title={lang === "hi" ? SECTIONS[8].hi : SECTIONS[8].en}
-            icon={<Database className="h-4 w-4 text-teal-700" />}
+            icon={<Database className="h-4 w-4 text-brand-700" />}
             open={openSections.has("provenance")}
             onToggle={() => toggleSection("provenance")}
           >
@@ -686,7 +686,7 @@ export default function CityDeepReportClient({
           <AccordionSection
             id="similar"
             title={lang === "hi" ? SECTIONS[9].hi : SECTIONS[9].en}
-            icon={<Compass className="h-4 w-4 text-teal-700" />}
+            icon={<Compass className="h-4 w-4 text-brand-700" />}
             open={openSections.has("similar")}
             onToggle={() => toggleSection("similar")}
           >
@@ -711,7 +711,7 @@ export default function CityDeepReportClient({
                   <div className="flex gap-2">
                     <Link
                       href={`/insights?cities=${encodeURIComponent(city.slug)},${encodeURIComponent(sim.slug)}`}
-                      className="rounded-lg bg-teal-700 px-2.5 py-1.5 font-semibold text-white hover:bg-teal-800"
+                      className="rounded-lg bg-brand-700 px-2.5 py-1.5 font-semibold text-white hover:bg-brand-800"
                     >
                       Compare
                     </Link>

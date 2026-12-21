@@ -33,14 +33,14 @@ export function MyHospitalRequests() {
     <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-          <Handshake className="h-4 w-4 text-[#0F766E]" />
+          <Handshake className="h-4 w-4 text-brand-700" />
           {hi ? "पार्टनर अस्पतालों को भेजे अनुरोध" : "Requests sent to partner hospitals"}
         </h2>
         <div className="flex gap-3 text-xs font-bold">
-          <Link href="/find-care?tab=hospitals&partner=1" className="text-[#0F766E] underline">
+          <Link href="/find-care?tab=hospitals&partner=1" className="text-brand-700 underline">
             {hi ? "अपॉइंटमेंट माँगें" : "Request an appointment"}
           </Link>
-          <Link href="/premium" className="text-[#0F766E] underline">
+          <Link href="/premium" className="text-brand-700 underline">
             {hi ? "डॉक्टर से ऑनलाइन बात" : "Talk to a doctor online"}
           </Link>
         </div>
@@ -68,7 +68,7 @@ export function MyHospitalRequests() {
                     {l.preferred_date ? ` · ${l.preferred_date}` : ""}
                   </span>
                 )}
-                <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-[#0F766E]">{l.status}</span>
+                <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-700">{l.status}</span>
               </p>
               <p className="mt-1 flex items-start gap-1 text-[11px] text-slate-500">
                 <ShieldCheck className="mt-0.5 h-3 w-3 shrink-0" />

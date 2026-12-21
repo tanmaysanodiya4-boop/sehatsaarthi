@@ -33,7 +33,7 @@ export function NextAppointmentWidget() {
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-4 p-5">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0F766E]">
+          <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-700">
             <Calendar className="h-3.5 w-3.5" />
             {lang === "hi" ? "अगला अपॉइंटमेंट" : "Next Appointment"}
           </div>
@@ -45,7 +45,7 @@ export function NextAppointmentWidget() {
               {nextAppt.treatmentName || nextAppt.treatmentId}
             </span>
             <span>· {nextAppt.city}</span>
-            <span className="inline-flex items-center font-semibold text-[#0F766E]">
+            <span className="inline-flex items-center font-semibold text-brand-700">
               · <IndianRupee className="h-3 w-3" />
               {nextAppt.budget.toLocaleString("en-IN")}
             </span>

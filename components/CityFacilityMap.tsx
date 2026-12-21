@@ -37,7 +37,7 @@ export default function CityFacilityMap({
             ? "#2563EB"
             : f.facility_type === "trust_hospital"
             ? "#D97706"
-            : "#0F766E";
+            : "#275636";
           return (
             <CircleMarker
               key={f.id}
@@ -57,7 +57,7 @@ export default function CityFacilityMap({
                     {f.facility_type.replace(/_/g, " ")} · Level {f.care_level}
                   </div>
                   {f.quality_index !== null && (
-                    <div className="text-teal-700">
+                    <div className="text-brand-700">
                       Quality Index (modeled): {f.quality_index}/100
                     </div>
                   )}

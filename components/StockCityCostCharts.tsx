@@ -38,7 +38,7 @@ import type { HospitalType, RoomType, Treatment } from "@/lib/types";
 import { formatInr } from "@/components/CostCharts";
 
 const SERIES_PALETTE = [
-  "#0F766E", // Base city - Deep Teal
+  "#275636", // Base city - Deep Teal
   "#2563EB", // Blue
   "#D97706", // Amber
   "#7C3AED", // Violet
@@ -115,7 +115,7 @@ function CandlestickBarShape(props: {
       ? "#059669"
       : expected > baseExpected
       ? "#DC2626"
-      : "#0F766E";
+      : "#275636";
 
   return (
     <g>
@@ -483,7 +483,7 @@ export function StockCityCostCharts({
             <button
               type="button"
               onClick={applyPresetTierY}
-              className="rounded-xl border border-teal-200 bg-teal-50 px-2.5 py-1.5 text-[11px] font-bold text-[#0F766E] hover:bg-teal-100"
+              className="rounded-xl border border-brand-200 bg-brand-50 px-2.5 py-1.5 text-[11px] font-bold text-brand-700 hover:bg-brand-100"
             >
               Major cities (Y)
             </button>
@@ -565,7 +565,7 @@ export function StockCityCostCharts({
               <button
                 type="button"
                 onClick={() => setPickerOpen((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#0F766E] px-3 py-1 text-xs font-bold text-[#0F766E] hover:bg-teal-50"
+                className="inline-flex items-center gap-1 rounded-full border border-dashed border-brand-700 px-3 py-1 text-xs font-bold text-brand-700 hover:bg-brand-50"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>
@@ -606,7 +606,7 @@ export function StockCityCostCharts({
                               setPickerQuery("");
                             }}
                             className={`flex w-full items-center justify-between px-2.5 py-2 text-left hover:bg-slate-50 ${
-                              chosen ? "font-bold text-[#0F766E]" : ""
+                              chosen ? "font-bold text-brand-700" : ""
                             }`}
                           >
                             <span>
@@ -642,7 +642,7 @@ export function StockCityCostCharts({
             onClick={() => setChartTab("trend")}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
               chartTab === "trend"
-                ? "bg-white text-[#0F766E] shadow-2xs"
+                ? "bg-white text-brand-700 shadow-2xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
@@ -656,7 +656,7 @@ export function StockCityCostCharts({
             onClick={() => setChartTab("range")}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
               chartTab === "range"
-                ? "bg-white text-[#0F766E] shadow-2xs"
+                ? "bg-white text-brand-700 shadow-2xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
@@ -691,7 +691,7 @@ export function StockCityCostCharts({
                   onClick={() => setMetricMode("abs")}
                   className={`rounded-lg px-2.5 py-1 ${
                     metricMode === "abs"
-                      ? "bg-[#0F766E] text-white"
+                      ? "bg-brand-700 text-white"
                       : "text-slate-600"
                   }`}
                 >
@@ -702,7 +702,7 @@ export function StockCityCostCharts({
                   onClick={() => setMetricMode("pct")}
                   className={`rounded-lg px-2.5 py-1 ${
                     metricMode === "pct"
-                      ? "bg-[#0F766E] text-white"
+                      ? "bg-brand-700 text-white"
                       : "text-slate-600"
                   }`}
                 >
@@ -718,7 +718,7 @@ export function StockCityCostCharts({
             onClick={() => setAsTable((v) => !v)}
             className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 font-semibold ${
               asTable
-                ? "border-[#0F766E] bg-teal-50 text-[#0F766E]"
+                ? "border-brand-700 bg-brand-50 text-brand-700"
                 : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
             }`}
           >
@@ -1046,7 +1046,7 @@ export function StockCityCostCharts({
                           </div>
                           <div className="flex justify-between gap-4">
                             <span className="text-slate-600">Expected cost</span>
-                            <span className="font-extrabold text-[#0F766E]">
+                            <span className="font-extrabold text-brand-700">
                               {formatInr(pt.expected)}
                             </span>
                           </div>
@@ -1077,7 +1077,7 @@ export function StockCityCostCharts({
                 {lang === "hi" ? "आधार शहर से कम" : "Below base city"}
               </span>
               <span className="inline-flex items-center gap-1.5 font-semibold">
-                <span className="h-3 w-3 rounded-xs bg-[#0F766E]" />
+                <span className="h-3 w-3 rounded-xs bg-brand-700" />
                 {lang === "hi" ? "चयनित आधार शहर" : "Base city"}
               </span>
               <span className="inline-flex items-center gap-1.5 font-semibold">

@@ -19,6 +19,12 @@ import { useLocation } from "@/lib/locationProvider";
 import { LocationChip } from "@/components/LocationChip";
 import { EmergencyHospitalPrefs } from "@/components/EmergencyHospitalPrefs";
 import { useEmergencyPrefs } from "@/lib/emergencyPrefs";
+import { CalmEmergency } from "@/components/emergency/CalmEmergency";
+import {
+  guessEmergencyCondition,
+  isEmergencyCondition,
+  type EmergencyCondition,
+} from "@/lib/emergencyCondition";
 
 const PRESET_LOCATIONS = [
   { id: "bhopal", label: "Bhopal Centre (MP Nagar)", lat: 23.2332, lng: 77.4343 },
@@ -54,6 +60,34 @@ export default function EmergencyPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  // Calm mode first: one screen, two big buttons. The full form is one tap away.
+  const [mode, setMode] = useState<"calm" | "full">("calm");
+  const [initialCondition, setInitialCondition] = useState<EmergencyCondition | null>(null);
+  const [fromAssistant, setFromAssistant] = useState(false);
+  React.useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const c = q.get("condition");
+    if (isEmergencyCondition(c)) setInitialCondition(c);
+    else if (q.get("q")) setInitialCondition(guessEmergencyCondition(q.get("q")));
+    if (q.get("from") === "assistant") setFromAssistant(true);
+    if (q.get("view") === "full") setMode("full");
+    // Quietly try for an exact location; the city centre is used until then.
+    if (!sharedLoc.hasExplicitLocation && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setCoords({
+            lat: Number(pos.coords.latitude.toFixed(5)),
+            lng: Number(pos.coords.longitude.toFixed(5)),
+          });
+          setGeoLabel(lang === "hi" ? "आपकी अभी की जगह (GPS)" : "Your current location (GPS)");
+        },
+        () => {},
+        { timeout: 6_000, maximumAge: 60_000 }
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleUseGps = () => {
     if (!navigator.geolocation) {
       setErrorMsg("Browser GPS is unavailable. Select nearest city center below.");
@@ -88,6 +122,15 @@ export default function EmergencyPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    await sendAlert({ conditionType, notes: notesShort, phone: contactPhone, consent: consentLocation });
+  };
+
+  const sendAlert = async (input: {
+    conditionType: string;
+    notes: string;
+    phone: string;
+    consent: boolean;
+  }) => {
     if (submitting) return;
     setErrorMsg(null);
     setSubmitting(true);
@@ -97,12 +140,12 @@ export default function EmergencyPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          conditionType,
-          notesShort,
-          contactPhone,
+          conditionType: input.conditionType,
+          notesShort: input.notes,
+          contactPhone: input.phone,
           lat: coords.lat,
           lng: coords.lng,
-          consentLocation,
+          consentLocation: input.consent,
           preferredFacilityIds: emergencyPrefs.map((h) => h.id),
         }),
       });
@@ -116,6 +159,7 @@ export default function EmergencyPage() {
           json.error ||
             "Could not broadcast prototype alert. Please call 108 immediately."
         );
+        setSubmitting(false);
         return;
       }
       try {
@@ -128,15 +172,58 @@ export default function EmergencyPage() {
         /* ignore */
       }
       router.push(`/emergency/${json.alertId}`);
+      return; // stay "sending" until the status page opens
     } catch {
-      setErrorMsg("Network error sending alert. Call 108 immediately.");
-    } finally {
-      setSubmitting(false);
+      setErrorMsg(
+        lang === "hi"
+          ? "अलर्ट नहीं जा सका (नेटवर्क)। तुरंत 108 पर कॉल करें।"
+          : "Could not send the alert (network). Call 108 now."
+      );
     }
+    setSubmitting(false);
   };
+
+  if (mode === "calm") {
+    return (
+      <CalmEmergency
+        lang={lang === "hi" ? "hi" : "en"}
+        locationLabel={geoLabel}
+        savedCount={emergencyPrefs.length}
+        initialCondition={initialCondition}
+        fromAssistant={fromAssistant}
+        sending={submitting}
+        error={errorMsg}
+        onUseGps={handleUseGps}
+        onSend={({ conditionType: c, phone }) => {
+          setConditionType(c);
+          setContactPhone(phone);
+          void sendAlert({
+            conditionType: c,
+            notes: fromAssistant ? "Sent from Saarthi AI danger-sign check" : "",
+            phone,
+            consent: true, // pressing "Send alert now" is the consent; the button says what is shared
+          });
+        }}
+        onMore={() => {
+          setMode("full");
+          window.scrollTo({ top: 0 });
+        }}
+      />
+    );
+  }
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
+      <button
+        type="button"
+        onClick={() => {
+          setMode("calm");
+          window.scrollTo({ top: 0 });
+        }}
+        className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-sm ring-1 ring-slate-200 hover:bg-slate-50"
+      >
+        ← {lang === "hi" ? "आसान इमरजेंसी स्क्रीन" : "Simple emergency screen"}
+      </button>
       {/* Prototype Disclosure Banner */}
       <div
         role="note"
@@ -240,7 +327,7 @@ export default function EmergencyPage() {
       {/* Optional Prototype Alert Broadcast Form */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
         <div className="space-y-1">
-          <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-bold text-[#0F766E]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-bold text-brand-700">
             <ShieldAlert className="h-3.5 w-3.5" /> Prototype Simulation
           </span>
           <h2 className="text-lg font-bold text-slate-900 sm:text-xl">
@@ -313,12 +400,12 @@ export default function EmergencyPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold text-slate-800">
                 {lang === "hi" ? "आपका स्थान:" : "Alert Origin:"}{" "}
-                <span className="text-[#0F766E]">{geoLabel}</span>
+                <span className="text-brand-700">{geoLabel}</span>
               </span>
               <button
                 type="button"
                 onClick={handleUseGps}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-teal-200 bg-white px-3 py-1.5 text-xs font-bold text-[#0F766E] hover:bg-teal-50"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-brand-200 bg-white px-3 py-1.5 text-xs font-bold text-brand-700 hover:bg-brand-50"
               >
                 <LocateFixed className="h-3.5 w-3.5" />
                 <span>{lang === "hi" ? "मेरी GPS लोकेशन लें" : "Use my GPS location"}</span>
@@ -333,7 +420,7 @@ export default function EmergencyPage() {
                   onClick={() => handlePresetChange(p.id)}
                   className={`rounded-full px-3 py-1 text-xs font-semibold ${
                     selectedPreset === p.id
-                      ? "bg-[#0F766E] text-white"
+                      ? "bg-brand-700 text-white"
                       : "border border-slate-200 bg-white text-slate-700"
                   }`}
                 >
@@ -350,7 +437,7 @@ export default function EmergencyPage() {
               type="checkbox"
               checked={consentLocation}
               onChange={(e) => setConsentLocation(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0F766E]"
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-700"
             />
             <span>
               {lang === "hi"

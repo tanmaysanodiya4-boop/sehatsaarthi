@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Noto_Sans_Devanagari } from "next/font/google";
+import { Fraunces, Noto_Sans_Devanagari, Plus_Jakarta_Sans } from "next/font/google";
 import { LanguageProvider } from "@/lib/i18n";
 import { CompareProvider } from "@/lib/compareStore";
 import { DataProvider } from "@/lib/dataProvider";
@@ -10,9 +10,15 @@ import { AppShell } from "@/components/AppShell";
 import { PwaProvider } from "@/components/PwaRegister";
 import "./globals.css";
 
-const inter = Inter({
+const sans = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const display = Fraunces({
+  subsets: ["latin"],
+  variable: "--font-display",
   display: "swap",
 });
 
@@ -43,7 +49,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0F766E",
+  themeColor: "#275636",
   width: "device-width",
   initialScale: 1,
 };
@@ -57,7 +63,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${notoDevanagari.variable}`}
+      className={`${sans.variable} ${display.variable} ${notoDevanagari.variable}`}
     >
       <head>
         <script

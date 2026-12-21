@@ -68,7 +68,7 @@ export default function PartnersPage() {
           {hi ? "प्रोटोटाइप: कोई बिलिंग नहीं" : "Prototype: no billing yet"}
         </p>
         <h1 className="flex items-center gap-2 text-2xl font-extrabold text-slate-900 sm:text-3xl">
-          <Building2 className="h-7 w-7 text-[#0F766E]" aria-hidden />
+          <Building2 className="h-7 w-7 text-brand-700" aria-hidden />
           {hi ? "अस्पतालों के लिए: सेहतसारथी पार्टनर बनें" : "For hospitals: become a SehatSaarthi partner"}
         </h1>
         <p className="max-w-2xl text-sm text-slate-600">
@@ -81,7 +81,7 @@ export default function PartnersPage() {
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map(({ icon: Icon, t, d }, i) => (
           <div key={t} className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-[#0F766E]">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
               <Icon className="h-5 w-5" aria-hidden />
             </span>
             <h2 className="text-sm font-bold text-slate-900">
@@ -94,9 +94,9 @@ export default function PartnersPage() {
 
       <section className="grid gap-4 md:grid-cols-2">
         {PARTNER_PLANS.map((p) => (
-          <div key={p.id} className={`space-y-3 rounded-2xl bg-white p-5 shadow-sm ${p.id === "plus" ? "border-2 border-[#0F766E]" : "border border-slate-200"}`}>
+          <div key={p.id} className={`space-y-3 rounded-2xl bg-white p-5 shadow-sm ${p.id === "plus" ? "border-2 border-brand-700" : "border border-slate-200"}`}>
             <h2 className="text-lg font-bold text-slate-900">{hi ? p.nameHi : p.nameEn}</h2>
-            <p className="text-2xl font-extrabold text-[#0F766E]">
+            <p className="text-2xl font-extrabold text-brand-700">
               ₹{p.monthlyFeeInr.toLocaleString("en-IN")}
               <span className="text-sm font-semibold text-slate-500"> / {hi ? "महीना" : "month"}</span>
             </p>
@@ -112,8 +112,8 @@ export default function PartnersPage() {
         ))}
       </section>
 
-      <section className="flex items-start gap-3 rounded-2xl border border-teal-200 bg-teal-50/60 p-4 text-sm text-slate-800">
-        <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#0F766E]" aria-hidden />
+      <section className="flex items-start gap-3 rounded-2xl border border-brand-200 bg-brand-50/60 p-4 text-sm text-slate-800">
+        <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" aria-hidden />
         <p>
           {hi
             ? "मरीज़ की जानकारी: अस्पताल को सिर्फ़ वही मिलता है जो मरीज़ ने ख़ुद भेजा (नाम, फ़ोन, अनुरोध), और सिर्फ़ तब जब मरीज़ ने सहमति दी हो। सहमति का वाक्य हर अनुरोध के साथ सेव होता है। पैसा देकर रैंकिंग नहीं बदलती।"
@@ -148,7 +148,7 @@ export default function PartnersPage() {
                     value={form[k]}
                     onChange={set(k)}
                     maxLength={140}
-                    className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-200"
+                    className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 px-3 text-sm focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-200"
                   />
                 </label>
               ))}
@@ -173,7 +173,7 @@ export default function PartnersPage() {
                   onChange={set("message")}
                   maxLength={800}
                   rows={3}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-200"
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-200"
                 />
               </label>
               {error && (
@@ -184,7 +184,7 @@ export default function PartnersPage() {
               <button
                 type="submit"
                 disabled={busy}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 text-sm font-bold text-white hover:bg-[#115E59] disabled:opacity-50 sm:col-span-2 sm:justify-self-start"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 text-sm font-bold text-white hover:bg-brand-800 disabled:opacity-50 sm:col-span-2 sm:justify-self-start"
               >
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                 {hi ? "अनुरोध भेजें" : "Send request"}
@@ -211,10 +211,10 @@ export default function PartnersPage() {
               ))}
             </ul>
           )}
-          <Link href="/find-care?tab=hospitals&partner=1" className="block text-xs font-bold text-[#0F766E] underline">
+          <Link href="/find-care?tab=hospitals&partner=1" className="block text-xs font-bold text-brand-700 underline">
             {hi ? "Find care पर देखें" : "See them on Find care"}
           </Link>
-          <Link href="/portal" className="block text-xs font-bold text-[#0F766E] underline">
+          <Link href="/portal" className="block text-xs font-bold text-brand-700 underline">
             {hi ? "पहले से पार्टनर? पोर्टल खोलें" : "Already a partner? Open the portal"}
           </Link>
         </aside>

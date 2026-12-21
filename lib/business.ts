@@ -46,7 +46,7 @@ export const PARTNER_PLANS = [
 
 export type PartnerPlanId = (typeof PARTNER_PLANS)[number]["id"];
 
-export const PREMIUM_PRICE_INR = 199; // per month, demo only
+export const PREMIUM_PRICE_INR = 49; // per month, demo only
 export const FREE_CONSULT_MINUTES = 5;
 export const PREMIUM_CONSULT_MINUTES = 20;
 

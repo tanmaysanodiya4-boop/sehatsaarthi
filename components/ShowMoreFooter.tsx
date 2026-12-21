@@ -52,17 +52,17 @@ export const ShowMoreFooter = React.memo(function ShowMoreFooter({
           onClick={onShowMore}
           disabled={loadingMore}
           aria-busy={loadingMore}
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-xs font-bold text-slate-800 shadow-xs transition hover:border-[#0F766E] hover:text-[#0F766E] disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-xs font-bold text-slate-800 shadow-xs transition hover:border-brand-700 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loadingMore ? (
             <>
-              <Loader2 className="h-4 w-4 animate-spin text-[#0F766E]" />
+              <Loader2 className="h-4 w-4 animate-spin text-brand-700" />
               <span>{lang === "hi" ? "लोड हो रहा है..." : "Loading..."}</span>
             </>
           ) : (
             <>
               <span>{lang === "hi" ? "और दिखाएँ" : "Show more"}</span>
-              <ChevronDown className="h-4 w-4 text-[#0F766E]" />
+              <ChevronDown className="h-4 w-4 text-brand-700" />
             </>
           )}
         </button>

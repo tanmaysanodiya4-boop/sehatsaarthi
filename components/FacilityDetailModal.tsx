@@ -177,7 +177,7 @@ export function FacilityDetailModal({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               {fac?.provenance && (
-                <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-bold uppercase text-[#0F766E] ring-1 ring-teal-200">
+                <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-bold uppercase text-brand-700 ring-1 ring-brand-200">
                   {fac.provenance}
                 </span>
               )}
@@ -237,7 +237,7 @@ export function FacilityDetailModal({
               onClick={() => setTab(id)}
               className={`min-h-[38px] shrink-0 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-colors ${
                 tab === id
-                  ? "bg-[#0F766E] text-white"
+                  ? "bg-brand-700 text-white"
                   : "text-slate-600 hover:bg-slate-100"
               }`}
             >
@@ -276,7 +276,7 @@ export function FacilityDetailModal({
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
                   <p className="font-bold text-slate-500">Data Confidence</p>
-                  <p className="mt-1 font-bold text-[#0F766E]">
+                  <p className="mt-1 font-bold text-brand-700">
                     {fac?.quality_confidence !== null && fac?.quality_confidence !== undefined
                       ? `${Math.round(fac.quality_confidence * 100)}%`
                       : fac?.confidence
@@ -290,7 +290,7 @@ export function FacilityDetailModal({
               {Array.isArray(fac?.quality_components) && fac.quality_components.length > 0 && (
                 <div className="space-y-2.5">
                   <div className="flex items-center gap-2">
-                    <Award className="h-4 w-4 text-[#0F766E]" />
+                    <Award className="h-4 w-4 text-brand-700" />
                     <h3 className="text-sm font-bold text-slate-900">
                       Quality Index Breakdown (Modeled · Confidence{" "}
                       {fac.quality_confidence !== null && fac.quality_confidence !== undefined
@@ -375,14 +375,14 @@ export function FacilityDetailModal({
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1 font-bold text-slate-900 text-sm">
-                          <UserCheck className="h-4 w-4 text-[#0F766E]" />
+                          <UserCheck className="h-4 w-4 text-brand-700" />
                           {doc.display_name}
                         </span>
                         <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
                           Demo profile
                         </span>
                       </div>
-                      <p className="font-semibold text-[#0F766E]">
+                      <p className="font-semibold text-brand-700">
                         <Stethoscope className="mr-1 inline h-3.5 w-3.5" />
                         {doc.specialty} · {doc.qualification}
                       </p>
@@ -436,7 +436,7 @@ export function FacilityDetailModal({
                             {p.procedure_name}
                           </td>
                           <td className="px-3 py-2 text-slate-600">{p.room_type}</td>
-                          <td className="px-3 py-2 text-right font-bold text-[#0F766E]">
+                          <td className="px-3 py-2 text-right font-bold text-brand-700">
                             {formatInr(p.price_low)} – {formatInr(p.price_high)}
                           </td>
                           <td className="px-3 py-2 text-right text-slate-600">
@@ -451,8 +451,8 @@ export function FacilityDetailModal({
             </div>
           ) : (
             <form onSubmit={handleSubmitReport} className="space-y-4">
-              <div className="flex items-start gap-2 rounded-xl bg-teal-50 p-3 text-xs text-teal-950">
-                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
+              <div className="flex items-start gap-2 rounded-xl bg-brand-50 p-3 text-xs text-brand-950">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
                 <span>
                   Notice a wrong phone number, closed facility, missing ICU/Blood Bank tag, or outdated price? Report it directly to the review queue (no login needed).
                 </span>
@@ -485,7 +485,7 @@ export function FacilityDetailModal({
                   value={reportMsg}
                   onChange={(e) => setReportMsg(e.target.value)}
                   placeholder="Describe the updated detail (e.g. Correct helpline is 0755-..., or emergency ward is 24x7)..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-900 focus:border-[#0F766E] focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-900 focus:border-brand-700 focus:bg-white"
                   required
                 />
               </div>
@@ -499,7 +499,7 @@ export function FacilityDetailModal({
               <button
                 type="submit"
                 disabled={submittingReport}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0F766E] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#115E59] disabled:opacity-50"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-brand-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-800 disabled:opacity-50"
               >
                 <Flag className="h-4 w-4" />
                 <span>{submittingReport ? "Submitting..." : "Submit Report"}</span>

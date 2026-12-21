@@ -110,7 +110,7 @@ const LANGUAGES = [
 ] as const;
 
 const TYPE_BADGE_CLASSES: Record<HospitalType, string> = {
-  private: "bg-teal-50 text-[#0F766E] ring-teal-200",
+  private: "bg-brand-50 text-brand-700 ring-brand-200",
   government: "bg-blue-50 text-blue-700 ring-blue-200",
   trust: "bg-orange-50 text-orange-700 ring-orange-200",
 };
@@ -358,7 +358,7 @@ function FindCareContent() {
     }> = [
       { key: "phc", label: "Nearest PHC / CHC", hospital: phcChc, color: "#2563EB" },
       { key: "dh", label: "District Hospital", hospital: districtH, color: "#1D4ED8" },
-      { key: "mc", label: "Medical College", hospital: medCollege, color: "#0F766E" },
+      { key: "mc", label: "Medical College", hospital: medCollege, color: "#275636" },
       { key: "er", label: "24x7 Emergency", hospital: er24, color: "#DC2626" },
       { key: "icu", label: "Nearest ICU", hospital: icuFac, color: "#7C3AED" },
       ...(activeSpecQuery
@@ -624,7 +624,7 @@ function FindCareContent() {
         {
           id: found.id,
           to: { lat: found.lat, lng: found.lng },
-          color: emergencyMode ? "#DC2626" : "#0F766E",
+          color: emergencyMode ? "#DC2626" : "#275636",
         },
       ]);
     }
@@ -719,7 +719,7 @@ function FindCareContent() {
                       onClick={() => setSelectedCity(c)}
                       className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
                         selectedCity === c
-                          ? "bg-[#0F766E] text-white"
+                          ? "bg-brand-700 text-white"
                           : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                       }`}
                     >
@@ -763,7 +763,7 @@ function FindCareContent() {
                   onClick={() => switchTab(tb.id)}
                   className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold transition ${
                     activeTab === tb.id
-                      ? "bg-[#0F766E] text-white shadow-xs"
+                      ? "bg-brand-700 text-white shadow-xs"
                       : "text-slate-700 hover:bg-white/70"
                   }`}
                 >
@@ -779,7 +779,7 @@ function FindCareContent() {
       {/* Nearest Care Panel (Hospitals & Map tabs) */}
       {(activeTab === "hospitals" || activeTab === "map") && nearestCareTiers.length > 0 && (
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="mb-2.5 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#0F766E]">
+          <div className="mb-2.5 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-brand-700">
             <Compass className="h-4 w-4" />
             <span>
               {lang === "hi"
@@ -794,7 +794,7 @@ function FindCareContent() {
                 className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs"
               >
                 <div className="min-w-0">
-                  <div className="font-bold text-[#0F766E]">{tier.label}</div>
+                  <div className="font-bold text-brand-700">{tier.label}</div>
                   <div className="truncate font-semibold text-slate-900">
                     {tier.hospital.name}
                   </div>
@@ -847,12 +847,12 @@ function FindCareContent() {
             {!emergencyMode && (
               <section
                 aria-label={lang === "hi" ? "अस्पतालों की तुलना" : "Compare hospitals"}
-                className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0F766E] to-[#0B4F49] p-4 text-white shadow-md sm:p-5"
+                className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-700 to-brand-900 p-4 text-white shadow-md sm:p-5"
               >
                 <div aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/10" />
                 <div className="relative flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                   <div className="min-w-0">
-                    <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-teal-200">
+                    <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-brand-200">
                       <GitCompare className="h-4 w-4" /> {lang === "hi" ? "मुख्य सुविधा" : "Key feature"}
                     </p>
                     <h2 className="mt-1 text-lg font-extrabold sm:text-xl">
@@ -860,7 +860,7 @@ function FindCareContent() {
                         ? `${MAX_COMPARE_HOSPITALS} अस्पताल तक की आमने-सामने तुलना`
                         : `Compare up to ${MAX_COMPARE_HOSPITALS} hospitals side by side`}
                     </h2>
-                    <ol className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-teal-50/90">
+                    <ol className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-brand-50/90">
                       <li>
                         <span className="font-bold text-white">1.</span>{" "}
                         {lang === "hi" ? "कार्ड के कोने में ☐ पर टैप करें" : "Tap ☐ on a hospital card"}
@@ -913,7 +913,7 @@ function FindCareContent() {
                       }}
                       className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 text-sm font-extrabold transition ${
                         compareIds.length >= 2
-                          ? "bg-white text-[#0F766E] shadow-md hover:-translate-y-0.5"
+                          ? "bg-white text-brand-700 shadow-md hover:-translate-y-0.5"
                           : "cursor-not-allowed bg-white/20 text-white/70"
                       }`}
                     >
@@ -943,7 +943,7 @@ function FindCareContent() {
                     onClick={() => setMobileFiltersOpen(true)}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 font-bold text-slate-800 lg:hidden"
                   >
-                    <SlidersHorizontal className="h-3.5 w-3.5 text-[#0F766E]" />
+                    <SlidersHorizontal className="h-3.5 w-3.5 text-brand-700" />
                     <span>{hp.filtersTitle}</span>
                   </button>
                 )}
@@ -956,11 +956,11 @@ function FindCareContent() {
                     title="Partner hospitals take appointment requests in the app"
                     className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 font-bold ${
                       partnerOnly
-                        ? "border-[#0F766E] bg-teal-50 text-[#0F766E]"
+                        ? "border-brand-700 bg-brand-50 text-brand-700"
                         : "border-slate-200 bg-slate-50 text-slate-800"
                     }`}
                   >
-                    <Handshake className="h-3.5 w-3.5 text-[#0F766E]" />
+                    <Handshake className="h-3.5 w-3.5 text-brand-700" />
                     <span>Books in app</span>
                   </button>
                 )}
@@ -988,7 +988,7 @@ function FindCareContent() {
                 <button
                   type="button"
                   onClick={resetAllFilters}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F766E] px-4 py-2 text-xs font-bold text-white"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-4 py-2 text-xs font-bold text-white"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>{hp.resetFilters}</span>
@@ -1009,10 +1009,10 @@ function FindCareContent() {
                         hospIndexRefs.current[idx] = el;
                       }}
                       onClick={() => handleCardClick(hospital.id)}
-                      className={`flex cursor-pointer flex-col gap-3 rounded-2xl border bg-white p-4 shadow-sm transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] ${
+                      className={`flex cursor-pointer flex-col gap-3 rounded-2xl border bg-white p-4 shadow-sm transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 ${
                         selected
-                          ? "border-[#0F766E] ring-2 ring-[#0F766E]/25"
-                          : "border-slate-200 hover:border-teal-300"
+                          ? "border-brand-700 ring-2 ring-brand-700/25"
+                          : "border-slate-200 hover:border-brand-300"
                       }`}
                     >
                       {/* Header: photo + name + meta */}
@@ -1039,7 +1039,7 @@ function FindCareContent() {
                                 toggleCompare(hospital.id);
                               }}
                               className={`-mr-1 -mt-1 shrink-0 rounded-lg p-1.5 disabled:opacity-40 ${
-                                compared ? "text-[#0F766E]" : "text-slate-400 hover:text-slate-700"
+                                compared ? "text-brand-700" : "text-slate-400 hover:text-slate-700"
                               }`}
                             >
                               {compared ? <CheckSquare className="h-4 w-4" /> : <Square className="h-4 w-4" />}
@@ -1054,7 +1054,7 @@ function FindCareContent() {
                               {hp.types[hospital.type]}
                             </span>
                             <span className="inline-flex items-center gap-0.5 font-semibold text-slate-600">
-                              <MapPin className="h-3 w-3 text-[#0F766E]" />
+                              <MapPin className="h-3 w-3 text-brand-700" />
                               {hospital.distanceKm} km
                             </span>
                             {showDemoRatings && (
@@ -1074,7 +1074,7 @@ function FindCareContent() {
                               {partnerIds.has(hospital.id) && (
                                 <span
                                   title="SehatSaarthi partner (demo): takes appointment requests in the app"
-                                  className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-[#0F766E] ring-1 ring-teal-200"
+                                  className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-700 ring-1 ring-brand-200"
                                 >
                                   <Handshake className="h-3 w-3" /> Partner
                                 </span>
@@ -1089,7 +1089,7 @@ function FindCareContent() {
                           <span className="min-w-0 truncate text-slate-500">
                             Est. {activeTreatment?.name}
                           </span>
-                          <span className="shrink-0 text-base font-extrabold text-[#0F766E]">
+                          <span className="shrink-0 text-base font-extrabold text-brand-700">
                             {formatInr(hospital.estimatedCost)}
                           </span>
                         </div>
@@ -1100,7 +1100,7 @@ function FindCareContent() {
                         <a
                           href={`tel:${hospital.phone}`}
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl bg-[#0F766E] px-2 font-bold text-white hover:bg-[#115E59]"
+                          className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl bg-brand-700 px-2 font-bold text-white hover:bg-brand-800"
                         >
                           <PhoneCall className="h-3.5 w-3.5" />
                           <span>{hp.callBtn}</span>
@@ -1112,7 +1112,7 @@ function FindCareContent() {
                           onClick={(e) => e.stopPropagation()}
                           className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border border-slate-200 px-2 font-semibold text-slate-700 hover:bg-slate-50"
                         >
-                          <Navigation className="h-3.5 w-3.5 text-[#0F766E]" />
+                          <Navigation className="h-3.5 w-3.5 text-brand-700" />
                           <span className="truncate">{hp.directionsBtn}</span>
                         </a>
                         <button
@@ -1123,7 +1123,7 @@ function FindCareContent() {
                           }}
                           className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border border-slate-200 px-2 font-semibold text-slate-700 hover:bg-slate-50"
                         >
-                          <BedDouble className="h-3.5 w-3.5 text-[#0F766E]" />
+                          <BedDouble className="h-3.5 w-3.5 text-brand-700" />
                           <span>Details</span>
                         </button>
                         {partnerIds.has(hospital.id) && (
@@ -1133,7 +1133,7 @@ function FindCareContent() {
                               e.stopPropagation();
                               setRequestFor({ id: hospital.id, name: hospital.name });
                             }}
-                            className="col-span-3 inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-[#0F766E] bg-teal-50 px-3 font-bold text-[#0F766E] hover:bg-teal-100"
+                            className="col-span-3 inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-brand-700 bg-brand-50 px-3 font-bold text-brand-700 hover:bg-brand-100"
                           >
                             <Handshake className="h-3.5 w-3.5" />
                             <span>Request appointment</span>
@@ -1227,7 +1227,7 @@ function FindCareContent() {
                   step={5}
                   value={docMaxDist}
                   onChange={(e) => setDocMaxDist(Number(e.target.value))}
-                  className="mt-1 w-full accent-[#0F766E]"
+                  className="mt-1 w-full accent-brand-700"
                 />
               </div>
               <div>
@@ -1241,7 +1241,7 @@ function FindCareContent() {
                   step={100}
                   value={docFeeMax}
                   onChange={(e) => setDocFeeMax(Number(e.target.value))}
-                  className="mt-1 w-full accent-[#0F766E]"
+                  className="mt-1 w-full accent-brand-700"
                 />
               </div>
               <select
@@ -1397,7 +1397,7 @@ function FindCareContent() {
       {/* Sticky Compare Bar */}
       {compareIds.length >= 1 && (
         <div className="fixed inset-x-0 bottom-24 z-40 mx-auto max-w-lg px-4 md:bottom-6">
-          <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#0F766E] px-4 py-3 text-white shadow-2xl shadow-teal-900/30 ring-1 ring-white/10">
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-brand-700 px-4 py-3 text-white shadow-2xl shadow-brand-900/30 ring-1 ring-white/10">
             <div className="flex min-w-0 items-center gap-2 text-xs font-bold">
               <GitCompare className="h-4 w-4 shrink-0" />
               <span className="truncate">
@@ -1414,7 +1414,7 @@ function FindCareContent() {
               <button
                 type="button"
                 onClick={clearCompare}
-                className="rounded-lg px-2 py-1 text-xs text-teal-100 hover:bg-white/10"
+                className="rounded-lg px-2 py-1 text-xs text-brand-100 hover:bg-white/10"
               >
                 Clear
               </button>
@@ -1429,7 +1429,7 @@ function FindCareContent() {
                   if (compareIds.length < 2) e.preventDefault();
                 }}
                 className={`inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-xs font-extrabold ${
-                  compareIds.length >= 2 ? "bg-white text-[#0F766E]" : "cursor-not-allowed bg-white/30 text-white/80"
+                  compareIds.length >= 2 ? "bg-white text-brand-700" : "cursor-not-allowed bg-white/30 text-white/80"
                 }`}
               >
                 <span>{lang === "hi" ? "अभी तुलना करें" : "Compare Now"}</span>

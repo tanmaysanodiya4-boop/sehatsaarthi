@@ -28,7 +28,7 @@ export default function ToolsHubPage() {
       title: t.features.assistant.title,
       desc: t.features.assistant.desc,
       icon: Stethoscope,
-      accent: "bg-teal-50 text-[#0F766E]",
+      accent: "bg-brand-50 text-brand-700",
     },
     {
       href: "/cost",
@@ -106,17 +106,17 @@ export default function ToolsHubPage() {
 
   return (
     <div className="space-y-8">
-      <section className="rounded-3xl border border-teal-500/20 bg-gradient-to-br from-[#071C19] to-[#0E473F] p-6 text-white shadow-lg sm:p-8">
-        <span className="inline-flex rounded-full border border-teal-400/30 bg-teal-500/15 px-3 py-1 text-xs font-semibold text-teal-200">
+      <section className="rounded-3xl border border-brand-500/20 bg-gradient-to-br from-night to-[#0E473F] p-6 text-white shadow-lg sm:p-8">
+        <span className="inline-flex rounded-full border border-brand-400/30 bg-brand-500/15 px-3 py-1 text-xs font-semibold text-brand-200">
           {tp.badge}
         </span>
         <h1 className="mt-3 text-2xl font-extrabold text-white sm:text-3xl">
           {tp.title}
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-teal-100/85 sm:text-base">
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-brand-100/85 sm:text-base">
           {tp.subtitle}
         </p>
-        <p className="mt-3 flex items-center gap-1.5 text-xs text-teal-200/75">
+        <p className="mt-3 flex items-center gap-1.5 text-xs text-brand-200/75">
           <AlertCircle className="h-3.5 w-3.5 shrink-0" />
           <span>{tp.disclaimer}</span>
         </p>
@@ -129,7 +129,7 @@ export default function ToolsHubPage() {
             <Link
               key={tool.href}
               href={tool.href}
-              className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#0F766E] hover:shadow-md"
+              className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand-700 hover:shadow-md"
             >
               <div>
                 <div
@@ -137,14 +137,14 @@ export default function ToolsHubPage() {
                 >
                   <Icon className="h-6 w-6" />
                 </div>
-                <h2 className="mt-4 text-lg font-bold text-slate-900 group-hover:text-[#0F766E]">
+                <h2 className="mt-4 text-lg font-bold text-slate-900 group-hover:text-brand-700">
                   {tool.title}
                 </h2>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">
                   {tool.desc}
                 </p>
               </div>
-              <div className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F766E]">
+              <div className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700">
                 <span>{tp.openTool}</span>
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </div>

@@ -62,7 +62,7 @@ export function ConditionDetailClient({
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link
           href="/health"
-          className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:border-[#0F766E] hover:text-[#0F766E]"
+          className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:border-brand-700 hover:text-brand-700"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>{d.backToLibrary}</span>
@@ -71,7 +71,7 @@ export function ConditionDetailClient({
         <button
           type="button"
           onClick={handlePrint}
-          className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:border-[#0F766E] hover:text-[#0F766E]"
+          className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:border-brand-700 hover:text-brand-700"
         >
           <Printer className="h-4 w-4" />
           <span>{d.printBtn}</span>
@@ -88,13 +88,13 @@ export function ConditionDetailClient({
       </div>
 
       {/* Header Card */}
-      <header className="rounded-2xl border border-teal-200 bg-white p-6 shadow-sm sm:p-8">
+      <header className="rounded-2xl border border-brand-200 bg-white p-6 shadow-sm sm:p-8">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-[#0F766E]">
+          <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
             {hp.categories[condition.category]}
           </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
-            <Stethoscope className="h-3.5 w-3.5 text-[#0F766E]" />
+            <Stethoscope className="h-3.5 w-3.5 text-brand-700" />
             {condition.specialty}
           </span>
           <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800">
@@ -119,7 +119,7 @@ export function ConditionDetailClient({
           <a
             key={item.id}
             href={`#${item.id}`}
-            className="shrink-0 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-teal-50 hover:text-[#0F766E] sm:text-sm"
+            className="shrink-0 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-brand-50 hover:text-brand-700 sm:text-sm"
           >
             {item.label}
           </a>
@@ -240,7 +240,7 @@ export function ConditionDetailClient({
                   key={idx}
                   className="flex items-start gap-2.5 rounded-xl bg-slate-50 p-3 text-sm text-slate-700"
                 >
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -276,7 +276,7 @@ export function ConditionDetailClient({
                   key={idx}
                   className="flex items-start gap-2.5 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5"
                 >
-                  <Stethoscope className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
+                  <Stethoscope className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -310,9 +310,9 @@ export function ConditionDetailClient({
               {condition.prevention[lang].map((item, idx) => (
                 <li
                   key={idx}
-                  className="flex items-start gap-2.5 rounded-xl bg-teal-50/60 p-3 text-sm text-slate-700"
+                  className="flex items-start gap-2.5 rounded-xl bg-brand-50/60 p-3 text-sm text-slate-700"
                 >
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -328,7 +328,7 @@ export function ConditionDetailClient({
               id="references-heading"
               className="flex items-center gap-2 text-base font-bold text-slate-900"
             >
-              <BookOpen className="h-4 w-4 text-[#0F766E]" />
+              <BookOpen className="h-4 w-4 text-brand-700" />
               <span>{d.referencesTitle}</span>
             </h2>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">
@@ -341,7 +341,7 @@ export function ConditionDetailClient({
 
         {/* Right Col: Sticky Action Panel */}
         <aside className="space-y-5 lg:sticky lg:top-32 lg:self-start print:hidden">
-          <div className="rounded-2xl border border-teal-200 bg-white p-6 shadow-sm">
+          <div className="rounded-2xl border border-brand-200 bg-white p-6 shadow-sm">
             <h2 className="text-lg font-bold text-slate-900">
               {d.actionPanelTitle}
             </h2>
@@ -352,7 +352,7 @@ export function ConditionDetailClient({
                 href={`/find-care?tab=hospitals&specialty=${encodeURIComponent(
                   condition.specialty
                 )}`}
-                className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl bg-[#0F766E] px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#0D655E]"
+                className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl bg-brand-700 px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-brand-800"
               >
                 <span className="flex items-center gap-2">
                   <Building2 className="h-4 w-4 shrink-0" />
@@ -369,7 +369,7 @@ export function ConditionDetailClient({
                 href={`/find-care?tab=doctors&specialty=${encodeURIComponent(
                   condition.specialty
                 )}&condition=${encodeURIComponent(condition.slug)}`}
-                className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-semibold text-[#0F766E] hover:bg-teal-100"
+                className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm font-semibold text-brand-700 hover:bg-brand-100"
               >
                 <span className="flex items-center gap-2">
                   <Stethoscope className="h-4 w-4 shrink-0" />
@@ -418,10 +418,10 @@ export function ConditionDetailClient({
               {/* Ask Assistant Prefilled */}
               <Link
                 href={`/assistant?q=${assistantQuestion}`}
-                className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 hover:border-[#0F766E] hover:bg-teal-50 hover:text-[#0F766E]"
+                className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-800 hover:border-brand-700 hover:bg-brand-50 hover:text-brand-700"
               >
                 <span className="flex items-center gap-2">
-                  <Stethoscope className="h-4 w-4 shrink-0 text-[#0F766E]" />
+                  <Stethoscope className="h-4 w-4 shrink-0 text-brand-700" />
                   <span>{d.askAssistantBtn}</span>
                 </span>
                 <ArrowRight className="h-4 w-4 shrink-0" />
@@ -445,12 +445,12 @@ export function ConditionDetailClient({
               <Link
                 key={rel.slug}
                 href={`/health/${rel.slug}`}
-                className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:border-[#0F766E] hover:shadow-md"
+                className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:border-brand-700 hover:shadow-md"
               >
-                <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-[#0F766E]">
+                <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700">
                   {hp.categories[rel.category]}
                 </span>
-                <h3 className="mt-2.5 text-base font-bold text-slate-900 group-hover:text-[#0F766E]">
+                <h3 className="mt-2.5 text-base font-bold text-slate-900 group-hover:text-brand-700">
                   {rel.name[lang]}
                 </h3>
                 <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600">

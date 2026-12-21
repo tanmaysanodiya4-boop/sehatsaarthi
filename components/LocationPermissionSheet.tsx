@@ -105,7 +105,7 @@ export function LocationPermissionSheet() {
       <div className="w-full max-w-md rounded-t-3xl border border-slate-200 bg-white p-5 pb-7 shadow-2xl sm:rounded-3xl sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-[#0F766E] ring-1 ring-teal-200">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-200">
               <MapPin className="h-5 w-5" />
             </span>
             <div>
@@ -117,7 +117,7 @@ export function LocationPermissionSheet() {
                   ? "नज़दीकी अस्पताल और दूरी देखें"
                   : "Find Care Nearest to You"}
               </h2>
-              <p className="flex items-center gap-1 text-[11px] font-medium text-[#0F766E]">
+              <p className="flex items-center gap-1 text-[11px] font-medium text-brand-700">
                 <Lock className="h-3 w-3" />
                 <span>
                   {lang === "hi"
@@ -194,7 +194,7 @@ export function LocationPermissionSheet() {
               type="button"
               disabled={isPrompting}
               onClick={requestLocation}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#0F766E] px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#115E59] disabled:opacity-60"
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-brand-700 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-brand-800 disabled:opacity-60"
             >
               <LocateFixed className="h-4 w-4" />
               <span>
@@ -212,7 +212,7 @@ export function LocationPermissionSheet() {
           <button
             type="button"
             onClick={() => setShowTownPicker((v) => !v)}
-            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl border border-[#0F766E]/40 bg-teal-50/70 px-5 py-2.5 text-sm font-bold text-[#0F766E] hover:bg-teal-100"
+            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl border border-brand-700/40 bg-brand-50/70 px-5 py-2.5 text-sm font-bold text-brand-700 hover:bg-brand-100"
           >
             <Search className="h-4 w-4" />
             <span>
@@ -247,7 +247,7 @@ export function LocationPermissionSheet() {
                     ? "शहर या कस्बा खोजें (जैसे भोपाल, विदिशा, मंडला)..."
                     : "Search MP city, town or village..."
                 }
-                className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-[#0F766E] focus:bg-white focus:outline-none"
+                className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-brand-700 focus:bg-white focus:outline-none"
               />
             </div>
 
@@ -266,7 +266,7 @@ export function LocationPermissionSheet() {
                       onClick={() => selectTown(place)}
                       className={`flex w-full items-center justify-between px-3 py-2.5 text-left text-xs font-semibold transition-colors ${
                         isSel
-                          ? "bg-teal-50 text-[#0F766E]"
+                          ? "bg-brand-50 text-brand-700"
                           : "text-slate-700 hover:bg-slate-50"
                       }`}
                     >
@@ -277,7 +277,7 @@ export function LocationPermissionSheet() {
                           : ""}
                         {place.tierLabel ? ` · Tier ${place.tierLabel}` : ""}
                       </span>
-                      {isSel && <Check className="h-4 w-4 text-[#0F766E]" />}
+                      {isSel && <Check className="h-4 w-4 text-brand-700" />}
                     </button>
                   );
                 })

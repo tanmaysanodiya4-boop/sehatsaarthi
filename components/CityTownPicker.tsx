@@ -123,15 +123,15 @@ export function CityTownPicker({
         <button
           type="button"
           onClick={() => setOpen((p) => !p)}
-          className="flex min-h-[46px] flex-1 items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-left text-sm font-medium text-slate-900 hover:border-[#0F766E]"
+          className="flex min-h-[46px] flex-1 items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-left text-sm font-medium text-slate-900 hover:border-brand-700"
         >
           <div className="flex min-w-0 items-center gap-2">
-            <MapPin className="h-4 w-4 shrink-0 text-[#0F766E]" />
+            <MapPin className="h-4 w-4 shrink-0 text-brand-700" />
             <span className="truncate font-semibold">
               {selected?.name ?? value}
             </span>
             {selected?.tierLabel && (
-              <span className="shrink-0 rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-[#0F766E]">
+              <span className="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-700">
                 Tier {selected.tierLabel}
               </span>
             )}
@@ -148,7 +148,7 @@ export function CityTownPicker({
                 ? "मेरा स्थान / शहर बदलें"
                 : "Use GPS / Location picker"
             }
-            className="inline-flex min-h-[46px] shrink-0 items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 text-xs font-bold text-[#0F766E] hover:bg-teal-100"
+            className="inline-flex min-h-[46px] shrink-0 items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-3 text-xs font-bold text-brand-700 hover:bg-brand-100"
           >
             <LocateFixed className="h-4 w-4" />
             <span className="hidden sm:inline">
@@ -171,7 +171,7 @@ export function CityTownPicker({
                     : "Search MP city or town..."
                 }
                 autoFocus
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-[#0F766E] focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-brand-700 focus:bg-white focus:outline-none"
               />
             </div>
             <ul className="max-h-60 divide-y divide-slate-100 overflow-y-auto">
@@ -201,7 +201,7 @@ export function CityTownPicker({
                         }}
                         className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs ${
                           isActive
-                            ? "bg-teal-50 font-bold text-[#0F766E]"
+                            ? "bg-brand-50 font-bold text-brand-700"
                             : "text-slate-700 hover:bg-slate-50"
                         }`}
                       >
@@ -215,7 +215,7 @@ export function CityTownPicker({
                           </span>
                         </div>
                         {isActive && (
-                          <Check className="h-4 w-4 shrink-0 text-[#0F766E]" />
+                          <Check className="h-4 w-4 shrink-0 text-brand-700" />
                         )}
                       </button>
                     </li>

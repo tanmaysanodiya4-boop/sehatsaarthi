@@ -75,7 +75,7 @@ export default function SignupPage() {
     <div className="mx-auto max-w-md space-y-5">
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7 space-y-5">
         <div className="space-y-1">
-          <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F766E] text-white">
+          <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-brand-700 text-white">
             <UserPlus className="h-5 w-5" />
           </div>
           <h1 className="text-2xl font-bold text-slate-900">
@@ -107,7 +107,7 @@ export default function SignupPage() {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder={lang === "hi" ? "उदा. अनन्या शर्मा" : "e.g. Ananya Sharma"}
-              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 focus:border-[#0F766E] focus:bg-white focus:outline-none"
+              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 focus:border-brand-700 focus:bg-white focus:outline-none"
             />
           </label>
 
@@ -118,7 +118,7 @@ export default function SignupPage() {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="98XXXXXXXX"
-              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 focus:border-[#0F766E] focus:bg-white focus:outline-none"
+              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 focus:border-brand-700 focus:bg-white focus:outline-none"
             />
           </label>
 
@@ -130,7 +130,7 @@ export default function SignupPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@example.com"
-              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 focus:border-[#0F766E] focus:bg-white focus:outline-none"
+              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 focus:border-brand-700 focus:bg-white focus:outline-none"
             />
           </label>
 
@@ -143,7 +143,7 @@ export default function SignupPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 focus:border-[#0F766E] focus:bg-white focus:outline-none"
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 focus:border-brand-700 focus:bg-white focus:outline-none"
               />
             </label>
             <div className="grid grid-cols-2 gap-1 text-[11px] text-slate-600">
@@ -171,11 +171,11 @@ export default function SignupPage() {
               type="checkbox"
               checked={privacyConsent}
               onChange={(e) => setPrivacyConsent(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0F766E]"
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-700"
             />
             <span>
               <strong className="inline-flex items-center gap-1 text-slate-900">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#0F766E]" />
+                <ShieldCheck className="h-3.5 w-3.5 text-brand-700" />
                 {lang === "hi" ? "गोपनीयता सूचना:" : "Privacy Notice:"}
               </strong>{" "}
               {lang === "hi"
@@ -187,7 +187,7 @@ export default function SignupPage() {
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-sm font-bold text-white shadow-xs hover:bg-[#115E59] disabled:opacity-50"
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-3 text-sm font-bold text-white shadow-xs hover:bg-brand-800 disabled:opacity-50"
           >
             <span>
               {loading
@@ -211,7 +211,7 @@ export default function SignupPage() {
           </Link>
           <p className="text-center text-slate-600">
             {lang === "hi" ? "पहले से खाता है? " : "Already have an account? "}
-            <Link href="/login" className="font-semibold text-[#0F766E] hover:underline">
+            <Link href="/login" className="font-semibold text-brand-700 hover:underline">
               {lang === "hi" ? "साइन इन करें" : "Sign in"}
             </Link>
           </p>

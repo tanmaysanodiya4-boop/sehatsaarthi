@@ -18,10 +18,10 @@ export function FairPriceGauge({
 }: FairPriceGaugeProps) {
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
   const strokeColor =
-    clamped >= 75 ? "#0F766E" : clamped >= 45 ? "#D97706" : "#DC2626";
+    clamped >= 75 ? "#275636" : clamped >= 45 ? "#D97706" : "#DC2626";
   const badgeClasses =
     clamped >= 75
-      ? "bg-teal-50 text-[#0F766E] ring-teal-200"
+      ? "bg-brand-50 text-brand-700 ring-brand-200"
       : clamped >= 45
       ? "bg-amber-50 text-amber-800 ring-amber-200"
       : "bg-red-50 text-red-700 ring-red-200";

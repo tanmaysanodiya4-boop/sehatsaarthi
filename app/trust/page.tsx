@@ -122,7 +122,7 @@ export default function TrustPage() {
 
       {/* Header */}
       <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
-        <div className="inline-flex items-center gap-2 rounded-full bg-teal-50 px-3.5 py-1 text-xs font-bold text-[#0F766E] ring-1 ring-teal-200">
+        <div className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3.5 py-1 text-xs font-bold text-brand-700 ring-1 ring-brand-200">
           <ShieldCheck className="h-4 w-4" />
           <span>{tp.badge}</span>
         </div>
@@ -186,7 +186,7 @@ export default function TrustPage() {
       <div className="grid gap-6 md:grid-cols-2">
         {/* 1. Symptom Engine: Rules + LLM */}
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
-          <div className="flex items-center gap-2 text-[#0F766E]">
+          <div className="flex items-center gap-2 text-brand-700">
             <BrainCircuit className="h-5 w-5" />
             <h2 className="text-lg font-bold text-slate-900">
               {lang === "hi"
@@ -224,7 +224,7 @@ export default function TrustPage() {
 
         {/* 2. Why No Diagnosis */}
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
-          <div className="flex items-center gap-2 text-[#0F766E]">
+          <div className="flex items-center gap-2 text-brand-700">
             <Stethoscope className="h-5 w-5" />
             <h2 className="text-lg font-bold text-slate-900">
               {lang === "hi"
@@ -237,8 +237,8 @@ export default function TrustPage() {
               ? "सेहतसारथी एक स्वास्थ्य नेविगेशन सहायक है, डॉक्टर का विकल्प नहीं। बिना शारीरिक जांच, लैब टेस्ट और चिकित्सकीय इतिहास के बीमारी का नाम या दवाई की खुराक बताना असुरक्षित है।"
               : "SehatSaarthi is a healthcare navigation aid, not a clinician. Guessing a final disease or recommending prescription drugs/dosages without physical examination and lab confirmation is unsafe."}
           </p>
-          <div className="rounded-xl bg-teal-50/70 p-3.5 text-xs text-slate-700 ring-1 ring-teal-200">
-            <span className="font-bold text-[#0F766E]">
+          <div className="rounded-xl bg-brand-50/70 p-3.5 text-xs text-slate-700 ring-1 ring-brand-200">
+            <span className="font-bold text-brand-700">
               {lang === "hi" ? "सुरक्षा सीमा:" : "Safety-by-Design Boundary:"}
             </span>{" "}
             {lang === "hi"
@@ -249,7 +249,7 @@ export default function TrustPage() {
 
         {/* 3. Privacy Architecture */}
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
-          <div className="flex items-center gap-2 text-[#0F766E]">
+          <div className="flex items-center gap-2 text-brand-700">
             <Lock className="h-5 w-5" />
             <h2 className="text-lg font-bold text-slate-900">
               {lang === "hi"
@@ -259,7 +259,7 @@ export default function TrustPage() {
           </div>
           <ul className="space-y-2 text-xs leading-relaxed text-slate-700 sm:text-sm">
             <li className="flex items-start gap-2">
-              <HardDrive className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
+              <HardDrive className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
               <span>
                 {lang === "hi"
                   ? "सहमति-आधारित लोकल स्टोरेज, कोई लॉगिन नहीं: अपॉइंटमेंट्स, बजट और AI सहायक चैट मेमोरी (डिफ़ॉल्ट रूप से बंद) केवल आपके ब्राउज़र (localStorage) में सहेजी जाती है और एक क्लिक में हटाई जा सकती है।"
@@ -267,7 +267,7 @@ export default function TrustPage() {
               </span>
             </li>
             <li className="flex items-start gap-2">
-              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
+              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
               <span>
                 {lang === "hi"
                   ? "ब्राउज़र में 100% OCR: बिल जांच और लैब रिपोर्ट स्कैनर (/scan) फ़ोटो व PDF आपके डिवाइस पर Tesseract.js / PDF.js से पढ़ता है — सर्वर पर कोई फ़ाइल अपलोड नहीं होती।"
@@ -275,7 +275,7 @@ export default function TrustPage() {
               </span>
             </li>
             <li className="flex items-start gap-2">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
               <span>
                 {lang === "hi"
                   ? "वैकल्पिक क्लाउड AI के लिए स्पष्ट सहमति और PII हटाना: फ़ोन, ईमेल, आधार/ABHA/UHID, पिन कोड और घोषित नाम हटाने के बाद ही (जब आप Cloud AI चालू करें) संदेश Gemini को जाता है; सहेजा गया चैट इतिहास अलग अनुमति के बिना कभी नहीं भेजा जाता।"
@@ -307,7 +307,7 @@ export default function TrustPage() {
 
         {/* 4. Synthetic Data Sources & Known Limitations */}
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
-          <div className="flex items-center gap-2 text-[#0F766E]">
+          <div className="flex items-center gap-2 text-brand-700">
             <FileWarning className="h-5 w-5" />
             <h2 className="text-lg font-bold text-slate-900">
               {lang === "hi"
@@ -356,7 +356,7 @@ export default function TrustPage() {
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
           <div className="flex items-center gap-2">
-            <Cpu className="h-5 w-5 text-[#0F766E]" />
+            <Cpu className="h-5 w-5 text-brand-700" />
             <h2 className="text-xl font-bold text-slate-900">
               {tp.modelCardTitle}
             </h2>
@@ -387,8 +387,8 @@ export default function TrustPage() {
           <>
             {/* Headline Metrics Grid */}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-2xl border border-teal-200 bg-teal-50/50 p-4">
-                <p className="text-xs font-semibold text-[#0F766E]">
+              <div className="rounded-2xl border border-brand-200 bg-brand-50/50 p-4">
+                <p className="text-xs font-semibold text-brand-700">
                   {tp.maeLabel}
                 </p>
                 <p className="mt-1.5 text-2xl font-black text-slate-900">
@@ -409,7 +409,7 @@ export default function TrustPage() {
                 <p className="text-xs font-semibold text-slate-600">
                   {tp.r2InrLabel}
                 </p>
-                <p className="mt-1.5 text-2xl font-black text-[#0F766E]">
+                <p className="mt-1.5 text-2xl font-black text-brand-700">
                   {metrics.r2Inr.toFixed(4)}
                 </p>
               </div>
@@ -418,7 +418,7 @@ export default function TrustPage() {
                 <p className="text-xs font-semibold text-slate-600">
                   {tp.r2LogLabel}
                 </p>
-                <p className="mt-1.5 text-2xl font-black text-[#0F766E]">
+                <p className="mt-1.5 text-2xl font-black text-brand-700">
                   {metrics.r2Log.toFixed(4)}
                 </p>
               </div>
@@ -429,7 +429,7 @@ export default function TrustPage() {
               {/* Architecture & Split */}
               <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-5">
                 <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                  <Database className="h-4 w-4 text-[#0F766E]" />
+                  <Database className="h-4 w-4 text-brand-700" />
                   <span>
                     {tp.modelTypeLabel} & {tp.datasetSplitLabel}
                   </span>
@@ -479,7 +479,7 @@ export default function TrustPage() {
               {/* Baseline vs ML Comparison */}
               <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-5">
                 <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                  <Scale className="h-4 w-4 text-[#0F766E]" />
+                  <Scale className="h-4 w-4 text-brand-700" />
                   <span>{tp.baselineTitle}</span>
                 </div>
 
@@ -502,7 +502,7 @@ export default function TrustPage() {
                   </div>
 
                   <div className={`rounded-xl bg-white p-3.5 ring-1 ${mlHasLowerError ? "ring-2 ring-emerald-500" : "ring-slate-200"}`}>
-                    <span className="block text-[11px] font-semibold text-[#0F766E]">
+                    <span className="block text-[11px] font-semibold text-brand-700">
                       {tp.mlModelMaeLabel}
                       {mlHasLowerError && (
                         <span className="ml-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
@@ -510,7 +510,7 @@ export default function TrustPage() {
                         </span>
                       )}
                     </span>
-                    <span className="mt-1 block text-lg font-extrabold text-[#0F766E]">
+                    <span className="mt-1 block text-lg font-extrabold text-brand-700">
                       {formatInr(metrics.baselineComparison.mlMaeInr)}
                     </span>
                     <span className="block text-[11px] text-slate-500">
@@ -532,7 +532,7 @@ export default function TrustPage() {
                       <span className="block text-[11px] font-semibold text-slate-500">
                         {tp.intervalCoverageLabel} (P10–P90)
                       </span>
-                      <span className="mt-0.5 block text-base font-extrabold text-[#0F766E]">
+                      <span className="mt-0.5 block text-base font-extrabold text-brand-700">
                         {(
                           metrics.intervalCalibration.calibratedCoverage80 * 100
                         ).toFixed(1)}
@@ -587,7 +587,7 @@ export default function TrustPage() {
                             <td className="px-3 py-2.5 text-right font-medium text-slate-700">
                               {formatInr(seg.baselineMaeInr)}
                             </td>
-                            <td className="px-3 py-2.5 text-right font-bold text-[#0F766E]">
+                            <td className="px-3 py-2.5 text-right font-bold text-brand-700">
                               {formatInr(seg.mlMaeInr)}
                             </td>
                           </tr>
@@ -616,7 +616,7 @@ export default function TrustPage() {
             {/* Top 8 Feature Importances */}
             <div className="space-y-3">
               <div className="flex items-center gap-2">
-                <BarChart3 className="h-4 w-4 text-[#0F766E]" />
+                <BarChart3 className="h-4 w-4 text-brand-700" />
                 <h3 className="text-base font-bold text-slate-900">
                   {tp.topFeaturesTitle}
                 </h3>
@@ -635,13 +635,13 @@ export default function TrustPage() {
                         <span className="font-mono font-semibold text-slate-800">
                           {item.feature}
                         </span>
-                        <span className="font-bold text-[#0F766E]">
+                        <span className="font-bold text-brand-700">
                           {pct.toFixed(1)}%
                         </span>
                       </div>
                       <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
                         <div
-                          className="h-full rounded-full bg-[#0F766E]"
+                          className="h-full rounded-full bg-brand-700"
                           style={{ width: `${Math.min(100, pct)}%` }}
                         />
                       </div>
@@ -665,7 +665,7 @@ export default function TrustPage() {
               key={idx}
               className="flex items-start gap-2.5 rounded-xl bg-slate-50 p-3.5 text-sm text-slate-700"
             >
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
               <span>{item}</span>
             </li>
           ))}
@@ -673,7 +673,7 @@ export default function TrustPage() {
       </section>
 
       {/* D7: Live Provenance Counts, Registered Sources & Editable Assumptions */}
-      <section className="space-y-5 rounded-2xl border border-teal-200 bg-white p-6 shadow-sm">
+      <section className="space-y-5 rounded-2xl border border-brand-200 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold text-slate-900">
             Data Trust Registry: Provenance Counts, Licenses &amp; Assumptions
@@ -699,7 +699,7 @@ export default function TrustPage() {
           </div>
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
             <div className="text-slate-500 font-semibold">OSM Verified Map</div>
-            <div className="mt-1 text-lg font-black text-[#0F766E]">
+            <div className="mt-1 text-lg font-black text-brand-700">
               {(trustCounts.osmFacilities ?? 0).toLocaleString("en-IN")}
             </div>
           </div>
@@ -755,7 +755,7 @@ export default function TrustPage() {
                       <td className="px-3 py-2 font-semibold text-slate-900">
                         {s.name}
                       </td>
-                      <td className="px-3 py-2 uppercase font-bold text-[#0F766E]">
+                      <td className="px-3 py-2 uppercase font-bold text-brand-700">
                         {s.provenance}
                       </td>
                       <td className="px-3 py-2 text-slate-600">{s.license}</td>

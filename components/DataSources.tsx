@@ -72,7 +72,7 @@ export function DataSources({ variant = "compact", className = "" }: { variant?:
         className={`rounded-2xl border border-slate-200 bg-white p-4 text-xs leading-relaxed text-slate-700 ${className}`}
       >
         <div className="mb-1.5 flex items-center gap-2 text-sm font-bold text-slate-900">
-          <Database className="h-4 w-4 text-[#0F766E]" aria-hidden />
+          <Database className="h-4 w-4 text-brand-700" aria-hidden />
           <span>{L === "hi" ? "ये आंकड़े कहाँ से आते हैं?" : "Where do these numbers come from?"}</span>
         </div>
         <p>{footerStatement(p, L)}</p>
@@ -80,7 +80,7 @@ export function DataSources({ variant = "compact", className = "" }: { variant?:
           {facilitySentence(p, L)} · {hbpSentence(p, L)}.{" "}
           <Link
             href="/trust#data-sources"
-            className="font-semibold text-[#0F766E] underline underline-offset-2 hover:text-teal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
+            className="font-semibold text-brand-700 underline underline-offset-2 hover:text-brand-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700"
           >
             {L === "hi" ? "पूरी तालिका देखें" : "See the full table"}
           </Link>

@@ -162,9 +162,9 @@ export function LanguageCapsule({
           aria-expanded={popoverOpen}
           aria-haspopup="menu"
           aria-label={lang === "hi" ? "भाषा बदलें" : "Choose language"}
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-teal-400/25 bg-white/10 px-3 text-xs font-semibold text-white transition hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-teal-300"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-brand-400/25 bg-white/10 px-3 text-xs font-semibold text-white transition hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-brand-300"
         >
-          <Globe className="h-3.5 w-3.5 text-teal-300" />
+          <Globe className="h-3.5 w-3.5 text-brand-300" />
           <span>{current.short}</span>
           <ChevronDown className="h-3 w-3 opacity-80" />
         </button>
@@ -173,7 +173,7 @@ export function LanguageCapsule({
           <div
             role="menu"
             aria-label="Languages"
-            className="absolute right-0 z-50 mt-2 w-40 rounded-2xl border border-teal-500/25 bg-[#0B2320] p-1.5 text-white shadow-2xl"
+            className="absolute right-0 z-50 mt-2 w-40 rounded-2xl border border-brand-500/25 bg-[#0B2320] p-1.5 text-white shadow-2xl"
           >
             {LANGUAGE_OPTIONS.map((opt) => (
               <button
@@ -187,8 +187,8 @@ export function LanguageCapsule({
                 }}
                 className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition ${
                   lang === opt.code
-                    ? "bg-teal-500/20 text-teal-200"
-                    : "text-teal-50/80 hover:bg-white/10"
+                    ? "bg-brand-500/20 text-brand-200"
+                    : "text-brand-50/80 hover:bg-white/10"
                 }`}
               >
                 <span>{opt.label}</span>
@@ -218,7 +218,7 @@ export function LanguageCapsule({
         onClick={handleToggleClick}
         aria-label={ariaLabel}
         title={lang === "en" ? "Switch to हिन्दी" : "Switch to English"}
-        className="group relative inline-flex h-9 w-[58px] shrink-0 sm:h-[44px] sm:w-[76px] cursor-pointer items-center justify-center rounded-full bg-white/[0.06] p-[3px] ring-1 ring-white/15 backdrop-blur-xs transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#071C19]"
+        className="group relative inline-flex h-9 w-[58px] shrink-0 sm:h-[44px] sm:w-[76px] cursor-pointer items-center justify-center rounded-full bg-white/[0.06] p-[3px] ring-1 ring-white/15 backdrop-blur-xs transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 focus-visible:ring-offset-night"
       >
         <span
           className="relative block h-full w-full"
@@ -238,7 +238,7 @@ export function LanguageCapsule({
           {/* English Face: Satin ivory capsule with soft specular highlight & etched score groove */}
           <span
             aria-hidden={lang !== "en"}
-            className={`absolute inset-0 flex flex-col items-center justify-center overflow-hidden rounded-full border border-white/80 bg-gradient-to-b from-white via-teal-50/90 to-slate-100 text-[#0F766E] shadow-[inset_0_1px_1px_rgba(255,255,255,0.9),0_2px_6px_rgba(0,0,0,0.28)] ${
+            className={`absolute inset-0 flex flex-col items-center justify-center overflow-hidden rounded-full border border-white/80 bg-gradient-to-b from-white via-brand-50/90 to-slate-100 text-brand-700 shadow-[inset_0_1px_1px_rgba(255,255,255,0.9),0_2px_6px_rgba(0,0,0,0.28)] ${
               prefersReducedMotion && lang !== "en" ? "hidden" : ""
             }`}
             style={{
@@ -250,12 +250,12 @@ export function LanguageCapsule({
             {/* Tablet score groove */}
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-3 top-1/2 h-[1.5px] -translate-y-1/2 rounded-full bg-gradient-to-r from-transparent via-[#0F766E]/25 to-transparent"
+              className="pointer-events-none absolute inset-x-3 top-1/2 h-[1.5px] -translate-y-1/2 rounded-full bg-gradient-to-r from-transparent via-brand-700/25 to-transparent"
             />
             <span className="relative z-10 text-[11px] font-extrabold leading-none tracking-wider">
               EN
             </span>
-            <span className="relative z-10 mt-0.5 hidden text-[8.5px] font-bold leading-none text-teal-700/80 sm:block">
+            <span className="relative z-10 mt-0.5 hidden text-[8.5px] font-bold leading-none text-brand-700/80 sm:block">
               English
             </span>
           </span>
@@ -263,7 +263,7 @@ export function LanguageCapsule({
           {/* Hindi Face: Emerald-teal gloss capsule with subtle border & Noto Sans Devanagari */}
           <span
             aria-hidden={lang !== "hi"}
-            className={`absolute inset-0 flex flex-col items-center justify-center overflow-hidden rounded-full border border-teal-300/60 bg-gradient-to-b from-[#14B8A6] via-[#0F766E] to-[#0D5F59] text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.35),0_2px_6px_rgba(0,0,0,0.35)] ${
+            className={`absolute inset-0 flex flex-col items-center justify-center overflow-hidden rounded-full border border-brand-300/60 bg-gradient-to-b from-[#14B8A6] via-brand-700 to-[#0D5F59] text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.35),0_2px_6px_rgba(0,0,0,0.35)] ${
               prefersReducedMotion && lang !== "hi" ? "hidden" : ""
             }`}
             style={{
@@ -280,7 +280,7 @@ export function LanguageCapsule({
             <span className="relative z-10 text-[11px] font-extrabold leading-none">
               हिं
             </span>
-            <span className="relative z-10 mt-0.5 text-[8.5px] font-semibold leading-none text-teal-50/95">
+            <span className="relative z-10 mt-0.5 text-[8.5px] font-semibold leading-none text-brand-50/95">
               हिन्दी
             </span>
           </span>

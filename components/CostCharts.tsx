@@ -12,7 +12,7 @@ import { Table } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 
 const SLICE_COLORS = [
-  "#0F766E", // Consultation - Deep Teal
+  "#275636", // Consultation - Deep Teal
   "#0284C7", // Diagnostics - Rich Blue
   "#059669", // Procedure - Emerald
   "#D97706", // Medicines - Amber
@@ -67,7 +67,7 @@ export function CostBreakdownDonut({ data }: { data: BreakdownDatum[] }) {
           onClick={() => setAsTable((v) => !v)}
           className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
             asTable
-              ? "border-[#0F766E] bg-teal-50 text-[#0F766E]"
+              ? "border-brand-700 bg-brand-50 text-brand-700"
               : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
           }`}
         >
@@ -204,8 +204,8 @@ export function CostBreakdownDonut({ data }: { data: BreakdownDatum[] }) {
                   }
                   className={`flex min-w-0 w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left text-xs transition ${
                     isSelected
-                      ? "border-slate-900 bg-teal-50/70 shadow-xs"
-                      : "border-slate-200/80 bg-slate-50/80 hover:border-teal-300 hover:bg-teal-50/40"
+                      ? "border-slate-900 bg-brand-50/70 shadow-xs"
+                      : "border-slate-200/80 bg-slate-50/80 hover:border-brand-300 hover:bg-brand-50/40"
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
@@ -225,7 +225,7 @@ export function CostBreakdownDonut({ data }: { data: BreakdownDatum[] }) {
                     <span className="font-bold text-slate-900">
                       {formatInr(item.value)}
                     </span>
-                    <span className="min-w-[40px] rounded-md bg-white px-1.5 py-0.5 text-center font-bold text-[#0F766E] ring-1 ring-slate-200">
+                    <span className="min-w-[40px] rounded-md bg-white px-1.5 py-0.5 text-center font-bold text-brand-700 ring-1 ring-slate-200">
                       {item.pct}%
                     </span>
                   </div>

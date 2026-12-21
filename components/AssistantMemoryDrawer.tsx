@@ -59,7 +59,7 @@ export default function AssistantMemoryDrawer({
           aria-expanded={expanded}
           className="inline-flex min-h-[40px] items-center gap-2 text-left text-xs font-bold text-slate-800 sm:text-sm"
         >
-          <ShieldCheck className="h-4 w-4 shrink-0 text-[#0F766E]" />
+          <ShieldCheck className="h-4 w-4 shrink-0 text-brand-700" />
           <span>{copy.privacyBarTitle}</span>
           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
             {prefs.localMemoryConsent
@@ -73,7 +73,7 @@ export default function AssistantMemoryDrawer({
           <span
             className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
               prefs.cloudAiConsent
-                ? "bg-teal-50 text-[#0F766E] ring-1 ring-teal-200"
+                ? "bg-brand-50 text-brand-700 ring-1 ring-brand-200"
                 : "bg-slate-100 text-slate-600"
             }`}
           >
@@ -95,7 +95,7 @@ export default function AssistantMemoryDrawer({
             }}
             className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
           >
-            <Eye className="h-3.5 w-3.5 text-[#0F766E]" />
+            <Eye className="h-3.5 w-3.5 text-brand-700" />
             <span>{copy.inspectMemoryBtn}</span>
           </button>
 
@@ -126,17 +126,17 @@ export default function AssistantMemoryDrawer({
 
           <div className="grid gap-3 md:grid-cols-2">
             {/* Control 1: Local Device Memory */}
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 transition-colors hover:border-teal-300">
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 transition-colors hover:border-brand-300">
               <input
                 type="checkbox"
                 checked={prefs.localMemoryConsent}
                 disabled={!storageAvailable}
                 onChange={(e) => onToggleLocalMemory(e.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-slate-300 text-[#0F766E] focus:ring-[#0F766E]"
+                className="mt-1 h-4 w-4 rounded border-slate-300 text-brand-700 focus:ring-brand-700"
               />
               <div className="space-y-1 text-xs">
                 <div className="flex items-center gap-1.5 font-bold text-slate-900">
-                  <HardDrive className="h-3.5 w-3.5 text-[#0F766E]" />
+                  <HardDrive className="h-3.5 w-3.5 text-brand-700" />
                   <span>{copy.localMemoryToggleLabel}</span>
                 </div>
                 <p className="leading-relaxed text-slate-600">
@@ -146,16 +146,16 @@ export default function AssistantMemoryDrawer({
             </label>
 
             {/* Control 2: Cloud Gemini Phrasing (Explicit Separate Consent) */}
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 transition-colors hover:border-teal-300">
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 transition-colors hover:border-brand-300">
               <input
                 type="checkbox"
                 checked={prefs.cloudAiConsent}
                 onChange={(e) => onToggleCloudAi(e.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-slate-300 text-[#0F766E] focus:ring-[#0F766E]"
+                className="mt-1 h-4 w-4 rounded border-slate-300 text-brand-700 focus:ring-brand-700"
               />
               <div className="space-y-1 text-xs">
                 <div className="flex items-center gap-1.5 font-bold text-slate-900">
-                  <Sparkles className="h-3.5 w-3.5 text-[#0F766E]" />
+                  <Sparkles className="h-3.5 w-3.5 text-brand-700" />
                   <span>{copy.cloudAiToggleLabel}</span>
                 </div>
                 <p className="leading-relaxed text-slate-600">
@@ -167,12 +167,12 @@ export default function AssistantMemoryDrawer({
 
           {/* Control 3: Explicit permission to include bounded history when Cloud AI is on */}
           {prefs.cloudAiConsent && (
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-teal-200 bg-teal-50/50 p-3.5">
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-brand-200 bg-brand-50/50 p-3.5">
               <input
                 type="checkbox"
                 checked={prefs.sendHistoryToCloudConsent}
                 onChange={(e) => onToggleShareHistory(e.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-slate-300 text-[#0F766E] focus:ring-[#0F766E]"
+                className="mt-1 h-4 w-4 rounded border-slate-300 text-brand-700 focus:ring-brand-700"
               />
               <div className="space-y-0.5 text-xs">
                 <div className="font-bold text-slate-900">
@@ -203,7 +203,7 @@ export default function AssistantMemoryDrawer({
         <div className="border-t border-slate-200 bg-slate-50/90 px-4 py-4 sm:px-5">
           <div className="flex items-center justify-between gap-2 pb-2">
             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-              <Database className="h-4 w-4 text-[#0F766E]" />
+              <Database className="h-4 w-4 text-brand-700" />
               <span>{copy.memoryDrawerTitle}</span>
             </div>
             <button

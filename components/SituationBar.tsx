@@ -67,10 +67,10 @@ export function SituationBar({
   return (
     <>
       <div
-        className={`flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-teal-200/80 bg-teal-50/70 px-4 py-3 text-xs shadow-xs ${className}`}
+        className={`flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-brand-200/80 bg-brand-50/70 px-4 py-3 text-xs shadow-xs ${className}`}
       >
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <span className="inline-flex items-center gap-1 font-bold text-[#0F766E]">
+          <span className="inline-flex items-center gap-1 font-bold text-brand-700">
             <Sliders className="h-3.5 w-3.5 shrink-0" />
             <span>
               {lang === "hi" ? "आपकी स्थिति:" : "Your Situation:"}
@@ -82,7 +82,7 @@ export function SituationBar({
           </span>
 
           <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 font-semibold text-slate-800 ring-1 ring-slate-200">
-            <MapPin className="h-3 w-3 text-[#0F766E]" />
+            <MapPin className="h-3 w-3 text-brand-700" />
             {activeTown?.name ?? situation.city}
           </span>
 
@@ -116,7 +116,7 @@ export function SituationBar({
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
-          className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl bg-[#0F766E] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#115E59]"
+          className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl bg-brand-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-800"
         >
           <Edit3 className="h-3.5 w-3.5" />
           <span>{lang === "hi" ? "स्थिति बदलें" : "Edit situation"}</span>
@@ -196,7 +196,7 @@ export function SituationBar({
                         onClick={() => updateSituation({ roomType: rt })}
                         className={`min-h-[42px] rounded-xl border px-3 py-2 font-bold ${
                           situation.roomType === rt
-                            ? "border-[#0F766E] bg-[#0F766E] text-white"
+                            ? "border-brand-700 bg-brand-700 text-white"
                             : "border-slate-200 bg-slate-50 text-slate-700"
                         }`}
                       >
@@ -268,7 +268,7 @@ export function SituationBar({
                   onChange={(e) =>
                     updateSituation({ age70Plus: e.target.checked })
                   }
-                  className="h-4 w-4 accent-[#0F766E]"
+                  className="h-4 w-4 accent-brand-700"
                 />
               </label>
 
@@ -363,7 +363,7 @@ export function SituationBar({
                 <button
                   type="button"
                   onClick={() => setDrawerOpen(false)}
-                  className="rounded-xl bg-[#0F766E] px-5 py-2 font-bold text-white hover:bg-[#115E59]"
+                  className="rounded-xl bg-brand-700 px-5 py-2 font-bold text-white hover:bg-brand-800"
                 >
                   {lang === "hi" ? "सहेजें और बंद करें" : "Save & Apply"}
                 </button>

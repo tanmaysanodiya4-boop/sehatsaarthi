@@ -382,7 +382,7 @@ function InsightsContent() {
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
       {/* Header Banner */}
-      <div className="rounded-2xl border border-teal-200 bg-gradient-to-br from-teal-900 via-teal-800 to-slate-900 p-6 text-white shadow-sm">
+      <div className="rounded-2xl border border-brand-200 bg-gradient-to-br from-brand-900 via-brand-800 to-slate-900 p-6 text-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
@@ -396,7 +396,7 @@ function InsightsContent() {
                 ? "शहर-दर-शहर स्वास्थ्य सेवा तुलना"
                 : "Compare Cities & Inspect Deep Care Reports"}
             </h1>
-            <p className="mt-1.5 text-sm text-teal-100">
+            <p className="mt-1.5 text-sm text-brand-100">
               {lang === "hi"
                 ? "भोपाल, प्रमुख शहर (Y) और जिला कस्बों (Z) में अस्पताल, आपातकालीन तैयारी व डेटा गुणवत्ता की पारदर्शी तुलना।"
                 : "Compare up to 6 cities across major regional hubs and district towns using precomputed PostGIS & HBP metrics."}
@@ -413,7 +413,7 @@ function InsightsContent() {
                 type="button"
                 onClick={exportCsv}
                 disabled={selectedCities.length === 0}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-teal-900 hover:bg-teal-50 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-brand-900 hover:bg-brand-50 disabled:opacity-50"
               >
                 <Download className="h-3.5 w-3.5" />
                 Export CSV
@@ -481,7 +481,7 @@ function InsightsContent() {
               <button
                 type="button"
                 onClick={applyPresetTierY}
-                className="rounded-xl border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100"
+                className="rounded-xl border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-800 hover:bg-brand-100"
               >
                 + {lang === "hi" ? "अन्य प्रमुख शहर (Y)" : "Major cities (Y)"}
               </button>
@@ -513,7 +513,7 @@ function InsightsContent() {
                     ? "शहर या जिला खोजें (जैसे इंदौर, सागर, मंडला)..."
                     : "Search city, town or district (e.g., Indore, Sagar, Mandla)..."
                 }
-                className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-teal-600 focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-brand-600 focus:outline-none"
               />
             </div>
 
@@ -540,7 +540,7 @@ function InsightsContent() {
                         className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold ${
                           isAdded
                             ? "bg-emerald-50 text-emerald-700"
-                            : "bg-teal-700 text-white hover:bg-teal-800 disabled:opacity-40"
+                            : "bg-brand-700 text-white hover:bg-brand-800 disabled:opacity-40"
                         }`}
                       >
                         {isAdded ? (
@@ -579,7 +579,7 @@ function InsightsContent() {
               return (
                 <div
                   key={c.city_id}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50/70 py-1 pl-3 pr-2 text-xs font-semibold text-teal-900"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50/70 py-1 pl-3 pr-2 text-xs font-semibold text-brand-900"
                 >
                   <Link
                     href={`/insights/city/${encodeURIComponent(c.slug)}`}
@@ -587,7 +587,7 @@ function InsightsContent() {
                   >
                     {c.city_name}
                   </Link>
-                  <span className="text-[10px] text-teal-700">
+                  <span className="text-[10px] text-brand-700">
                     Tier {c.tier_label}
                   </span>
                   {comp?.limited_map_data && (
@@ -603,7 +603,7 @@ function InsightsContent() {
                       type="button"
                       onClick={() => removeCityFromComparison(c.slug)}
                       aria-label={`Remove ${c.city_name}`}
-                      className="rounded-full p-0.5 text-teal-700 hover:bg-teal-200"
+                      className="rounded-full p-0.5 text-brand-700 hover:bg-brand-200"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -619,7 +619,7 @@ function InsightsContent() {
               onClick={() => setNormalized((v) => !v)}
               className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
                 normalized
-                  ? "border-teal-700 bg-teal-700 text-white"
+                  ? "border-brand-700 bg-brand-700 text-white"
                   : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
               }`}
             >
@@ -686,7 +686,7 @@ function InsightsContent() {
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-teal-700" />
+            <Sparkles className="h-4 w-4 text-brand-700" />
             <h2 className="text-base font-bold text-slate-900">
               {lang === "hi"
                 ? "मुख्य निष्कर्ष (तथ्य-आधारित)"
@@ -701,7 +701,7 @@ function InsightsContent() {
             type="button"
             onClick={handleGeminiRewrite}
             disabled={rewriting || deterministicTakeaways.length === 0}
-            className="rounded-xl border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-100 disabled:opacity-50"
+            className="rounded-xl border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-800 hover:bg-brand-100 disabled:opacity-50"
           >
             {rewriting
               ? "Simplifying..."
@@ -727,15 +727,15 @@ function InsightsContent() {
       </div>
 
       {/* Pricing Redirect Note (Price trends consolidated in /cost?view=cities) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-200 bg-teal-50/70 px-4 py-3 text-xs">
-        <span className="font-semibold text-teal-950">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-200 bg-brand-50/70 px-4 py-3 text-xs">
+        <span className="font-semibold text-brand-950">
           {lang === "hi"
             ? "इलाज व शहर-वार मूल्य तुलना अब एकीकृत 'खर्च और असली लागत' टूल में उपलब्ध है।"
             : "Looking for treatment costs & city price trends? Compare sticker prices, real cost & trends in one place."}
         </span>
         <Link
           href="/cost?view=cities"
-          className="inline-flex items-center gap-1 rounded-xl bg-[#0F766E] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#115E59]"
+          className="inline-flex items-center gap-1 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-brand-800"
         >
           {lang === "hi"
             ? "शहरवार खर्च तुलना खोलें"
@@ -797,8 +797,8 @@ function InsightsContent() {
                         : cnt < 5
                         ? "bg-amber-50 text-amber-800"
                         : cnt < 20
-                        ? "bg-teal-50 text-teal-800"
-                        : "bg-teal-700 text-white font-bold";
+                        ? "bg-brand-50 text-brand-800"
+                        : "bg-brand-700 text-white font-bold";
                     return (
                       <td key={c.city_id} className="px-2 py-1.5 text-center">
                         <span
@@ -824,14 +824,14 @@ function InsightsContent() {
           className="flex w-full items-center justify-between text-left"
         >
           <div className="flex items-center gap-2">
-            <MapIcon className="h-4 w-4 text-teal-700" />
+            <MapIcon className="h-4 w-4 text-brand-700" />
             <span className="text-sm font-bold text-slate-900">
               {lang === "hi"
                 ? `मध्य प्रदेश 55-जिला मानचित्र व दूरी तालिका (${data?.districts.length ?? 0} जिले)`
                 : `Statewide 55-District Coverage Map & Matrix (${data?.districts.length ?? 0} districts)`}
             </span>
           </div>
-          <span className="text-xs font-semibold text-teal-700">
+          <span className="text-xs font-semibold text-brand-700">
             {showDistrictMatrix ? "Hide" : "Show"}
           </span>
         </button>

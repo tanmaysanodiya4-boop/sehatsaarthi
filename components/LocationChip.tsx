@@ -18,14 +18,14 @@ export function LocationChip({ className = "" }: { className?: string }) {
       onClick={openSheet}
       className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
         isGps
-          ? "border-[#0F766E]/40 bg-teal-50 text-[#0F766E] hover:bg-teal-100"
+          ? "border-brand-700/40 bg-brand-50 text-brand-700 hover:bg-brand-100"
           : hasExplicitLocation
           ? "border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-100"
           : "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
       } ${className}`}
     >
       {isGps ? (
-        <LocateFixed className="h-3.5 w-3.5 shrink-0 text-[#0F766E]" />
+        <LocateFixed className="h-3.5 w-3.5 shrink-0 text-brand-700" />
       ) : status === "stale" ? (
         <RefreshCw className="h-3.5 w-3.5 shrink-0 text-amber-700" />
       ) : (

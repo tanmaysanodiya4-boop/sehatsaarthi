@@ -21,7 +21,7 @@ export function PlaceholderPage({ featureKey, icon }: PlaceholderPageProps) {
     <div className="mx-auto max-w-2xl py-6 sm:py-10">
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
         <div className="mb-6 flex items-center justify-between gap-3">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-50 text-[#0F766E]">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
             {icon}
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3.5 py-1.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">
@@ -44,7 +44,7 @@ export function PlaceholderPage({ featureKey, icon }: PlaceholderPageProps) {
         <div className="mt-8">
           <Link
             href="/"
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl bg-[#0F766E] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#115E59]"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl bg-brand-700 px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-800"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>{t.backHome}</span>

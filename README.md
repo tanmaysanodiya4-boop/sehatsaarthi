@@ -15,7 +15,7 @@ A healthcare guide for Tier 2 / Tier 3 India, in Hindi and English. It helps a p
 | **Emergency** (`/emergency`) | One tap alerts your saved hospitals (up to 3) and the nearest ones. Shows who accepted and a live ambulance ETA (distance ÷ 45 km/h). *Demo: hospitals are not connected yet. In a real emergency call 108.* |
 | **Scan** (`/scan`) | Upload a lab report or hospital bill. Values are explained simply, and charges that look high are flagged. |
 | **Health Book** (`/health`) | Short health guides in simple language. |
-| **Plans** (`/premium`, `/partners`) | Free for patients. Premium (₹199/month, demo) gives an instant online doctor and longer calls. Hospitals can become partners for a fixed monthly fee to receive appointment requests. Patient details are shared only with consent. |
+| **Plans** (`/premium`, `/partners`) | Free for patients. Premium (₹49/month, demo) gives an instant online doctor and longer calls. Hospitals can become partners for a fixed monthly fee to receive appointment requests. Patient details are shared only with consent. |
 | **Hospital portal** (`/portal`) | Partner hospitals see patient requests, update prices and beds, and accept emergency alerts. |
 | **Honest data** (`/trust`) | Every number says where it came from: real, modeled or demo. The model card shows the cost model's real accuracy. |
 

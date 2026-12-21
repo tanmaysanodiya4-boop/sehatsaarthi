@@ -69,22 +69,22 @@ function LoginContent() {
   return (
     <div className="mx-auto grid max-w-5xl items-stretch gap-6 lg:grid-cols-[1fr_1.05fr]">
       {/* Why sign in (desktop) */}
-      <aside className="relative hidden overflow-hidden rounded-3xl bg-[#071C19] p-8 text-white lg:flex lg:flex-col lg:justify-between">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-teal-400/15 blur-2xl" aria-hidden />
+      <aside className="relative hidden overflow-hidden rounded-3xl bg-night p-8 text-white lg:flex lg:flex-col lg:justify-between">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-brand-400/15 blur-2xl" aria-hidden />
         <div className="relative space-y-4">
-          <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-400/15 text-teal-300 ring-1 ring-teal-300/30">
+          <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-400/15 text-brand-300 ring-1 ring-brand-300/30">
             <HeartPulse className="h-6 w-6" />
           </span>
           <h1 className="text-3xl font-extrabold leading-tight">
             {hi ? "आपकी सेहत की जानकारी, एक जगह।" : "Your health plans, in one safe place."}
           </h1>
-          <p className="text-sm leading-relaxed text-teal-100/80">
+          <p className="text-sm leading-relaxed text-brand-100/80">
             {hi
               ? "साइन इन करके अपने इलाज के प्लान, रिपोर्ट और अपॉइंटमेंट हर डिवाइस पर देखें।"
               : "Sign in to see your treatment plans, reports and appointments on any device."}
           </p>
         </div>
-        <ul className="relative space-y-3 text-sm text-teal-50/90">
+        <ul className="relative space-y-3 text-sm text-brand-50/90">
           {[
             { icon: Lock, en: "No paid rankings: hospitals can't buy a better spot", hi: "पैसे देकर रैंकिंग नहीं: अस्पताल ऊपर की जगह नहीं खरीद सकते" },
             { icon: ShieldCheck, en: "Shared with a hospital only when you say yes", hi: "अस्पताल से तभी साझा, जब आप हाँ कहें" },
@@ -92,7 +92,7 @@ function LoginContent() {
           ].map((p) => (
             <li key={p.en} className="flex items-center gap-3">
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/10">
-                <p.icon className="h-4 w-4 text-teal-300" />
+                <p.icon className="h-4 w-4 text-brand-300" />
               </span>
               {hi ? p.hi : p.en}
             </li>
@@ -125,7 +125,7 @@ function LoginContent() {
             </div>
             <Link
               href={nextUrl ?? home}
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[#0F766E] px-6 text-sm font-extrabold text-white hover:bg-[#115E59]"
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-brand-700 px-6 text-sm font-extrabold text-white hover:bg-brand-800"
             >
               {hi ? "आगे बढ़ें" : "Continue"} <ArrowRight className="h-4 w-4" />
             </Link>

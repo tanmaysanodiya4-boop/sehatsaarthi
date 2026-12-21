@@ -146,7 +146,7 @@ export default function AppointmentsPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-[#0F766E]">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">
             <Calendar className="h-3.5 w-3.5" />
             {lang === "hi" ? "मेरे अपॉइंटमेंट्स और बजट" : "My Appointments & Budgets"}
           </div>
@@ -162,7 +162,7 @@ export default function AppointmentsPage() {
 
         <Link
           href="/cost"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F766E] px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#115E59]"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-brand-800"
         >
           <Plus className="h-4 w-4" />
           <span>{lang === "hi" ? "खर्च से नया जोड़ें" : "Estimate & Add New"}</span>
@@ -178,7 +178,7 @@ export default function AppointmentsPage() {
           onClick={() => setTab("upcoming")}
           className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
             tab === "upcoming"
-              ? "bg-[#0F766E] text-white"
+              ? "bg-brand-700 text-white"
               : "bg-white text-slate-600 hover:bg-slate-100"
           }`}
         >
@@ -198,7 +198,7 @@ export default function AppointmentsPage() {
       </div>
 
       {notifyFeedback && (
-        <div className="flex items-center justify-between rounded-xl border border-teal-200 bg-teal-50 px-4 py-2.5 text-xs font-medium text-teal-900">
+        <div className="flex items-center justify-between rounded-xl border border-brand-200 bg-brand-50 px-4 py-2.5 text-xs font-medium text-brand-900">
           <span>{notifyFeedback}</span>
           <button
             type="button"
@@ -236,7 +236,7 @@ export default function AppointmentsPage() {
           </p>
           <Link
             href="/cost"
-            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#0F766E] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#115E59]"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-brand-800"
           >
             {lang === "hi" ? "खर्च अनुमानक पर जाएं" : "Go to Cost Estimator"}
           </Link>
@@ -265,7 +265,7 @@ export default function AppointmentsPage() {
                           {lang === "hi" ? st.hi : st.en}
                         </span>
                         <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600">
-                          <Calendar className="h-3.5 w-3.5 text-teal-700" />
+                          <Calendar className="h-3.5 w-3.5 text-brand-700" />
                           {formatAppointmentDateWithWeekday(item.appointmentDate, lang)}
                         </span>
                         {item.time && (
@@ -280,7 +280,7 @@ export default function AppointmentsPage() {
                         {item.hospitalName}
                       </h2>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
-                        <span className="font-semibold text-[#0F766E]">
+                        <span className="font-semibold text-brand-700">
                           {item.treatmentName || item.treatmentId}
                         </span>
                         <span className="inline-flex items-center gap-1">
@@ -291,8 +291,8 @@ export default function AppointmentsPage() {
                       </div>
                     </div>
 
-                    <div className="rounded-xl bg-teal-50/70 px-3.5 py-2 text-right ring-1 ring-teal-100">
-                      <div className="text-[11px] font-medium text-teal-800">
+                    <div className="rounded-xl bg-brand-50/70 px-3.5 py-2 text-right ring-1 ring-brand-100">
+                      <div className="text-[11px] font-medium text-brand-800">
                         {lang === "hi" ? "नियोजित बजट" : "Planned Budget"}
                       </div>
                       <div className="inline-flex items-center text-base font-extrabold text-slate-900">
@@ -352,7 +352,7 @@ export default function AppointmentsPage() {
                         <button
                           type="button"
                           onClick={() => saveEdit(item.id)}
-                          className="rounded-lg bg-[#0F766E] px-3 py-1.5 font-bold text-white"
+                          className="rounded-lg bg-brand-700 px-3 py-1.5 font-bold text-white"
                         >
                           Save Changes
                         </button>

@@ -66,7 +66,7 @@ import { AddToPlanFlow } from "@/components/AddToPlanFlow";
 const CITIES: City[] = ["Bhopal", "Indore", "Jabalpur"];
 
 const TYPE_BADGE_CLASSES: Record<HospitalType, string> = {
-  private: "bg-teal-50 text-[#0F766E] ring-teal-200",
+  private: "bg-brand-50 text-brand-700 ring-brand-200",
   government: "bg-blue-50 text-blue-700 ring-blue-200",
   trust: "bg-orange-50 text-orange-700 ring-orange-200",
 };
@@ -340,7 +340,7 @@ function CompareContent() {
   const renderBadges = (item: RankedHospital) => (
     <div className="flex flex-wrap gap-1.5">
       {item.badges.bestValue && (
-        <span className="inline-flex items-center gap-1 rounded-full bg-[#0F766E] px-2.5 py-0.5 text-[11px] font-bold text-white">
+        <span className="inline-flex items-center gap-1 rounded-full bg-brand-700 px-2.5 py-0.5 text-[11px] font-bold text-white">
           <Award className="h-3 w-3" />
           {cmp.badges.bestValue}
         </span>
@@ -380,7 +380,7 @@ function CompareContent() {
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm sm:p-10">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-50 text-[#0F766E]">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
             <GitCompare className="h-7 w-7" />
           </div>
           <h1 className="text-2xl font-bold text-slate-900">
@@ -391,7 +391,7 @@ function CompareContent() {
           </p>
           <Link
             href="/hospitals"
-            className="mt-6 inline-flex min-h-[48px] items-center gap-2 rounded-2xl bg-[#0F766E] px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#115E59]"
+            className="mt-6 inline-flex min-h-[48px] items-center gap-2 rounded-2xl bg-brand-700 px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-brand-800"
           >
             <Building2 className="h-4 w-4" />
             <span>{cmp.goToHospitalsBtn}</span>
@@ -424,9 +424,9 @@ function CompareContent() {
         </div>
         <Link
           href="/find-care"
-          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-800 hover:bg-teal-50 hover:text-[#0F766E]"
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-800 hover:bg-brand-50 hover:text-brand-700"
         >
-          <Building2 className="h-4 w-4 text-[#0F766E]" />
+          <Building2 className="h-4 w-4 text-brand-700" />
           <span>{cmp.addMoreHospitals}</span>
         </Link>
       </div>
@@ -458,8 +458,8 @@ function CompareContent() {
                 disabled={locating}
                 className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold ${
                   userGps
-                    ? "bg-[#0F766E] text-white"
-                    : "border border-[#0F766E] bg-teal-50 text-[#0F766E]"
+                    ? "bg-brand-700 text-white"
+                    : "border border-brand-700 bg-brand-50 text-brand-700"
                 }`}
               >
                 <LocateFixed className="h-3.5 w-3.5" />
@@ -490,12 +490,12 @@ function CompareContent() {
           </div>
 
           <div className="border-t border-slate-100 pt-3">
-            <label className="flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl border border-teal-200 bg-teal-50/60 px-3 text-xs font-bold text-[#0F766E]">
+            <label className="flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl border border-brand-200 bg-brand-50/60 px-3 text-xs font-bold text-brand-700">
               <input
                 type="checkbox"
                 checked={useRealCostRanking}
                 onChange={(e) => setUseRealCostRanking(e.target.checked)}
-                className="h-4 w-4 rounded text-[#0F766E]"
+                className="h-4 w-4 rounded text-brand-700"
               />
               <span>{cmp.rankByRealCost}</span>
             </label>
@@ -505,7 +505,7 @@ function CompareContent() {
         {/* Live Priority Sliders */}
         <section className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm lg:col-span-7">
           <div className="flex items-center gap-2">
-            <Sliders className="h-4 w-4 text-[#0F766E]" />
+            <Sliders className="h-4 w-4 text-brand-700" />
             <h2 className="text-base font-bold text-slate-900">
               {cmp.slidersTitle}
             </h2>
@@ -526,7 +526,7 @@ function CompareContent() {
               >
                 <div className="flex items-center justify-between text-xs font-semibold">
                   <span className="text-slate-800">{label}</span>
-                  <span className="rounded-lg bg-teal-50 px-2 py-0.5 font-bold text-[#0F766E]">
+                  <span className="rounded-lg bg-brand-50 px-2 py-0.5 font-bold text-brand-700">
                     {preferences[key]} / 5
                   </span>
                 </div>
@@ -542,7 +542,7 @@ function CompareContent() {
                       [key]: Number(e.target.value),
                     }))
                   }
-                  className="mt-2 w-full accent-[#0F766E]"
+                  className="mt-2 w-full accent-brand-700"
                 />
               </div>
             ))}
@@ -555,12 +555,12 @@ function CompareContent() {
                 key={r.candidate.hospital.id}
                 className={`rounded-xl border p-3 transition-all duration-300 ${
                   r.rank === 1
-                    ? "border-[#0F766E] bg-teal-50/60 shadow-xs"
+                    ? "border-brand-700 bg-brand-50/60 shadow-xs"
                     : "border-slate-200 bg-white"
                 }`}
               >
                 <div className="flex items-center justify-between text-xs font-bold">
-                  <span className="text-[#0F766E]">#{r.rank}</span>
+                  <span className="text-brand-700">#{r.rank}</span>
                   <span className="text-slate-900">{r.totalScore} / 100</span>
                 </div>
                 <p className="mt-1 truncate text-xs font-semibold text-slate-800">
@@ -577,11 +577,11 @@ function CompareContent() {
 
       {/* Highlighted "Our Recommendation" Card */}
       {topPick && (
-        <section className="rounded-2xl border-2 border-[#0F766E] bg-gradient-to-br from-teal-50/80 via-white to-white p-6 shadow-sm">
+        <section className="rounded-2xl border-2 border-brand-700 bg-gradient-to-br from-brand-50/80 via-white to-white p-6 shadow-sm">
           <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0F766E] px-3 py-1 text-xs font-bold text-white">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-700 px-3 py-1 text-xs font-bold text-white">
                   <Sparkles className="h-3.5 w-3.5" />
                   {cmp.recommendationTitle}
                 </span>
@@ -593,18 +593,18 @@ function CompareContent() {
               </h2>
 
               <p className="text-sm leading-relaxed text-slate-700">
-                <span className="font-bold text-[#0F766E]">
+                <span className="font-bold text-brand-700">
                   {cmp.whyRecommended}:{" "}
                 </span>
                 {pickExplanation(topPick, lang)}
               </p>
             </div>
 
-            <div className="flex shrink-0 flex-col items-start gap-2 rounded-2xl bg-white p-4 ring-1 ring-teal-200 md:items-end">
+            <div className="flex shrink-0 flex-col items-start gap-2 rounded-2xl bg-white p-4 ring-1 ring-brand-200 md:items-end">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 {cmp.scoreLabel}
               </span>
-              <span className="text-3xl font-black text-[#0F766E]">
+              <span className="text-3xl font-black text-brand-700">
                 {topPick.totalScore}
                 <span className="text-base font-bold text-slate-400">/100</span>
               </span>
@@ -636,7 +636,7 @@ function CompareContent() {
                 estimateHigh={topPick.candidate.costHigh}
                 realOutOfPocketBudget={topPick.candidate.realOutOfPocketHigh}
                 buttonLabel={cmp.saveToPlanBtn}
-                buttonClassName="mt-1 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#115E59]"
+                buttonClassName="mt-1 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-brand-700 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-brand-800"
               />
             </div>
           </div>
@@ -672,7 +672,7 @@ function CompareContent() {
           {selectedTreatment && topPick && (
             <Link
               href={asliKharchaHref(selectedTreatment.id, topPick.candidate.hospital.id)}
-              className="inline-flex items-center gap-1 text-xs font-bold text-[#0F766E] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-bold text-brand-700 hover:underline"
             >
               <span>
                 {lang === "hi"
@@ -710,13 +710,13 @@ function CompareContent() {
                 key={h.id}
                 className={`w-[86vw] max-w-[360px] shrink-0 snap-center space-y-4 rounded-2xl border bg-white p-5 shadow-sm transition-all duration-300 ${
                   item.rank === 1
-                    ? "border-[#0F766E] ring-1 ring-[#0F766E]/30"
+                    ? "border-brand-700 ring-1 ring-brand-700/30"
                     : "border-slate-200"
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="text-xs font-bold text-[#0F766E]">
+                    <span className="text-xs font-bold text-brand-700">
                       #{item.rank} · {item.totalScore}/100
                     </span>
                     <h3 className="mt-0.5 text-base font-bold text-slate-900">
@@ -754,7 +754,7 @@ function CompareContent() {
                 </div>
 
                 <div className="space-y-2 text-xs">
-                  <div className="rounded-xl border border-teal-100 bg-teal-50/50 p-2.5 space-y-1">
+                  <div className="rounded-xl border border-brand-100 bg-brand-50/50 p-2.5 space-y-1">
                     {liveCompareMap[h.id]?.hbp_reference && (
                       <div className="flex justify-between text-[11px] text-slate-600">
                         <span>HBP Reference</span>
@@ -772,10 +772,10 @@ function CompareContent() {
                     </div>
                     {item.candidate.realOutOfPocket !== undefined && (
                       <div className="flex justify-between">
-                        <span className="font-bold text-[#0F766E]">
+                        <span className="font-bold text-brand-700">
                           {cmp.rows.realCost}
                         </span>
-                        <span className="font-extrabold text-[#0F766E]">
+                        <span className="font-extrabold text-brand-700">
                           {formatInr(item.candidate.realOutOfPocketLow ?? 0)} –{" "}
                           {formatInr(item.candidate.realOutOfPocketHigh ?? 0)}
                         </span>
@@ -784,7 +784,7 @@ function CompareContent() {
                     {selectedTreatment && (
                       <Link
                         href={asliKharchaHref(selectedTreatment.id, h.id)}
-                        className="mt-2 flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-3 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#115E59] hover:shadow-md"
+                        className="mt-2 flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-3 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-brand-800 hover:shadow-md"
                       >
                         <Calculator className="h-4 w-4" />
                         {lang === "hi" ? "इसका असली खर्च निकालें" : "Calculate Asli Kharcha"}
@@ -801,7 +801,7 @@ function CompareContent() {
                     return (
                       <div className="flex justify-between gap-2">
                         <span className="text-slate-500">{cmp.rows.distance}</span>
-                        <span className="text-right font-semibold text-[#0F766E]">
+                        <span className="text-right font-semibold text-brand-700">
                           {dm.straightKm} km · {lang === "hi" ? dm.travelLabelHi : dm.travelLabelEn}
                         </span>
                       </div>
@@ -850,7 +850,7 @@ function CompareContent() {
                 <div className="flex gap-2 pt-1">
                   <a
                     href={`tel:${h.phone}`}
-                    className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0F766E] px-3 py-2 text-xs font-bold text-white"
+                    className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand-700 px-3 py-2 text-xs font-bold text-white"
                   >
                     <PhoneCall className="h-3.5 w-3.5" />
                     <span>{hp.callBtn}</span>
@@ -861,7 +861,7 @@ function CompareContent() {
                     rel="noopener noreferrer"
                     className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-800"
                   >
-                    <Navigation className="h-3.5 w-3.5 text-[#0F766E]" />
+                    <Navigation className="h-3.5 w-3.5 text-brand-700" />
                     <span>{hp.directionsBtn}</span>
                   </a>
                 </div>
@@ -887,7 +887,7 @@ function CompareContent() {
                     <th key={h.id} className="p-4 align-top">
                       <div className="flex items-start justify-between gap-2">
                         <div className="space-y-1.5">
-                          <div className="flex items-center gap-2 text-xs font-bold text-[#0F766E]">
+                          <div className="flex items-center gap-2 text-xs font-bold text-brand-700">
                             <span>#{item.rank}</span>
                             <span>·</span>
                             <span>{item.totalScore} / 100</span>
@@ -904,7 +904,7 @@ function CompareContent() {
                               {hp.types[h.type]}
                             </span>
                             {h.provenance === "hospital_verified" && (
-                              <span className="inline-flex rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold uppercase text-[#0F766E]">
+                              <span className="inline-flex rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-bold uppercase text-brand-700">
                                 Hospital-verified
                               </span>
                             )}
@@ -1004,17 +1004,17 @@ function CompareContent() {
                           )}
                         </div>
                         {overrideMatch && (
-                          <span className="mt-0.5 inline-flex rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-[#0F766E] ring-1 ring-teal-200">
+                          <span className="mt-0.5 inline-flex rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-700 ring-1 ring-brand-200">
                             Hospital-reported
                           </span>
                         )}
                       </div>
 
-                      <div className="rounded-xl bg-teal-50/70 p-2.5 ring-1 ring-teal-100">
-                        <div className="text-[11px] font-bold text-[#0F766E]">
+                      <div className="rounded-xl bg-brand-50/70 p-2.5 ring-1 ring-brand-100">
+                        <div className="text-[11px] font-bold text-brand-700">
                           {cmp.rows.realCost}
                         </div>
-                        <div className="text-base font-extrabold text-[#0F766E]">
+                        <div className="text-base font-extrabold text-brand-700">
                           {item.candidate.realOutOfPocket !== undefined
                             ? `${formatInr(
                                 item.candidate.realOutOfPocketLow ?? 0
@@ -1032,7 +1032,7 @@ function CompareContent() {
                       {selectedTreatment && (
                         <Link
                           href={asliKharchaHref(selectedTreatment.id, h.id)}
-                          className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#0F766E] px-4 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#115E59] hover:shadow-md"
+                          className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-brand-700 px-4 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-brand-800 hover:shadow-md"
                         >
                           <Calculator className="h-4 w-4" />
                           <span>
@@ -1114,7 +1114,7 @@ function CompareContent() {
                   return (
                     <td
                       key={item.candidate.hospital.id}
-                      className="p-4 font-semibold text-[#0F766E]"
+                      className="p-4 font-semibold text-brand-700"
                     >
                       <div className="inline-flex items-center gap-1">
                         <MapPin className="h-3.5 w-3.5" />
@@ -1144,7 +1144,7 @@ function CompareContent() {
                     <td key={h.id} className="p-4 text-xs space-y-1">
                       <div className="font-extrabold text-slate-900">
                         {qi !== undefined && qi !== null ? `${qi} / 100` : "—"}
-                        <span className="ml-1.5 rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold text-[#0F766E]">
+                        <span className="ml-1.5 rounded bg-brand-50 px-1.5 py-0.5 text-[10px] font-bold text-brand-700">
                           Modeled
                         </span>
                       </div>
@@ -1189,7 +1189,7 @@ function CompareContent() {
                         </span>
                       </div>
                       {liveRow?.price_low && liveRow?.price_high && (
-                        <div className="text-[11px] text-[#0F766E] font-semibold">
+                        <div className="text-[11px] text-brand-700 font-semibold">
                           Modeled ({roomType}): {formatInr(liveRow.price_low)}–{formatInr(liveRow.price_high)}
                         </div>
                       )}
@@ -1254,7 +1254,7 @@ function CompareContent() {
                           key={s}
                           className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${
                             selectedTreatment?.specialty === s
-                              ? "bg-teal-100 text-[#0F766E] font-bold"
+                              ? "bg-brand-100 text-brand-700 font-bold"
                               : "bg-slate-100 text-slate-700"
                           }`}
                         >
@@ -1328,7 +1328,7 @@ function CompareContent() {
                       <div className="flex flex-wrap gap-2">
                         <a
                           href={`tel:${h.phone}`}
-                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#0F766E] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#115E59]"
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-brand-800"
                         >
                           <PhoneCall className="h-3.5 w-3.5" />
                           <span>{hp.callBtn}</span>
@@ -1339,7 +1339,7 @@ function CompareContent() {
                           rel="noopener noreferrer"
                           className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
                         >
-                          <Navigation className="h-3.5 w-3.5 text-[#0F766E]" />
+                          <Navigation className="h-3.5 w-3.5 text-brand-700" />
                           <span>{hp.directionsBtn}</span>
                         </a>
                       </div>

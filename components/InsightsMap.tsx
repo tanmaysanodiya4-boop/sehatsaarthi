@@ -39,7 +39,7 @@ export default function InsightsMap({
         {districts.map((d) => {
           const hasTertiary = d.medical_college_count > 0;
           const color = hasTertiary
-            ? "#0F766E"
+            ? "#275636"
             : d.icu_count >= 5 && d.mri_or_ct_count >= 2
             ? "#2563EB"
             : "#EA580C";
@@ -65,7 +65,7 @@ export default function InsightsMap({
                   <div>Facilities: {d.facility_count} · Avg QI: {d.avg_quality_index}/100</div>
                   <div>ICU: {d.icu_count} · MRI/CT: {d.mri_or_ct_count}</div>
                   {d.nearest_medical_college_km !== null && (
-                    <div className="font-semibold text-[#0F766E]">
+                    <div className="font-semibold text-brand-700">
                       Nearest Medical College: {d.nearest_medical_college_km} km
                     </div>
                   )}
@@ -83,7 +83,7 @@ export default function InsightsMap({
 
       <div className="pointer-events-none absolute bottom-3 left-3 z-20 flex flex-wrap gap-2 rounded-xl bg-white/95 px-3 py-1.5 text-[11px] font-medium text-slate-700 shadow-sm ring-1 ring-slate-200">
         <span className="inline-flex items-center gap-1">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#0F766E]" /> Has Medical College
+          <span className="h-2.5 w-2.5 rounded-full bg-brand-700" /> Has Medical College
         </span>
         <span className="inline-flex items-center gap-1">
           <span className="h-2.5 w-2.5 rounded-full bg-[#2563EB]" /> ICU + MRI/CT Ready

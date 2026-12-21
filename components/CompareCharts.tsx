@@ -24,7 +24,7 @@ import {
 import type { RankedHospital } from "@/lib/recommend";
 import { formatInr } from "./CostCharts";
 
-export const HOSPITAL_COLORS = ["#0F766E", "#0284C7", "#EA580C", "#7C3AED", "#DB2777", "#CA8A04", "#475569", "#16A34A"];
+export const HOSPITAL_COLORS = ["#275636", "#0284C7", "#EA580C", "#7C3AED", "#DB2777", "#CA8A04", "#475569", "#16A34A"];
 
 function shortHospitalName(name: string): string {
   return name.length > 18 ? `${name.slice(0, 16)}…` : name;
@@ -296,7 +296,7 @@ export function CompareBreakdownChart({
   const h = Math.max(200, data.length * 40 + 60);
   if (!mounted) return <div style={{ height: h }} className="w-full animate-pulse rounded-2xl bg-slate-100" />;
   const parts: Array<{ key: keyof typeof labels; color: string }> = [
-    { key: "procedure", color: "#0F766E" },
+    { key: "procedure", color: "#275636" },
     { key: "diagnostics", color: "#0284C7" },
     { key: "medicines", color: "#F59E0B" },
     { key: "consultation", color: "#7C3AED" },
