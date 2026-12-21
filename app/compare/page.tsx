@@ -9,6 +9,7 @@ import {
   ArrowRight,
   Award,
   Building2,
+  Calculator,
   Check,
   GitCompare,
   LocateFixed,
@@ -610,6 +611,15 @@ function CompareContent() {
                   : formatInr(topPick.candidate.estimatedCost)}
               </span>
 
+              <Link
+                href={asliKharchaHref(selectedTreatment.id, topPick.candidate.hospital.id)}
+                className="mt-1 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-slate-950 shadow-sm transition hover:-translate-y-0.5 hover:bg-amber-300 hover:shadow-md"
+              >
+                <Calculator className="h-4 w-4" />
+                {lang === "hi" ? "इस अस्पताल का असली खर्च निकालें" : "Calculate Asli Kharcha here"}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+
               <AddToPlanFlow
                 treatmentId={selectedTreatment.id}
                 treatmentName={selectedTreatment.name}
@@ -636,11 +646,7 @@ function CompareContent() {
           </h2>
           {selectedTreatment && topPick && (
             <Link
-              href={`/cost?treatment=${encodeURIComponent(
-                selectedTreatment.id
-              )}&hospital=${encodeURIComponent(
-                topPick.candidate.hospital.id
-              )}&view=real`}
+              href={asliKharchaHref(selectedTreatment.id, topPick.candidate.hospital.id)}
               className="inline-flex items-center gap-1 text-xs font-bold text-[#0F766E] hover:underline"
             >
               <span>
@@ -751,14 +757,11 @@ function CompareContent() {
                     )}
                     {selectedTreatment && (
                       <Link
-                        href={`/cost?treatment=${encodeURIComponent(
-                          selectedTreatment.id
-                        )}&hospital=${encodeURIComponent(h.id)}&view=real`}
-                        className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-[#0F766E] underline"
+                        href={asliKharchaHref(selectedTreatment.id, h.id)}
+                        className="mt-2 flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-3 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#115E59] hover:shadow-md"
                       >
-                        {lang === "hi"
-                          ? "पूरा खर्च विवरण खोलें"
-                          : "Open full cost breakdown"} →
+                        <Calculator className="h-4 w-4" />
+                        {lang === "hi" ? "इसका असली खर्च निकालें" : "Calculate Asli Kharcha"}
                       </Link>
                     )}
                   </div>
@@ -999,15 +1002,14 @@ function CompareContent() {
 
                       {selectedTreatment && (
                         <Link
-                          href={`/cost?treatment=${encodeURIComponent(
-                            selectedTreatment.id
-                          )}&hospital=${encodeURIComponent(h.id)}&view=real`}
-                          className="inline-flex items-center gap-1 text-xs font-bold text-[#0F766E] hover:underline"
+                          href={asliKharchaHref(selectedTreatment.id, h.id)}
+                          className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#0F766E] px-4 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#115E59] hover:shadow-md"
                         >
+                          <Calculator className="h-4 w-4" />
                           <span>
                             {lang === "hi"
-                              ? "पूरा खर्च विवरण खोलें"
-                              : "Open full cost breakdown"}
+                              ? "इसका असली खर्च निकालें"
+                              : "Calculate Asli Kharcha"}
                           </span>
                           <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
@@ -1324,6 +1326,13 @@ function CompareContent() {
       <DataSources variant="compact" />
     </div>
   );
+}
+
+/** Opens Asli Kharcha for one hospital from Compare; the cost page calculates it right away. */
+function asliKharchaHref(treatmentId: string, hospitalId: string) {
+  return `/cost?treatment=${encodeURIComponent(treatmentId)}&hospital=${encodeURIComponent(
+    hospitalId
+  )}&view=real&from=compare`;
 }
 
 export default function ComparePage() {

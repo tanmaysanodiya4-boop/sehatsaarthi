@@ -96,6 +96,9 @@ function MergedCostContent() {
   const urlTreatment = searchParams.get("treatment");
   const urlHospital = searchParams.get("hospital");
   const urlCity = searchParams.get("city");
+  const fromCompare = searchParams.get("from") === "compare";
+  // The hospital sent from Compare is calculated once, as soon as it is found in the data.
+  const urlHospitalApplied = useRef<string | null>(null);
 
   const [activeView, setActiveView] = useState<CostViewTab>(
     urlView === "real" || urlView === "cities" ? urlView : "sticker"
@@ -123,6 +126,13 @@ function MergedCostContent() {
     if (urlHospital) {
       const hMatch = hospitals.find((h) => h.id === urlHospital);
       if (hMatch) {
+        if (urlHospitalApplied.current !== hMatch.id) {
+          urlHospitalApplied.current = hMatch.id;
+          calcOnNextChange.current = true;
+          window.setTimeout(() => {
+            calcOnNextChange.current = false;
+          }, 1500);
+        }
         patch.preferredHospitalId = hMatch.id;
         patch.hospitalType = hMatch.type;
         const hCity = getHospitalCityName(hMatch);
@@ -872,6 +882,29 @@ function MergedCostContent() {
 
         {/* Right: Segmented Control + Active View */}
         <div id="cost-results" className="relative min-w-0 scroll-mt-20 space-y-5 lg:col-span-8 xl:col-span-9">
+          {fromCompare && calcHospital && urlHospitalApplied.current === calcHospital.id && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-200 bg-gradient-to-r from-teal-50 to-white px-4 py-3"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0F766E] text-white">
+                  <Calculator className="h-4 w-4" />
+                </span>
+                <p className="min-w-0 text-sm text-slate-700">
+                  {lang === "hi" ? "तुलना से चुना गया अस्पताल: " : "Asli Kharcha for the hospital you picked in Compare: "}
+                  <span className="font-bold text-slate-900">{calcHospital.name}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => router.back()}
+                className="inline-flex min-h-[36px] items-center rounded-xl border border-teal-200 bg-white px-3 text-xs font-bold text-[#0F766E] hover:bg-teal-50"
+              >
+                {lang === "hi" ? "← तुलना पर वापस" : "← Back to compare"}
+              </button>
+            </div>
+          )}
           {isDirty && (
             <div
               role="status"
