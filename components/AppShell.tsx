@@ -51,6 +51,7 @@ import { DataSources, useProvenance } from "@/components/DataSources";
 import { infoStripFacts } from "@/lib/provenance";
 import { usePwa } from "@/components/PwaRegister";
 import { LanguageCapsule } from "@/components/LanguageCapsule";
+import { SmoothMotion } from "@/components/SmoothMotion";
 import { ChatWidget } from "@/components/ChatWidget";
 
 /**
@@ -621,7 +622,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <nav
               ref={navBarRef}
               aria-label="Primary Navigation"
-              className="hidden lg:flex items-center gap-1"
+              className="hidden xl:flex items-center gap-0.5 2xl:gap-1"
             >
               {TOP_NAV_GROUPS.map((group) => {
                 const isOpen = openTabId === group.id;
@@ -640,7 +641,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       }}
                       aria-expanded={isOpen}
                       aria-haspopup="menu"
-                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[12.5px] font-semibold transition-all whitespace-nowrap ${
+                      className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[12.5px] font-semibold transition-all whitespace-nowrap 2xl:px-2.5 ${
                         isOpen || isRouteActive
                           ? "bg-teal-500/20 text-teal-200 ring-1 ring-teal-400/35"
                           : "text-teal-50/85 hover:bg-white/10 hover:text-white"
@@ -765,10 +766,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                   pathname.startsWith("/premium") ? "text-slate-950" : "text-amber-300"
                 }`}
               />
-              <span className="hidden sm:inline">
+              <span className="hidden sm:inline xl:hidden 2xl:inline">
                 {lang === "hi" ? "प्रीमियम" : "Premium"}
               </span>
-              <span className="sm:hidden">Pro</span>
+              <span className="sm:hidden xl:inline 2xl:hidden">Pro</span>
             </Link>
 
             {/* 3. Tactile 3D Capsule Language Toggle */}
@@ -892,7 +893,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
 
         {/* Mobile Top Sub-Bar: Strictly Health Book + Cost Estimation above; everything else inside Left Dashboard */}
-        <div className="border-t border-white/10 bg-[#051614] px-3 py-2 lg:hidden">
+        <div className="border-t border-white/10 bg-[#051614] px-3 py-2 xl:hidden">
           <div className="mx-auto grid max-w-md grid-cols-2 gap-2">
             <Link
               href="/health"
@@ -1345,6 +1346,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Main Content Area */}
       <main className="mx-auto w-full max-w-shell flex-1 px-3 py-5 sm:px-6 md:py-8 lg:px-8">
         {/* Keyed by route so each feature slides in as its own screen instead of swapping in place */}
+        <SmoothMotion />
         <div key={pathname} className="motion-safe:animate-page-in">
           {children}
         </div>

@@ -18,12 +18,12 @@ const config: Config = {
       },
       keyframes: {
         "page-in": {
-          "0%": { opacity: "0", transform: "translateY(8px)" },
+          "0%": { opacity: "0", transform: "translateY(12px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
       },
       animation: {
-        "page-in": "page-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both",
+        "page-in": "page-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both",
       },
       maxWidth: {
         shell: "1440px",

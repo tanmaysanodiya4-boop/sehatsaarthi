@@ -145,3 +145,107 @@
   .sehat-ecg-loop, .sehat-caret, .sehat-progress-fill { animation: none; }
   .sehat-ecg { animation: none; stroke-dashoffset: 0; }
 }
+
+/* ---------- App-wide smooth layer (components/SmoothMotion.tsx) ---------- */
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: rgba(20, 184, 166, 0.22);
+  }
+  /* Gentle default transitions so nothing "snaps" on hover/focus. */
+  a,
+  button,
+  [role="button"],
+  input,
+  select,
+  textarea,
+  summary {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: 200ms;
+    transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  button:active:not(:disabled),
+  a[class*="rounded"]:active {
+    transform: scale(0.98);
+  }
+  img {
+    transition: opacity 300ms ease;
+  }
+}
+
+/* Below-the-fold blocks: rise in on scroll. */
+.sehat-auto {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 650ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 650ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sehat-auto.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Blocks that appear later (tabs, results, replies): soft fade, no jump. */
+@keyframes sehat-appear {
+  from { opacity: 0; translate: 0 6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.sehat-appear {
+  animation: sehat-appear 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Menus, popovers and dialogs open softly. `scale`/`translate` compose with any existing transform. */
+@keyframes sehat-pop {
+  from { opacity: 0; translate: 0 -6px; scale: 0.98; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes sehat-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+[role="menu"],
+[role="listbox"],
+[role="tooltip"] {
+  animation: sehat-pop 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-origin: top;
+}
+[role="dialog"][aria-modal="true"] {
+  animation: sehat-fade 220ms ease-out;
+}
+[role="dialog"][aria-modal="true"] > * {
+  animation: sehat-pop 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+details > :not(summary) {
+  animation: sehat-appear 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Skeleton shimmer instead of a flat pulse. */
+.animate-pulse[class*="rounded-xl"],
+.animate-pulse[class*="rounded-2xl"] {
+  background-image: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.55) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: sehat-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes sehat-shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .sehat-auto { opacity: 1; transform: none; transition: none; }
+  .sehat-appear,
+  [role="menu"],
+  [role="listbox"],
+  [role="tooltip"],
+  [role="dialog"][aria-modal="true"],
+  [role="dialog"][aria-modal="true"] > *,
+  details > :not(summary) { animation: none; }
+  button:active:not(:disabled),
+  a[class*="rounded"]:active { transform: none; }
+}
