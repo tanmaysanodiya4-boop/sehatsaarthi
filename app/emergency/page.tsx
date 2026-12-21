@@ -11,7 +11,6 @@ import {
   LocateFixed,
   MapPin,
   PhoneCall,
-  Send,
   ShieldAlert,
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
@@ -41,29 +40,32 @@ export default function EmergencyPage() {
 
   const [conditionType, setConditionType] = useState("cardiac");
   const [notesShort, setNotesShort] = useState("");
-  const [contactPhone, setContactPhone] = useState("");
   const [selectedPreset, setSelectedPreset] = useState("bhopal");
   const [coords, setCoords] = useState<{ lat: number; lng: number }>({
     lat: PRESET_LOCATIONS[0].lat,
     lng: PRESET_LOCATIONS[0].lng,
   });
   const [geoLabel, setGeoLabel] = useState(PRESET_LOCATIONS[0].label);
+  const [gpsTracking, setGpsTracking] = useState(false);
 
   // Sync shared LocationProvider coordinates if user granted GPS or chose town
   React.useEffect(() => {
     if (sharedLoc.hasExplicitLocation) {
       setCoords(sharedLoc.coords);
       setGeoLabel(lang === "hi" ? sharedLoc.labelHi : sharedLoc.labelEn);
+      setGpsTracking(true);
     }
   }, [sharedLoc.hasExplicitLocation, sharedLoc.coords, sharedLoc.labelEn, sharedLoc.labelHi, lang]);
   const [consentLocation, setConsentLocation] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Calm mode first: one screen, two big buttons. The full form is one tap away.
+  // Calm mode first: one screen, location + ambulance dispatch. Full options one tap away.
   const [mode, setMode] = useState<"calm" | "full">("calm");
   const [initialCondition, setInitialCondition] = useState<EmergencyCondition | null>(null);
   const [fromAssistant, setFromAssistant] = useState(false);
+  const watchIdRef = React.useRef<number | null>(null);
+
   React.useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const c = q.get("condition");
@@ -71,20 +73,30 @@ export default function EmergencyPage() {
     else if (q.get("q")) setInitialCondition(guessEmergencyCondition(q.get("q")));
     if (q.get("from") === "assistant") setFromAssistant(true);
     if (q.get("view") === "full") setMode("full");
-    // Quietly try for an exact location; the city centre is used until then.
+    // Continuously watch GPS location when available for ambulance dispatch.
     if (!sharedLoc.hasExplicitLocation && navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
+      watchIdRef.current = navigator.geolocation.watchPosition(
         (pos) => {
           setCoords({
             lat: Number(pos.coords.latitude.toFixed(5)),
             lng: Number(pos.coords.longitude.toFixed(5)),
           });
-          setGeoLabel(lang === "hi" ? "आपकी अभी की जगह (GPS)" : "Your current location (GPS)");
+          setGeoLabel(
+            lang === "hi"
+              ? "लाइव GPS लोकेशन ट्रैक हो रही है"
+              : "Live GPS location tracked"
+          );
+          setGpsTracking(true);
         },
         () => {},
-        { timeout: 6_000, maximumAge: 60_000 }
+        { enableHighAccuracy: true, timeout: 8_000, maximumAge: 15_000 }
       );
     }
+    return () => {
+      if (watchIdRef.current !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+      }
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -102,12 +114,13 @@ export default function EmergencyPage() {
         setGeoLabel(
           `GPS (${pos.coords.latitude.toFixed(3)}, ${pos.coords.longitude.toFixed(3)})`
         );
+        setGpsTracking(true);
         setErrorMsg(null);
       },
       () => {
         setErrorMsg("Location permission denied; using selected city center.");
       },
-      { timeout: 6_000 }
+      { enableHighAccuracy: true, timeout: 6_000 }
     );
   };
 
@@ -117,18 +130,18 @@ export default function EmergencyPage() {
     if (p) {
       setCoords({ lat: p.lat, lng: p.lng });
       setGeoLabel(p.label);
+      setGpsTracking(false);
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await sendAlert({ conditionType, notes: notesShort, phone: contactPhone, consent: consentLocation });
+    await sendAlert({ conditionType, notes: notesShort, consent: consentLocation });
   };
 
   const sendAlert = async (input: {
     conditionType: string;
     notes: string;
-    phone: string;
     consent: boolean;
   }) => {
     if (submitting) return;
@@ -142,7 +155,6 @@ export default function EmergencyPage() {
         body: JSON.stringify({
           conditionType: input.conditionType,
           notesShort: input.notes,
-          contactPhone: input.phone,
           lat: coords.lat,
           lng: coords.lng,
           consentLocation: input.consent,
@@ -188,20 +200,20 @@ export default function EmergencyPage() {
       <CalmEmergency
         lang={lang === "hi" ? "hi" : "en"}
         locationLabel={geoLabel}
+        coords={coords}
+        gpsTracking={gpsTracking}
         savedCount={emergencyPrefs.length}
         initialCondition={initialCondition}
         fromAssistant={fromAssistant}
         sending={submitting}
         error={errorMsg}
         onUseGps={handleUseGps}
-        onSend={({ conditionType: c, phone }) => {
+        onSend={({ conditionType: c }) => {
           setConditionType(c);
-          setContactPhone(phone);
           void sendAlert({
             conditionType: c,
             notes: fromAssistant ? "Sent from Saarthi AI danger-sign check" : "",
-            phone,
-            consent: true, // pressing "Send alert now" is the consent; the button says what is shared
+            consent: true,
           });
         }}
         onMore={() => {
@@ -367,33 +379,21 @@ export default function EmergencyPage() {
             </label>
 
             <label className="block space-y-1.5 text-xs font-semibold text-slate-700">
-              <span>{lang === "hi" ? "संपर्क फ़ोन नंबर" : "Callback Phone Number"}</span>
+              <span>{lang === "hi" ? "संक्षिप्त विवरण (वैकल्पिक)" : "Short Note (Optional)"}</span>
               <input
-                type="tel"
-                required
-                value={contactPhone}
-                onChange={(e) => setContactPhone(e.target.value)}
-                placeholder="9893XXXXXX"
+                type="text"
+                maxLength={200}
+                value={notesShort}
+                onChange={(e) => setNotesShort(e.target.value)}
+                placeholder={
+                  lang === "hi"
+                    ? "उदा. अचानक सीने में दर्द व पसीना"
+                    : "e.g. sudden chest pain and sweating"
+                }
                 className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"
               />
             </label>
           </div>
-
-          <label className="block space-y-1.5 text-xs font-semibold text-slate-700">
-            <span>{lang === "hi" ? "संक्षिप्त विवरण (वैकल्पिक)" : "Short Note (Optional)"}</span>
-            <input
-              type="text"
-              maxLength={200}
-              value={notesShort}
-              onChange={(e) => setNotesShort(e.target.value)}
-              placeholder={
-                lang === "hi"
-                  ? "उदा. 58 वर्ष के मरीज को अचानक सीने में दर्द व पसीना"
-                  : "e.g. 58yo patient with sudden chest pain and sweating"
-              }
-              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"
-            />
-          </label>
 
           {/* Location Picker */}
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
@@ -441,8 +441,8 @@ export default function EmergencyPage() {
             />
             <span>
               {lang === "hi"
-                ? "मैं इस अलर्ट के लिए अपना स्थान और फ़ोन नंबर मेरे चुने हुए अस्पतालों और नज़दीकी 3 पोर्टल अस्पतालों के साथ साझा करने की स्पष्ट सहमति देता/देती हूँ।"
-                : "I consent to sharing my location and callback phone with my saved hospitals and the 3 nearest portal hospitals for this alert."}
+                ? "मैं इस अलर्ट के लिए केवल अपनी GPS लोकेशन मेरे चुने हुए अस्पतालों और नज़दीकी 3 पोर्टल अस्पतालों के साथ साझा करने की सहमति देता/देती हूँ ताकि एम्बुलेंस भेजी जा सके।"
+                : "I consent to sharing only my live GPS location with my saved hospitals and the 3 nearest portal hospitals so an ambulance can be dispatched."}
             </span>
           </label>
 
@@ -451,19 +451,19 @@ export default function EmergencyPage() {
             disabled={submitting || !consentLocation}
             className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-red-700 disabled:opacity-50"
           >
-            <Send className="h-4 w-4" />
+            <Ambulance className="h-4 w-4" />
             <span>
               {submitting
                 ? lang === "hi"
-                  ? "अलर्ट भेजा जा रहा है..."
-                  : "Broadcasting Prototype Alert..."
+                  ? "एम्बुलेंस अलर्ट भेजा जा रहा है..."
+                  : "Dispatching Prototype Ambulance Alert..."
                 : lang === "hi"
                 ? emergencyPrefs.length > 0
-                  ? "मेरे अस्पतालों और नज़दीकी अस्पतालों को अलर्ट भेजें"
-                  : "नज़दीकी 3 अस्पतालों को अलर्ट भेजें"
+                  ? "लोकेशन भेजें और एम्बुलेंस बुलाएँ (मेरे + नज़दीकी अस्पताल)"
+                  : "लोकेशन भेजें और एम्बुलेंस बुलाएँ"
                 : emergencyPrefs.length > 0
-                  ? "Send alert to my hospitals + nearest"
-                  : "Send Prototype Alert to 3 Nearest Hospitals"}
+                  ? "Send Location & Dispatch Ambulance (Saved + Nearest)"
+                  : "Send Location & Dispatch Ambulance"}
             </span>
           </button>
         </form>

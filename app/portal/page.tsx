@@ -613,12 +613,18 @@ export default function HospitalPortalPage() {
                   )}
 
                   <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
-                    <a
-                      href={`tel:${a.contact_phone}`}
-                      className="inline-flex items-center gap-1 font-bold text-brand-700 hover:underline"
-                    >
-                      <PhoneCall className="h-3.5 w-3.5" /> {a.contact_phone}
-                    </a>
+                    {a.contact_phone?.trim() ? (
+                      <a
+                        href={`tel:${a.contact_phone}`}
+                        className="inline-flex items-center gap-1 font-bold text-brand-700 hover:underline"
+                      >
+                        <PhoneCall className="h-3.5 w-3.5" /> {a.contact_phone}
+                      </a>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-red-100/70 px-2 py-0.5 text-[11px] font-bold text-red-800">
+                        Location-only ambulance dispatch
+                      </span>
+                    )}
                     <a
                       href={`https://www.google.com/maps?q=${a.lat},${a.lng}`}
                       target="_blank"

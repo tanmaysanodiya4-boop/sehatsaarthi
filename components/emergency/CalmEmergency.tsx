@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Ambulance,
   Baby,
@@ -13,12 +13,9 @@ import {
   LocateFixed,
   MapPin,
   PhoneCall,
-  Send,
   Wind,
 } from "lucide-react";
 import type { EmergencyCondition } from "@/lib/emergencyCondition";
-
-const PHONE_KEY = "sehat_emergency_phone";
 
 const CONDITIONS: Array<{ key: EmergencyCondition; icon: typeof HeartPulse; en: string; hi: string }> = [
   { key: "cardiac", icon: HeartPulse, en: "Chest pain", hi: "सीने में दर्द" },
@@ -32,23 +29,27 @@ const CONDITIONS: Array<{ key: EmergencyCondition; icon: typeof HeartPulse; en: 
 interface Props {
   lang: "en" | "hi";
   locationLabel: string;
+  coords: { lat: number; lng: number };
+  gpsTracking: boolean;
   savedCount: number;
   initialCondition: EmergencyCondition | null;
   fromAssistant: boolean;
   sending: boolean;
   error: string | null;
   onUseGps: () => void;
-  onSend: (input: { conditionType: EmergencyCondition; phone: string }) => void;
+  onSend: (input: { conditionType: EmergencyCondition }) => void;
   onMore: () => void;
 }
 
 /**
- * Calm Emergency Mode: one screen, two big actions, very few words.
- * A frightened person does not read; they look for the one thing to press.
+ * Calm Emergency Mode: one screen, location tracking + instant ambulance alert,
+ * with no phone number barrier so help can be dispatched immediately.
  */
 export function CalmEmergency({
   lang,
   locationLabel,
+  coords,
+  gpsTracking,
   savedCount,
   initialCondition,
   fromAssistant,
@@ -60,48 +61,16 @@ export function CalmEmergency({
 }: Props) {
   const hi = lang === "hi";
   const [condition, setCondition] = useState<EmergencyCondition | null>(initialCondition);
-  const [phone, setPhone] = useState("");
-  const [savedPhone, setSavedPhone] = useState<string | null>(null);
-  const [editPhone, setEditPhone] = useState(false);
-  const [phoneError, setPhoneError] = useState(false);
-  const phoneRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    try {
-      const p = window.localStorage.getItem(PHONE_KEY);
-      if (p && p.replace(/\D/g, "").length >= 10) setSavedPhone(p);
-    } catch {
-      /* ignore */
-    }
-  }, []);
 
   useEffect(() => {
     if (initialCondition) setCondition(initialCondition);
   }, [initialCondition]);
 
-  const usePhone = editPhone || !savedPhone ? phone : savedPhone;
-
   const send = () => {
     if (sending) return;
-    const digits = usePhone.replace(/\D/g, "");
-    if (digits.length < 10) {
-      setPhoneError(true);
-      setEditPhone(true);
-      window.setTimeout(() => phoneRef.current?.focus(), 30);
-      return;
-    }
-    setPhoneError(false);
-    try {
-      window.localStorage.setItem(PHONE_KEY, usePhone.trim());
-    } catch {
-      /* ignore */
-    }
-    onSend({ conditionType: condition ?? "other", phone: usePhone.trim() });
+    onSend({ conditionType: condition ?? "other" });
   };
 
-  const masked = savedPhone
-    ? savedPhone.replace(/\D/g, "").replace(/^(\d{2})\d+(\d{2})$/, "$1••••••$2")
-    : "";
   const target =
     savedCount > 0
       ? hi
@@ -133,10 +102,10 @@ export function CalmEmergency({
         </h1>
       </div>
 
-      {/* 1. The one thing to press */}
+      {/* 1. Direct 108 Call */}
       <a
         href="tel:108"
-        className="group relative flex min-h-[96px] items-center justify-center gap-4 overflow-hidden rounded-3xl bg-red-600 px-6 text-white shadow-[0_18px_40px_-12px_rgba(220,38,38,0.6)] transition hover:bg-red-700 active:scale-[0.99]"
+        className="group relative flex min-h-[92px] items-center justify-center gap-4 overflow-hidden rounded-3xl bg-red-600 px-6 text-white shadow-[0_18px_40px_-12px_rgba(220,38,38,0.6)] transition hover:bg-red-700 active:scale-[0.99]"
       >
         <span className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/15">
           <span className="absolute inset-0 rounded-full bg-white/25 motion-safe:animate-ping" aria-hidden />
@@ -154,19 +123,19 @@ export function CalmEmergency({
 
       <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-widest text-slate-400">
         <span className="h-px flex-1 bg-slate-200" />
-        {hi ? "और साथ में" : "and also"}
+        {hi ? "या लाइव लोकेशन से एम्बुलेंस बुलाएँ" : "or dispatch via live location"}
         <span className="h-px flex-1 bg-slate-200" />
       </div>
 
-      {/* 2. Alert hospitals in one tap */}
+      {/* 2. Track Location & Send Ambulance (No Phone Required) */}
       <section className="space-y-4 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
         <div className="flex items-center gap-3">
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-700 text-white">
             <Ambulance className="h-6 w-6" />
           </span>
           <div>
-            <h2 className="text-xl text-slate-900">
-              {hi ? "अस्पताल को खबर करें" : "Alert hospitals"}
+            <h2 className="text-xl font-bold text-slate-900">
+              {hi ? "लोकेशन ट्रैक कर एम्बुलेंस भेजें" : "Track Location & Send Ambulance"}
             </h2>
             <p className="text-sm text-slate-600">{target}</p>
           </div>
@@ -174,7 +143,7 @@ export function CalmEmergency({
 
         <div>
           <p className="mb-2 text-sm font-bold text-slate-700">
-            {hi ? "क्या हुआ? (ज़रूरी नहीं)" : "What happened? (optional)"}
+            {hi ? "क्या हुआ? (वैकल्पिक)" : "What happened? (optional)"}
           </p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {CONDITIONS.map((c) => {
@@ -200,63 +169,39 @@ export function CalmEmergency({
           </div>
         </div>
 
-        {savedPhone && !editPhone ? (
-          <p className="flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-700 ring-1 ring-slate-200">
-            <span>
-              {hi ? "अस्पताल इस नंबर पर कॉल करेगा:" : "The hospital will call:"}{" "}
-              <strong className="font-extrabold text-slate-900">{masked}</strong>
+        {/* Live Location Tracker Box */}
+        <div className="rounded-2xl border border-teal-200 bg-teal-50/70 p-4 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 text-sm font-bold text-slate-900">
+              <span
+                className={`h-2.5 w-2.5 rounded-full ${
+                  gpsTracking ? "bg-emerald-500 animate-pulse" : "bg-amber-500"
+                }`}
+              />
+              <MapPin className="h-4 w-4 text-red-600" />
+              <span>{locationLabel}</span>
             </span>
             <button
               type="button"
-              onClick={() => {
-                setEditPhone(true);
-                window.setTimeout(() => phoneRef.current?.focus(), 30);
-              }}
-              className="font-bold text-brand-700 hover:underline"
+              onClick={onUseGps}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-[#0F766E] ring-1 ring-teal-200 hover:bg-teal-50"
             >
-              {hi ? "बदलें" : "Change"}
+              <LocateFixed className="h-3.5 w-3.5" />
+              <span>{hi ? "लाइव GPS अपडेट करें" : "Track Live GPS"}</span>
             </button>
-          </p>
-        ) : (
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-bold text-slate-700">
-              {hi ? "आपका फ़ोन नंबर (अस्पताल कॉल करेगा)" : "Your phone number (the hospital will call you)"}
+          </div>
+          <p className="font-mono text-[11px] text-slate-600">
+            {hi ? "ट्रैक किए गए निर्देशांक:" : "Tracked coordinates:"}{" "}
+            <span className="font-semibold text-slate-800">
+              {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}
             </span>
-            <input
-              ref={phoneRef}
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              value={phone}
-              onChange={(e) => {
-                setPhone(e.target.value);
-                if (phoneError) setPhoneError(false);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") send();
-              }}
-              placeholder="98XXXXXXXX"
-              aria-invalid={phoneError}
-              className="min-h-[56px] w-full rounded-2xl border-2 border-slate-200 bg-white px-4 text-xl font-bold tracking-wider text-slate-900 focus:border-brand-600 focus:outline-none aria-[invalid=true]:border-red-400"
-            />
-            {phoneError && (
-              <span className="mt-1.5 block text-sm font-semibold text-red-700">
-                {hi ? "कृपया 10 अंकों का फ़ोन नंबर डालें।" : "Please enter a 10-digit phone number."}
-              </span>
-            )}
-          </label>
-        )}
-
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
-          <span className="inline-flex items-center gap-1.5">
-            <MapPin className="h-4 w-4 text-red-600" />
-            {locationLabel}
-          </span>
-          <button type="button" onClick={onUseGps} className="inline-flex items-center gap-1 font-bold text-brand-700 hover:underline">
-            <LocateFixed className="h-4 w-4" />
-            {hi ? "मेरी सही जगह लें" : "Use my exact location"}
-          </button>
-        </p>
+            {gpsTracking
+              ? hi
+                ? " · लाइव GPS सक्रिय"
+                : " · Live GPS active"
+              : ""}
+          </p>
+        </div>
 
         {error && (
           <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-800 ring-1 ring-red-200">
@@ -273,19 +218,19 @@ export function CalmEmergency({
           {sending ? (
             <>
               <Loader2 className="h-6 w-6 animate-spin" />
-              {hi ? "अलर्ट भेज रहे हैं…" : "Sending alert…"}
+              {hi ? "एम्बुलेंस अलर्ट भेजा जा रहा है…" : "Sending ambulance dispatch…"}
             </>
           ) : (
             <>
-              <Send className="h-6 w-6" />
-              {hi ? "अभी अलर्ट भेजें" : "Send alert now"}
+              <Ambulance className="h-6 w-6" />
+              {hi ? "लोकेशन भेजें और एम्बुलेंस बुलाएँ" : "Send Location & Dispatch Ambulance"}
             </>
           )}
         </button>
         <p className="text-center text-xs text-slate-500">
           {hi
-            ? "इसे दबाने पर आपकी जगह और फ़ोन नंबर सिर्फ़ इन अस्पतालों को भेजा जाता है।"
-            : "Pressing this sends your location and phone number to these hospitals only."}
+            ? "इसे दबाने पर केवल आपकी लाइव लोकेशन अस्पतालों को भेजी जाती है ताकि एम्बुलेंस भेजी जा सके।"
+            : "Pressing this shares only your GPS location with nearby hospitals to dispatch an ambulance."}
         </p>
       </section>
 

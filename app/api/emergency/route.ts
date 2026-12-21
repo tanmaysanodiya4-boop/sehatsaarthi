@@ -55,9 +55,9 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
-  if (!Number.isFinite(lat) || !Number.isFinite(lng) || contactPhone.length < 6) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
     return NextResponse.json(
-      { error: "Valid location coordinates and contact phone are required." },
+      { error: "Valid location coordinates are required to dispatch an ambulance." },
       { status: 400 }
     );
   }
