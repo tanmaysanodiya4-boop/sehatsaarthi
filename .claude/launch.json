@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "next-prod",
+      "runtimeExecutable": "npm.cmd",
+      "runtimeArgs": ["run", "start", "--", "-p", "3123"],
+      "port": 3123
+    }
+  ]
+}
