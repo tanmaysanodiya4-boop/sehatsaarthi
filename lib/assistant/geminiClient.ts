@@ -5,6 +5,19 @@ import type { ConversationSafetyAnalysis } from "../symptomEngine";
 import type { AssistantAction, AssistantLang } from "./types";
 
 const GEMINI_TIMEOUT_MS = 6_500;
+/** Total time budget across the model fallback chain for one user turn. */
+const GEMINI_TOTAL_BUDGET_MS = 11_000;
+
+/**
+ * Model fallback chain. GEMINI_MODEL (if set) is tried first. Google retires model ids
+ * (gemini-2.5-flash now returns 404 for new keys) and the newest ones often return 503
+ * under load, so we walk a short list instead of retrying one id.
+ */
+export function geminiModelChain(): string[] {
+  const env = process.env.GEMINI_MODEL?.trim();
+  const defaults = ["gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-flash-lite-latest"];
+  return Array.from(new Set([...(env ? [env] : []), ...defaults]));
+}
 
 export interface GeminiStructuredDraft {
   reply: string;
@@ -231,7 +244,7 @@ async function callGeminiOnce(params: {
           ],
           generationConfig: {
             temperature: 0.25,
-            maxOutputTokens: 320,
+            maxOutputTokens: 1200,
             responseMimeType: "application/json",
             responseSchema: RESPONSE_SCHEMA,
           },
@@ -284,7 +297,6 @@ export async function generateStructuredGeminiDraft(params: {
     return { draft: null, reason: "missing_key", redactedPiiCount: 0 };
   }
 
-  const model = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
   const currentScrubbed = scrubPii(params.rawMessage);
 
   // Enforce strict consent gate on bounded prior conversation history
@@ -308,31 +320,99 @@ export async function generateStructuredGeminiDraft(params: {
   const totalRedacted =
     currentScrubbed.redactedCount + historyScrubbed.totalRedactions;
 
-  const first = await callGeminiOnce({
-    apiKey,
-    model,
-    targetLang,
-    contextJson,
-  });
-  if (first.status === "ok") {
-    return { draft: first.draft, redactedPiiCount: totalRedacted };
-  }
-
-  // Single retry on transient error/timeout
-  const second = await callGeminiOnce({
-    apiKey,
-    model,
-    targetLang,
-    contextJson,
-  });
-  if (second.status === "ok") {
-    return { draft: second.draft, redactedPiiCount: totalRedacted };
+  // Walk the model chain within a fixed time budget (404 retired / 503 overloaded models are skipped fast).
+  const started = Date.now();
+  let lastStatus: "malformed" | "http_or_timeout" = "http_or_timeout";
+  for (const model of geminiModelChain()) {
+    if (Date.now() - started > GEMINI_TOTAL_BUDGET_MS - 2_000) break;
+    const attempt = await callGeminiOnce({ apiKey, model, targetLang, contextJson });
+    if (attempt.status === "ok") {
+      return { draft: attempt.draft, redactedPiiCount: totalRedacted };
+    }
+    lastStatus = attempt.status;
   }
 
   return {
     draft: null,
-    reason:
-      second.status === "malformed" ? "malformed_json" : "timeout_or_http",
+    reason: lastStatus === "malformed" ? "malformed_json" : "timeout_or_http",
     redactedPiiCount: totalRedacted,
   };
+}
+
+
+/**
+ * Free-form companion chat (small talk, app questions, anything non-clinical).
+ * Plain text, short, warm; knows the app. Caller MUST still run containsUnsafeMedicalContent().
+ */
+export async function generateCompanionChat(params: {
+  message: string;
+  history: Array<{ role: "user" | "assistant"; text: string }>;
+  targetLang: AssistantLang;
+  appKnowledge: string;
+  localDraft?: string;
+}): Promise<string | null> {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return null;
+  const languageDirective =
+    params.targetLang === "hinglish"
+      ? "Reply in natural everyday Hinglish (Hindi in Roman script mixed with English), like a friendly young Indian would text."
+      : params.targetLang === "hi"
+        ? "Reply in simple, warm Hindi (Devanagari)."
+        : "Reply in simple, warm English.";
+  const system = [
+    "You are Saarthi, the friendly AI guide inside the SehatSaarthi app (healthcare navigation and cost transparency for Tier 2/3 India).",
+    languageDirective,
+    "Talk like a kind, slightly playful friend: natural, short (1-3 sentences, max 70 words), no lists unless asked, at most one emoji.",
+    "You CAN chat about anything light (how you are, jokes, feelings, everyday life). You are an AI and say so honestly if asked, but stay warm.",
+    "You do NOT have live internet: say so for news, weather, scores or prices of things outside the app.",
+    "Do not bring up emergencies, helplines or 108/112 unless the user talks about danger, self-harm or a medical emergency.",
+    "Do not turn small talk into a symptom interview. Only ask about health if the user brings it up.",
+    "When the user asks how to do something in the app, answer from APP FACTS below and name the page.",
+    "NEVER name or dose medicines, never diagnose, never claim to be a doctor, never invent prices or bed availability.",
+    "APP FACTS:",
+    params.appKnowledge,
+    params.localDraft ? `A safe draft answer you may improve (keep its facts): ${params.localDraft}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const scrubbed = scrubPii(params.message).scrubbedText;
+  const hist = scrubHistoryForCloud(params.history.slice(-6).map((h) => ({ role: h.role, text: h.text.slice(0, 300) }))).scrubbedTurns;
+  const contents = [
+    ...hist.map((h) => ({ role: h.role === "assistant" ? "model" : "user", parts: [{ text: h.text }] })),
+    { role: "user", parts: [{ text: scrubbed }] },
+  ];
+
+  const started = Date.now();
+  for (const model of geminiModelChain()) {
+    if (Date.now() - started > GEMINI_TOTAL_BUDGET_MS - 2_000) break;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          signal: controller.signal,
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents,
+            generationConfig: { temperature: 0.8, maxOutputTokens: 1200 },
+          }),
+        }
+      );
+      if (!res.ok) continue;
+      const data = (await res.json()) as { candidates?: Array<{ finishReason?: string; content?: { parts?: Array<{ text?: string }> } }> };
+      // A reply cut off at the token limit reads broken: treat as failure and try the next model.
+      if (data.candidates?.[0]?.finishReason === "MAX_TOKENS") continue;
+      const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("").trim();
+      if (text) return text.slice(0, 700);
+    } catch {
+      // try next model
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return null;
 }

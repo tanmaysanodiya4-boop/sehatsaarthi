@@ -2,7 +2,35 @@
 
 _Last updated 2026-12-21 · branch `main`_
 
-## Latest change: honesty and consistency of AI and data claims
+## Latest change: AI companion, floating chat, partner hospitals, Premium
+
+### AI assistant (app/api/chat/route.ts)
+- New companion layer `lib/assistant/companion.ts` runs after the safety engine: small talk ("are you happy?", jokes, insults, sadness), an app guide (how to book, Premium, partners, bill check, Asli Kharcha, sign in, privacy) with links, and medicine-question refusals. Replies match the user's language (English / Hinglish / Hindi).
+- With "Smart replies" consent, Gemini (`generateCompanionChat`) rephrases the local reply; the result is dropped if `containsUnsafeMedicalContent` flags it. Strong distress always keeps the local text (with Tele-MANAS 14416).
+- Gemini: `gemini-2.5-flash` is retired (404). `geminiModelChain()` tries `GEMINI_MODEL`, then 3.5-flash-lite, 3-flash-preview, flash-lite-latest. Replies that stop at MAX_TOKENS are discarded.
+- Safety net in `lib/symptomEngine.ts`: regexes for self-harm phrasings ("ending my life", "mar jaun", Devanagari) and heart-attack combos (chest + arm/jaw/sweat/breath), with a negation guard ("seene mein dard nahi").
+- SOS/108 is shown only for emergency urgency or self-harm, not for small talk.
+- Known safe-side false positive: "end of life care" still triggers the self-harm path (old concept rule).
+
+### Floating chat
+- `components/ChatWidget.tsx`, mounted in AppShell on every page except /assistant. In-tab history (sessionStorage), Smart replies toggle (same consent prefs as /assistant, off by default), link and suggestion chips, red banner only for emergencies.
+
+### Business model (demo, no money moves)
+- Migration `db/migrations/business.sql` (additive: new tables only), applied to the live DB on 2026-12-21 with `npx tsx db/apply-business-migration.ts`; also part of `npm run db:migrate`.
+  - `partner_hospitals` (fixed monthly fee; the 3 hospital-verified demo facilities are seeded as `is_demo` partners), `partner_applications`, `hospital_leads` (CHECK consent_share = TRUE, stores the exact consent sentence), `partner_messages`, `premium_subscriptions` (30-day demo).
+  - RLS on; only `partner_hospitals` is publicly readable. Everything else is read through server API routes.
+- APIs: `/api/business/partners` (GET list, POST apply), `/api/business/leads` (POST request with consent, GET my requests), `/api/business/premium` (GET/POST/DELETE), `/api/portal/business` (staff: GET leads+messages, PATCH lead status, POST message to us).
+- Rules (`lib/business.ts`): only partners take in-app requests; Premium = instant consult, 20 min, priority 10; free = queued, 5 min. The tier is decided on the server.
+- UI: Find care shows a Partner badge, a "Books in app" filter (`?partner=1`) and "Request appointment"; `/premium`; `/partners` (plans + apply form); portal tab "Patient Leads & Partner"; /appointments lists the patient's requests and what they agreed to share.
+
+### Tests
+- `lib/__tests__/assistantCompanion.test.ts` (60 checks: safety, small talk, app guide, language, medicine refusal) and `lib/__tests__/business.test.ts`. All 19 test files pass; `npm run build` passes.
+
+### Not done
+- No real payments, video calls or doctor rostering: "instant consult" creates a prioritised lead for the partner hospital to call back.
+- No admin screen yet to review `partner_applications` or answer `partner_messages` (rows are in the DB).
+
+## Previous change: honesty and consistency of AI and data claims
 
 ### Single sources of truth
 | What | File | Fed by |

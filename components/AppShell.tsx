@@ -42,10 +42,13 @@ import {
   WifiOff,
   Wrench,
   X,
+  Crown,
+  Handshake,
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { useDataTrust } from "@/lib/dataProvider";
 import { DataSources, useProvenance } from "@/components/DataSources";
+import { ChatWidget } from "@/components/ChatWidget";
 import { infoStripFacts } from "@/lib/provenance";
 import { usePwa } from "@/components/PwaRegister";
 import { LanguageCapsule } from "@/components/LanguageCapsule";
@@ -66,6 +69,8 @@ const EXISTING_ROUTES = new Set<string>([
   "/tools",
   "/insights",
   "/appointments",
+  "/premium",
+  "/partners",
   "/trust",
   "/demo",
   "/account",
@@ -145,6 +150,7 @@ const MORE_GROUPS: MoreGroup[] = [
     titleHi: "मेरा डेटा",
     items: [
       { href: "/appointments", labelEn: "Appointments", labelHi: "अपॉइंटमेंट्स", icon: Calendar },
+      { href: "/premium", labelEn: "Premium: doctor online", labelHi: "प्रीमियम: ऑनलाइन डॉक्टर", icon: Crown },
     ],
   },
   {
@@ -154,6 +160,7 @@ const MORE_GROUPS: MoreGroup[] = [
     items: [
       { href: "/trust", labelEn: "Trust & Privacy", labelHi: "विश्वास और गोपनीयता", icon: ShieldCheck },
       { href: "/demo", labelEn: "Demo mode", labelHi: "डेमो मोड", icon: PlayCircle },
+      { href: "/partners", labelEn: "For hospitals: partner", labelHi: "अस्पतालों के लिए", icon: Handshake },
     ],
   },
 ];
@@ -933,6 +940,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           <p className="text-slate-500">{t.footerNote}</p>
         </div>
       </footer>
+
+      {/* Floating Saarthi AI chat (hidden on /assistant) */}
+      <ChatWidget />
 
       {/* Mobile 5-Tab Bottom Bar */}
       <nav

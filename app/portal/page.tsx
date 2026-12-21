@@ -20,7 +20,9 @@ import {
   Stethoscope,
   Volume2,
   VolumeX,
+  Handshake,
 } from "lucide-react";
+import { PortalPartnerPanel } from "@/components/PortalPartnerPanel";
 import {
   Bar,
   BarChart,
@@ -40,7 +42,8 @@ type PortalTab =
   | "profile"
   | "prices"
   | "analytics"
-  | "subscription";
+  | "subscription"
+  | "partner";
 
 interface PortalPayload {
   user: { id: string; email: string; role: string };
@@ -364,6 +367,7 @@ export default function HospitalPortalPage() {
         {(
           [
             ["overview", "Overview & Beds", Activity],
+            ["partner", "Patient Leads & Partner", Handshake],
             ["inbox", `Emergency Inbox (${pendingAlerts.length})`, Ambulance],
             ["profile", "Profile & Doctors", Building2],
             ["prices", "Price Editor", IndianRupee],
@@ -386,6 +390,8 @@ export default function HospitalPortalPage() {
           </button>
         ))}
       </div>
+
+      {tab === "partner" && <PortalPartnerPanel />}
 
       {/* 1. OVERVIEW */}
       {tab === "overview" && (

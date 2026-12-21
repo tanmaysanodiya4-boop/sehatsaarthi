@@ -241,3 +241,15 @@ export function validateFinalResponse(
 
   return response;
 }
+
+/**
+ * True when free text contains a diagnosis/doctor claim or a medicine name / dose.
+ * Used for companion (small-talk / app-guide) replies, including free-form Gemini chat.
+ */
+export function containsUnsafeMedicalContent(text: string): boolean {
+  return (
+    DIAGNOSIS_OR_DOCTOR_CLAIM_PATTERNS.some((re) => re.test(text)) ||
+    MEDICATION_OR_DOSAGE_PATTERNS.some((re) => re.test(text)) ||
+    FALSE_REASSURANCE_PATTERNS.some((re) => re.test(text))
+  );
+}

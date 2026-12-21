@@ -1059,6 +1059,11 @@ const SYMPTOM_CONCEPTS: ConceptSpec[] = [
     bodyLocation: "chest",
     groups: [
       ["chest", "pain"],
+      ["chest", "hurt"],
+      ["chest", "hurts"],
+      ["chest", "hurting"],
+      ["chest", "tight"],
+      ["chest", "heavy"],
       ["chest", "tightness"],
       ["chest", "pressure"],
       ["seene", "dard"],

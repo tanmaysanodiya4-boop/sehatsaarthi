@@ -1,0 +1,265 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { Check, Clock, Crown, Loader2, Stethoscope, Video, X, Zap } from "lucide-react";
+import { useLang } from "@/lib/i18n";
+import { FREE_CONSULT_MINUTES, PREMIUM_CONSULT_MINUTES, PREMIUM_PRICE_INR } from "@/lib/business";
+import { PartnerRequestDialog, usePartners } from "@/components/PartnerRequestDialog";
+
+interface PremiumState {
+  signedIn: boolean;
+  active: boolean;
+  expiresAt: string | null;
+}
+
+export default function PremiumPage() {
+  const { lang } = useLang();
+  const hi = lang === "hi";
+  const { partners, loaded } = usePartners();
+  const consultPartners = partners.filter((p) => p.accepts_online_consults);
+  const [state, setState] = useState<PremiumState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [pick, setPick] = useState("");
+  const [consultFor, setConsultFor] = useState<{ id: string; name: string } | null>(null);
+
+  const load = useCallback(async () => {
+    const r = await fetch("/api/business/premium").then((x) => x.json()).catch(() => null);
+    setState(r ?? { signedIn: false, active: false, expiresAt: null });
+  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
+  useEffect(() => {
+    if (!pick && consultPartners[0]) setPick(consultPartners[0].facility_id);
+  }, [consultPartners, pick]);
+
+  const change = async (method: "POST" | "DELETE") => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await fetch("/api/business/premium", { method });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Failed");
+      setMsg(
+        method === "POST"
+          ? hi
+            ? "Premium (डेमो) 30 दिन के लिए चालू हो गया। कोई पैसा नहीं लिया गया।"
+            : "Premium (demo) is on for 30 days. No money was charged."
+          : hi
+            ? "Premium बंद कर दिया गया।"
+            : "Premium cancelled."
+      );
+      await load();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const rows: Array<[string, string, string]> = hi
+    ? [
+        ["ऑनलाइन डॉक्टर से बात", `कतार में, ${FREE_CONSULT_MINUTES} मिनट`, `तुरंत (~5 मिनट में), ${PREMIUM_CONSULT_MINUTES} मिनट`],
+        ["पार्टनर अस्पताल में अपॉइंटमेंट अनुरोध", "हाँ", "हाँ, प्राथमिकता के साथ"],
+        ["Health Check, Asli Kharcha, बिल जाँच", "हाँ", "हाँ"],
+        ["आपातकालीन मदद (108/112)", "हमेशा मुफ़्त", "हमेशा मुफ़्त"],
+      ]
+    : [
+        ["Talk to a doctor online", `Queued, ${FREE_CONSULT_MINUTES} min call`, `Instant (~5 min), ${PREMIUM_CONSULT_MINUTES} min call`],
+        ["Appointment requests at partner hospitals", "Yes", "Yes, marked priority"],
+        ["Health Check, Asli Kharcha, bill check", "Yes", "Yes"],
+        ["Emergency help (108/112)", "Always free", "Always free"],
+      ];
+
+  const active = Boolean(state?.active);
+
+  return (
+    <div className="space-y-6">
+      <header className="space-y-2">
+        <p className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-900 ring-1 ring-amber-200">
+          {hi ? "डेमो प्लान: कोई भुगतान नहीं लिया जाता" : "Demo plan: no payment is taken"}
+        </p>
+        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-slate-900 sm:text-3xl">
+          <Crown className="h-7 w-7 text-amber-500" aria-hidden />
+          SehatSaarthi Premium
+        </h1>
+        <p className="max-w-2xl text-sm text-slate-600">
+          {hi
+            ? "Premium में आप तुरंत किसी पार्टनर अस्पताल के डॉक्टर से ऑनलाइन बात कर सकते हैं। मुफ़्त में भी डॉक्टर से बात होती है, बस कतार में और कम समय के लिए।"
+            : "Premium connects you to a partner-hospital doctor online, instantly. Free users can talk to a doctor too, just in a queue and for a shorter call."}
+        </p>
+      </header>
+
+      {/* Plans */}
+      <div className="grid gap-4 md:grid-cols-2">
+        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-bold text-slate-900">{hi ? "मुफ़्त" : "Free"}</h2>
+          <p className="text-2xl font-extrabold text-slate-900">₹0</p>
+          <ul className="space-y-1.5 text-sm text-slate-700">
+            <li className="flex gap-2"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />{hi ? `डॉक्टर से ${FREE_CONSULT_MINUTES} मिनट की कॉल, कतार में` : `${FREE_CONSULT_MINUTES}-minute doctor call, in a queue`}</li>
+            <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />{hi ? "सारे टूल मुफ़्त" : "All tools free"}</li>
+          </ul>
+          {!active && state?.signedIn && (
+            <p className="text-xs font-semibold text-slate-500">{hi ? "आपका मौजूदा प्लान" : "Your current plan"}</p>
+          )}
+        </section>
+
+        <section className="space-y-3 rounded-2xl border-2 border-[#0F766E] bg-white p-5 shadow-md">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-slate-900">Premium</h2>
+            {active && (
+              <span className="rounded-full bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-[#0F766E] ring-1 ring-teal-200">
+                {hi ? "चालू" : "Active"}
+              </span>
+            )}
+          </div>
+          <p className="text-2xl font-extrabold text-[#0F766E]">
+            ₹{PREMIUM_PRICE_INR}
+            <span className="text-sm font-semibold text-slate-500"> / {hi ? "महीना (डेमो)" : "month (demo)"}</span>
+          </p>
+          <ul className="space-y-1.5 text-sm text-slate-700">
+            <li className="flex gap-2"><Zap className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />{hi ? "तुरंत डॉक्टर से ऑनलाइन बात" : "Instant online doctor consult"}</li>
+            <li className="flex gap-2"><Video className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />{hi ? `${PREMIUM_CONSULT_MINUTES} मिनट तक की कॉल` : `Calls up to ${PREMIUM_CONSULT_MINUTES} minutes`}</li>
+            <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />{hi ? "मुफ़्त प्लान की सभी सुविधाएँ" : "Everything in Free"}</li>
+          </ul>
+
+          {state === null ? (
+            <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
+          ) : !state.signedIn ? (
+            <Link
+              href="/login?next=/premium"
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#0F766E] px-4 text-sm font-bold text-white hover:bg-[#115E59]"
+            >
+              {hi ? "Premium के लिए साइन इन करें" : "Sign in to start Premium"}
+            </Link>
+          ) : active ? (
+            <div className="space-y-2">
+              <p className="text-xs text-slate-600">
+                {hi ? "समाप्ति" : "Valid until"}: {state.expiresAt ? new Date(state.expiresAt).toLocaleDateString(hi ? "hi-IN" : "en-IN") : "-"}
+              </p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => change("DELETE")}
+                className="text-xs font-semibold text-slate-500 underline hover:text-slate-800"
+              >
+                {hi ? "Premium बंद करें" : "Cancel Premium"}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => change("POST")}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 text-sm font-bold text-white hover:bg-[#115E59] disabled:opacity-50"
+            >
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+              {hi ? "30 दिन का डेमो शुरू करें (मुफ़्त)" : "Start 30-day demo (free)"}
+            </button>
+          )}
+        </section>
+      </div>
+
+      {msg && (
+        <p role="status" className="rounded-xl bg-teal-50 px-4 py-2 text-sm font-semibold text-[#0F766E]">
+          {msg}
+        </p>
+      )}
+
+      {/* Talk to a doctor */}
+      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+          <Stethoscope className="h-5 w-5 text-[#0F766E]" />
+          {hi ? "अभी डॉक्टर से बात करें" : "Talk to a doctor now"}
+        </h2>
+        <p className="text-xs text-slate-600">
+          {active
+            ? hi
+              ? "आप Premium पर हैं: पार्टनर डॉक्टर लगभग 5 मिनट में कॉल करेंगे।"
+              : "You're on Premium: a partner doctor calls you in about 5 minutes."
+            : hi
+              ? `मुफ़्त प्लान: आप कतार में होंगे और ${FREE_CONSULT_MINUTES} मिनट की कॉल मिलेगी।`
+              : `Free plan: you join the queue and get a ${FREE_CONSULT_MINUTES}-minute call.`}
+        </p>
+        {!loaded ? (
+          <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
+        ) : consultPartners.length === 0 ? (
+          <p className="text-xs text-slate-500">
+            {hi ? "अभी कोई पार्टनर अस्पताल ऑनलाइन परामर्श नहीं ले रहा।" : "No partner hospital is taking online consults right now."}
+          </p>
+        ) : (
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <select
+              value={pick}
+              onChange={(e) => setPick(e.target.value)}
+              aria-label={hi ? "अस्पताल चुनें" : "Choose hospital"}
+              className="min-h-[44px] flex-1 rounded-xl border border-slate-300 px-3 text-sm"
+            >
+              {consultPartners.map((p) => (
+                <option key={p.facility_id} value={p.facility_id}>
+                  {p.display_name}
+                  {p.city ? ` · ${p.city}` : ""}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={!state?.signedIn}
+              onClick={() => {
+                const p = consultPartners.find((x) => x.facility_id === pick);
+                if (p) setConsultFor({ id: p.facility_id, name: p.display_name });
+              }}
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 text-sm font-bold text-white hover:bg-[#115E59] disabled:opacity-50"
+            >
+              <Video className="h-4 w-4" />
+              {active ? (hi ? "तुरंत जुड़ें" : "Connect instantly") : hi ? "कतार में जुड़ें" : "Join the queue"}
+            </button>
+          </div>
+        )}
+        {state && !state.signedIn && (
+          <p className="text-xs text-slate-500">
+            <Link href="/login?next=/premium" className="font-semibold text-[#0F766E] underline">
+              {hi ? "साइन इन" : "Sign in"}
+            </Link>{" "}
+            {hi ? "करें ताकि डॉक्टर आपको कॉल कर सकें।" : "so a doctor can call you back."}
+          </p>
+        )}
+      </section>
+
+      {/* Comparison */}
+      <section className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <table className="w-full min-w-[480px] text-left text-sm">
+          <thead className="bg-slate-50 text-xs uppercase text-slate-600">
+            <tr>
+              <th className="px-4 py-3">{hi ? "सुविधा" : "Feature"}</th>
+              <th className="px-4 py-3">{hi ? "मुफ़्त" : "Free"}</th>
+              <th className="px-4 py-3 text-[#0F766E]">Premium</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([f, free, prem]) => (
+              <tr key={f} className="border-t border-slate-100">
+                <td className="px-4 py-3 font-semibold text-slate-800">{f}</td>
+                <td className="px-4 py-3 text-slate-600">{free}</td>
+                <td className="px-4 py-3 font-semibold text-slate-900">{prem}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <p className="flex items-start gap-2 text-xs text-slate-500">
+        <X className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+        {hi
+          ? "यह प्रोटोटाइप है: कोई भुगतान नहीं होता और पार्टनर अस्पताल डेमो हैं। आपातकाल में हमेशा 108/112 पर कॉल करें।"
+          : "Prototype: no payment is taken and partner hospitals are demo partners. In an emergency, always call 108/112."}
+      </p>
+
+      {consultFor && (
+        <PartnerRequestDialog hospital={consultFor} kind="online_consult" onClose={() => setConsultFor(null)} />
+      )}
+    </div>
+  );
+}

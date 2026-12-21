@@ -17,6 +17,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
+import { MyHospitalRequests } from "@/components/MyHospitalRequests";
 import {
   buildIcsContent,
   computeDaysLeft,
@@ -167,6 +168,8 @@ export default function AppointmentsPage() {
           <span>{lang === "hi" ? "खर्च से नया जोड़ें" : "Estimate & Add New"}</span>
         </Link>
       </div>
+
+      <MyHospitalRequests />
 
       {/* Tabs */}
       <div className="flex items-center gap-2 border-b border-slate-200 pb-2">

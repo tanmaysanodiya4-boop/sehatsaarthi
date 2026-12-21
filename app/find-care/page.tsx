@@ -1,6 +1,7 @@
 "use client";
 
 import { DataSources } from "@/components/DataSources";
+import { PartnerRequestDialog, usePartners } from "@/components/PartnerRequestDialog";
 import React, {
   Suspense,
   useCallback,
@@ -33,6 +34,7 @@ import {
   Star,
   UserRound,
   X,
+  Handshake,
 } from "lucide-react";
 import {
   getAllConditions,
@@ -176,6 +178,10 @@ function FindCareContent() {
   const [emergencyMode, setEmergencyMode] = useState<boolean>(urlEmergency);
   const [selectedCity, setSelectedCity] = useState<City>(situation.city);
   const [detailModal, setDetailModal] = useState<{ id: string; name: string } | null>(null);
+  // Partner hospitals: only these take appointment requests in the app.
+  const { partnerIds } = usePartners();
+  const [partnerOnly, setPartnerOnly] = useState(searchParams.get("partner") === "1");
+  const [requestFor, setRequestFor] = useState<{ id: string; name: string } | null>(null);
   const [filters, setFilters] = useState<HospitalFilterState>(DEFAULT_FILTERS);
   const [sortBy, setSortBy] = useState<SortOption>("nearest");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -259,6 +265,7 @@ function FindCareContent() {
       if (filters.careLevel > 0 && (h.careLevel ?? 0) !== filters.careLevel)
         return false;
       if (filters.emergencyOnly && !h.hasEmergency) return false;
+      if (partnerOnly && !partnerIds.has(h.id)) return false;
       if (h.rating < filters.minRating) return false;
       if (filters.maxDistanceKm < 50 && h.distanceKm > filters.maxDistanceKm)
         return false;
@@ -289,6 +296,10 @@ function FindCareContent() {
     });
 
     return filtered.sort((a, b) => {
+      // Partner hospitals first (they can take bookings in the app); ranking is otherwise unchanged.
+      const pa = partnerIds.has(a.id) ? 0 : 1;
+      const pb = partnerIds.has(b.id) ? 0 : 1;
+      if (pa !== pb && sortBy === "nearest" && partnerOnly) return pa - pb;
       if (sortBy === "cheapest") {
         return (
           (a as MapHospitalItem & { _sortCost: number })._sortCost -
@@ -303,7 +314,7 @@ function FindCareContent() {
       }
       return a.distanceKm - b.distanceKm;
     });
-  }, [emergencyMode, enrichedHospitals, filters, sortBy]);
+  }, [emergencyMode, enrichedHospitals, filters, sortBy, partnerOnly, partnerIds]);
 
   // Nearest Care benchmarks
   const nearestCareTiers = useMemo(() => {
@@ -850,6 +861,23 @@ function FindCareContent() {
                   </button>
                 )}
 
+                {!emergencyMode && (
+                  <button
+                    type="button"
+                    aria-pressed={partnerOnly}
+                    onClick={() => setPartnerOnly((v) => !v)}
+                    title="Partner hospitals take appointment requests in the app"
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 font-bold ${
+                      partnerOnly
+                        ? "border-[#0F766E] bg-teal-50 text-[#0F766E]"
+                        : "border-slate-200 bg-slate-50 text-slate-800"
+                    }`}
+                  >
+                    <Handshake className="h-3.5 w-3.5 text-[#0F766E]" />
+                    <span>Books in app</span>
+                  </button>
+                )}
+
                 <select
                   aria-label="Sort hospitals"
                   value={sortBy}
@@ -926,11 +954,21 @@ function FindCareContent() {
                           </div>
                         </div>
 
-                        {hospital.hasEmergency && (
-                          <span className="shrink-0 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700 ring-1 ring-red-200">
-                            24x7 ER
-                          </span>
-                        )}
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                          {hospital.hasEmergency && (
+                            <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700 ring-1 ring-red-200">
+                              24x7 ER
+                            </span>
+                          )}
+                          {partnerIds.has(hospital.id) && (
+                            <span
+                              title="SehatSaarthi partner (demo): takes appointment requests in the app"
+                              className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-[#0F766E] ring-1 ring-teal-200"
+                            >
+                              <Handshake className="h-3 w-3" /> Partner
+                            </span>
+                          )}
+                        </div>
                       </div>
 
                       {hospital.estimatedCost !== undefined && (
@@ -974,6 +1012,19 @@ function FindCareContent() {
                           <BedDouble className="h-3 w-3 text-[#0F766E]" />
                           <span>Details</span>
                         </button>
+                        {partnerIds.has(hospital.id) && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setRequestFor({ id: hospital.id, name: hospital.name });
+                            }}
+                            className="inline-flex items-center gap-1 rounded-xl border border-[#0F766E] bg-teal-50 px-3 py-1.5 font-bold text-[#0F766E]"
+                          >
+                            <Handshake className="h-3 w-3" />
+                            <span>Request appointment</span>
+                          </button>
+                        )}
 
                         <button
                           type="button"
@@ -1282,6 +1333,15 @@ function FindCareContent() {
             </div>
           </div>
         </div>
+      )}
+
+      {requestFor && (
+        <PartnerRequestDialog
+          hospital={requestFor}
+          kind="appointment"
+          treatmentId={activeTreatment?.id}
+          onClose={() => setRequestFor(null)}
+        />
       )}
 
       {detailModal && (

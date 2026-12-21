@@ -274,6 +274,12 @@ export interface StructuredAssistantResponse {
   suggestedTreatmentId?: string;
   relatedCondition?: RelatedConditionRef;
   isSelfHarm?: boolean;
+  /** In-app links for companion / app-guide answers (additive, optional). */
+  links?: Array<{ href: string; labelEn: string; labelHi: string }>;
+  /** Tap-to-send suggestion chips (additive, optional). */
+  suggestions?: string[];
+  /** Companion kind when the reply came from the small-talk / app-guide layer. */
+  companionKind?: string;
   state: ConversationState;
 }
 

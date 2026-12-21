@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import type { Lang } from "@/lib/i18n";
 import { analyzeConversation } from "@/lib/symptomEngine";
 import { planConversationTurn } from "@/lib/assistant/conversationManager";
-import { generateStructuredGeminiDraft } from "@/lib/assistant/geminiClient";
+import { generateCompanionChat, generateStructuredGeminiDraft } from "@/lib/assistant/geminiClient";
+import { appKnowledgeForPrompt, companionReply, detectCompanionLang, helpMenu } from "@/lib/assistant/companion";
 import {
+  containsUnsafeMedicalContent,
   validateFinalResponse,
   validateGeminiDraft,
 } from "@/lib/assistant/responseValidator";
@@ -160,6 +162,85 @@ export async function POST(req: NextRequest) {
         : "emergency_bypass",
     });
     return finalize(emergencyPayload);
+  }
+
+  // 3b. Companion layer: small talk + app guide (local, always available; Gemini may rephrase with consent)
+  const replyLang = plan.updatedState.preferredReplyLang;
+  const hasSymptoms = safety.currentTurnFacts.symptoms.length > 0;
+  const midTriage =
+    priorState?.stage === "intake_clarify" && Boolean(priorState?.lastQuestionTopic);
+  const companion = companionReply(rawMessage, {
+    lang: replyLang,
+    hasSymptoms,
+    midTriage,
+    urgency: safety.urgency,
+    turnCount: priorState?.turnCount,
+  });
+  const isUnclear =
+    !hasSymptoms &&
+    !midTriage &&
+    safety.urgency === "routine" &&
+    (plan.intent === "unknown_or_ambiguous" || plan.intent === "ambiguous");
+
+  if (companion || isUnclear) {
+    const companionLang = detectCompanionLang(rawMessage, replyLang);
+    const local = companion ?? helpMenu(companionLang);
+    let links = local.links;
+    const treatmentId = plan.conditionBrief?.treatmentId ?? safety.suggestedTreatmentId;
+    if (local.topic === "cost_estimate" && treatmentId && safety.matchedKeywords.length > 0) {
+      links = [
+        { href: `/cost?treatment=${encodeURIComponent(treatmentId)}`, labelEn: "Estimate this treatment", labelHi: "इस इलाज का खर्च" },
+        { href: `/cost?view=real&treatment=${encodeURIComponent(treatmentId)}`, labelEn: "Asli Kharcha", labelHi: "असली खर्च" },
+      ];
+    }
+    let reply = local.reply;
+    let source: "gemini" | "rules" = "rules";
+    const mayUseCloud = cloudAiConsent && (companion ? companion.geminiMayRephrase : true);
+    if (mayUseCloud) {
+      const cloud = await generateCompanionChat({
+        message: rawMessage,
+        history: sendHistoryToCloudConsent ? history : [],
+        targetLang: companionLang,
+        appKnowledge: appKnowledgeForPrompt(),
+        localDraft: companion ? local.reply : undefined,
+      });
+      if (cloud && !containsUnsafeMedicalContent(cloud)) {
+        reply = cloud;
+        source = "gemini";
+        if (!companion) links = [];
+      }
+    } else if (!companion) {
+      // Unclear message without cloud AI: be honest and offer concrete options instead of a dead-end question.
+      reply =
+        replyLang === "hi"
+          ? "माफ़ कीजिए, मैं ठीक से समझ नहीं पाया। आप मुझसे बात कर सकते हैं, लक्षण बता सकते हैं, या ऐप के बारे में पूछ सकते हैं। नीचे कुछ विकल्प हैं।"
+          : replyLang === "hinglish"
+            ? "Sorry, main theek se samajh nahi paaya. Aap mujhse normal baat kar sakte ho, apne lakshan bata sakte ho, ya app ke baare mein pooch sakte ho. Neeche kuch options hain."
+            : "Sorry, I didn't quite get that. You can just chat with me, tell me a symptom, or ask how something in the app works. Here are a few ideas.";
+    }
+    const companionResponse: StructuredAssistantResponse = {
+      turnId,
+      reply,
+      replyLang,
+      intent: local.kind === "app_guide" || local.kind === "help_menu" ? "ambiguous_navigation" : "casual_conversation",
+      assistantAction: "conversational_reply",
+      showClinicalCards: false,
+      reportedSummary: [],
+      unknownsAndAssumptions: [],
+      specialty: plan.updatedState.lastSuggestedSpecialty ?? "",
+      specialtyReasoning: "",
+      urgency: safety.urgency,
+      nextSteps: [],
+      redFlags: [],
+      source,
+      matchedKeywords: [],
+      isSelfHarm: false,
+      links,
+      suggestions: source === "gemini" && !companion ? [] : local.suggestions,
+      companionKind: local.kind,
+      state: { ...plan.updatedState, stage: "casual", lastQuestionTopic: undefined, openPromptKind: undefined },
+    };
+    return NextResponse.json(companionResponse);
   }
 
   // 4. Separate explicit consent gate for external Gemini cloud phrasing

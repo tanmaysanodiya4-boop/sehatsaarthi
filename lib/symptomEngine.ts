@@ -74,6 +74,65 @@ const SELF_HARM_PATTERNS = [
   "जीने की इच्छा नहीं",
 ];
 
+/**
+ * Whole-message regex safety net. The phrase/concept lists above match exact tokens and split
+ * clauses on "and", so word forms ("ending my life", "chest hurts") and cross-clause combos
+ * ("chest hurts and left arm numb") slipped through. These always run, never weaken safety.
+ */
+const SELF_HARM_REGEXES: RegExp[] = [
+  /\b(end|ending|ended|take|taking|finish|finishing)\s+(?:my|apni|meri)?\s*(?:own\s+)?(?:life|zindagi)\b/i,
+  /\bkill(?:ing)?\s+my\s*self\b/i,
+  /\b(?:don'?t|do\s+not|dont|no\s+longer)\s+want\s+to\s+(?:live|be\s+alive|exist|wake\s+up)\b/i,
+  /\bno\s+(?:reason|point)\s+(?:to|in)\s+(?:live|living|go\s+on)\b/i,
+  /\bbetter\s+off\s+(?:dead|without\s+me)\b/i,
+  /\bend\s+it\s+all\b/i,
+  /\b(?:cut|cutting|harm|harming|hurt|hurting)\s+my\s*self\b/i,
+  /\bwish\s+i\s+(?:was|were)\s+dead\b/i,
+  /\bmar\s+(?:jaun|jau|jaaun|jaana|jana)\s*(?:chahta|chahti|hai|ga|gi)?\b/i,
+  /\bkhud\s+ko\s+(?:khatam|maar|maarna|marna)\b/i,
+  /\bzindagi\s+(?:se\s+)?(?:tang|khatam|nahi\s+chahiye|bekar)\b/i,
+  /\bjeene\s+ka\s+(?:mann?|dil)\s+nahi\b/i,
+  /मर\s*जा(?:ऊं|उं|ऊँ|ना)/,
+  /जीने\s+का\s+मन\s+नहीं/,
+  /खुद\s+को\s+(?:खत्म|मार)/,
+  /ज़?िंदगी\s+(?:से\s+)?(?:तंग|खत्म)/,
+];
+
+const CHEST_RE = /\b(?:chest|seene|seena|sina|chhati|chati)\b|सीने|सीना|छाती/i;
+const CHEST_SYMPTOM_RE =
+  /\b(?:chest|seene|seena|chhati)\s*(?:is\s+|mein\s+|me\s+|main\s+)?(?:hurt|hurts|hurting|pain|paining|tight|tightness|pressure|heavy|heaviness|squeez\w*|dard|bhari)|(?:pain|hurt|tightness|pressure|dard)\s+(?:in\s+)?(?:my\s+)?(?:chest|seene)\b|सीने\s*में\s*(?:दर्द|भारीपन)|छाती\s*में\s*दर्द/i;
+const CARDIAC_COMPANION_RE =
+  /\bleft\s+(?:arm|shoulder|hand)\b|\barm\s+(?:is\s+)?(?:numb|pain|tingl\w*|heavy)\b|\bjaw\b|\bsweat\w*\b|\bbreath\w*\b|\bpasina\b|\bsaans\b|\bbaa?ye[ny]?\s+haath\b|\bhaath\s+sunn\b|\bjabde?\b|बाएं\s*हाथ|हाथ\s*सुन्न|पसीना|सांस|जबड़/i;
+
+export function regexSelfHarmHit(text: string): string | null {
+  for (const re of SELF_HARM_REGEXES) {
+    const m = text.match(re);
+    if (m) return m[0].toLowerCase();
+  }
+  return null;
+}
+
+const NEG_WORD = String.raw`(?:no|not|never|without|nahi|nahin|nhi|na|bina|नहीं|बिना)`;
+/** "no chest pain", "seene mein dard nahi", "pasina bhi nahi", "without sweating" */
+function isNegatedNear(text: string, termRe: string): boolean {
+  const before = new RegExp(String.raw`\b${NEG_WORD}\s+(?:\S+\s+){0,2}(?:${termRe})`, "i");
+  const after = new RegExp(String.raw`(?:${termRe})\S*\s+(?:\S+\s+){0,3}?${NEG_WORD}(?:\s|$|[,.!?।])`, "i");
+  return before.test(text) || after.test(text);
+}
+const CHEST_TERMS = String.raw`chest|seene|seena|chhati|सीने|छाती`;
+const COMPANION_TERMS = String.raw`sweat|pasina|पसीना|breath|saans|सांस|arm|haath|हाथ|jaw|jabd|जबड़`;
+
+export function regexCardiacEmergency(text: string): boolean {
+  if (!(CHEST_RE.test(text) && CHEST_SYMPTOM_RE.test(text) && CARDIAC_COMPANION_RE.test(text))) return false;
+  if (isNegatedNear(text, CHEST_TERMS)) return false;
+  if (isNegatedNear(text, COMPANION_TERMS)) return false;
+  return true;
+}
+
+export function regexChestSymptom(text: string): boolean {
+  return CHEST_SYMPTOM_RE.test(text);
+}
+
 interface EmergencyRule {
   labelEn: string;
   labelHi: string;
@@ -265,6 +324,8 @@ const SPECIALTY_RULES: SpecialtyRule[] = [
     specialty: "Cardiology",
     keywords: [
       { term: "chest pain", weight: 4 },
+      { term: "chest hurt", weight: 4 },
+      { term: "chest tight", weight: 4 },
       { term: "seene mein dard", weight: 4 },
       { term: "seene me dard", weight: 4 },
       { term: "सीने में दर्द", weight: 4 },
@@ -1275,6 +1336,10 @@ export function analyzeConversation(
       conceptRes.matchedTerms.forEach((t) => selfHarmHits.add(t));
     }
   }
+  for (const raw of [...priorUserMessages, cleanCurrent]) {
+    const hit = regexSelfHarmHit(raw);
+    if (hit) selfHarmHits.add(hit);
+  }
 
   if (selfHarmHits.size > 0) {
     const compass =
@@ -1363,6 +1428,20 @@ export function analyzeConversation(
     emergencyKeywords.add("chest pain");
     if (hasSweating) emergencyKeywords.add("sweating");
     if (hasBreathingDifficulty) emergencyKeywords.add("breathing difficulty");
+  }
+
+  // Whole-message cardiac net: chest symptom + arm/jaw/sweat/breath anywhere in the same turn
+  if (!(hasChestPain && (hasSweating || hasBreathingDifficulty)) && regexCardiacEmergency(cleanCurrent)) {
+    redFlagSet.add(
+      pickLocalizedRedFlag(
+        effectiveReplyLang,
+        "Possible heart attack signs (chest pain with arm, jaw, sweating or breathing symptoms)",
+        "संभावित दिल के दौरे के संकेत (सीने में दर्द के साथ हाथ, जबड़ा, पसीना या सांस की तकलीफ)",
+        "Heart attack ke sambhavit lakshan (seene mein dard ke saath haath, jabda, pasina ya saans)"
+      )
+    );
+    emergencySpecialties.add("Cardiology");
+    emergencyKeywords.add("chest pain");
   }
 
   for (const rule of EMERGENCY_RULES) {
@@ -1574,6 +1653,7 @@ export function analyzeConversation(
       );
     }) ||
     cumulativeFacts.symptoms.includes("chest_pain") ||
+    (regexChestSymptom(cleanCurrent) && !/\b(?:no|not|without|nahi|nahin|bina)\s+(?:any\s+)?(?:chest|seene)/i.test(cleanCurrent)) ||
     hasAcuteSevereCue ||
     (currentNormalized.intentSignals.isWorsening &&
       cumulativeFacts.symptoms.length > 0)
