@@ -16,7 +16,6 @@ import {
   BookOpen,
   Building2,
   Calendar,
-  ChevronDown,
   Database,
   Download,
   FileHeart,
@@ -44,11 +43,12 @@ import {
   Wrench,
   X,
 } from "lucide-react";
-import { useLang, type Lang } from "@/lib/i18n";
+import { useLang } from "@/lib/i18n";
 import { useDataTrust } from "@/lib/dataProvider";
 import { DataSources, useProvenance } from "@/components/DataSources";
 import { infoStripFacts } from "@/lib/provenance";
 import { usePwa } from "@/components/PwaRegister";
+import { LanguageCapsule } from "@/components/LanguageCapsule";
 
 /**
  * Available routes registry so hidden/unbuilt pages never produce broken 404 links.
@@ -75,17 +75,6 @@ const EXISTING_ROUTES = new Set<string>([
   "/portal",
   "/admin",
 ]);
-
-interface LanguageOption {
-  code: Lang;
-  label: string;
-  short: string;
-}
-
-const LANGUAGE_OPTIONS: LanguageOption[] = [
-  { code: "en", label: "English", short: "EN" },
-  { code: "hi", label: "हिन्दी", short: "हिं" },
-];
 
 interface AuthMeUser {
   id: string;
@@ -180,7 +169,7 @@ const MORE_GROUPS: MoreGroup[] = [
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { lang, setLang, t } = useLang();
+  const { lang, t } = useLang();
   const { mode: dataMode, trustCounts } = useDataTrust();
   const {
     isOnline,
@@ -192,7 +181,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   } = usePwa();
 
   const [authUser, setAuthUser] = useState<AuthMeUser | null>(null);
-  const [langOpen, setLangOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [signInOpen, setSignInOpen] = useState(false);
@@ -202,7 +190,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileFactIdx, setMobileFactIdx] = useState(0);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
-  const langMenuRef = useRef<HTMLDivElement | null>(null);
   const moreMenuRef = useRef<HTMLDivElement | null>(null);
   const avatarMenuRef = useRef<HTMLDivElement | null>(null);
   const signInModalRef = useRef<HTMLDivElement | null>(null);
@@ -287,7 +274,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   // Close menus on route change
   useEffect(() => {
-    setLangOpen(false);
     setMoreOpen(false);
     setAvatarOpen(false);
     setSignInOpen(false);
@@ -297,9 +283,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
       const tNode = e.target as Node;
-      if (langOpen && langMenuRef.current && !langMenuRef.current.contains(tNode)) {
-        setLangOpen(false);
-      }
       if (moreOpen && moreMenuRef.current && !moreMenuRef.current.contains(tNode)) {
         setMoreOpen(false);
       }
@@ -309,7 +292,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
     document.addEventListener("mousedown", onDocClick);
     return () => document.removeEventListener("mousedown", onDocClick);
-  }, [langOpen, moreOpen, avatarOpen]);
+  }, [moreOpen, avatarOpen]);
 
   // Keyboard handling: Esc closes popovers & focus-traps Sign-in modal
   useEffect(() => {
@@ -323,7 +306,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           setMoreOpen(false);
           moreButtonRef.current?.focus();
         }
-        setLangOpen(false);
         setAvatarOpen(false);
       }
     };
@@ -389,9 +371,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     })).filter((g) => g.items.length > 0);
   }, []);
 
-  const currentLangObj =
-    LANGUAGE_OPTIONS.find((l) => l.code === lang) ?? LANGUAGE_OPTIONS[0];
-
   const userInitial =
     (authUser?.fullName?.trim()?.[0] || authUser?.email?.[0] || "U").toUpperCase();
 
@@ -430,17 +409,17 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Dark-Teal Publisher-Style Sticky Header (64px) */}
       <header className="sticky top-0 z-40 border-b border-teal-950/30 bg-[#0B2523] text-white shadow-sm">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-1.5 px-2.5 sm:gap-2 sm:px-6">
           {/* Left: Brand + Primary Links (Desktop only 2 primary links) */}
-          <div className="flex min-w-0 items-center gap-6">
+          <div className="flex min-w-0 items-center gap-4 sm:gap-6">
             <Link
               href="/"
-              className="flex shrink-0 items-center gap-2.5 text-white focus-visible:outline-teal-300"
+              className="flex shrink-0 items-center gap-1.5 text-white focus-visible:outline-teal-300 sm:gap-2.5"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm ring-1 ring-white/20">
-                <HeartPulse className="h-5 w-5" />
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm ring-1 ring-white/20 sm:h-9 sm:w-9">
+                <HeartPulse className="h-4 w-4 sm:h-5 sm:w-5" />
               </span>
-              <span className="text-base font-extrabold tracking-tight sm:text-lg">
+              <span className="text-sm font-extrabold tracking-tight sm:text-lg">
                 {t.brandName}
               </span>
             </Link>
@@ -476,66 +455,23 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           {/* Right side in strict order: Emergency pill | Language | Sign in | More (⋮) */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2.5">
             {/* 1. Red Emergency Pill */}
             <Link
               href="/emergency"
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-red-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-red-700 sm:px-3.5"
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-red-600 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-sm transition hover:bg-red-700 sm:gap-1.5 sm:px-3.5 sm:text-xs"
             >
               <PhoneCall className="h-3.5 w-3.5 shrink-0" />
               <span>{lang === "hi" ? "आपातकाल" : "Emergency"}</span>
             </Link>
 
-            {/* 2. Language Selector Popover */}
-            <div ref={langMenuRef} className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setLangOpen((v) => !v);
-                  setMoreOpen(false);
-                  setAvatarOpen(false);
-                }}
-                aria-expanded={langOpen}
-                aria-haspopup="menu"
-                aria-label={lang === "hi" ? "भाषा बदलें" : "Choose language"}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
-              >
-                <Globe className="h-3.5 w-3.5 text-teal-200" />
-                <span>{currentLangObj.short}</span>
-                <ChevronDown className="hidden h-3 w-3 opacity-75 sm:inline" />
-              </button>
-
-              {langOpen && (
-                <div
-                  role="menu"
-                  aria-label="Languages"
-                  className="absolute right-0 mt-2 w-40 rounded-2xl border border-slate-200 bg-white p-1.5 text-slate-900 shadow-xl z-50"
-                >
-                  {LANGUAGE_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.code}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={lang === opt.code}
-                      onClick={() => {
-                        setLang(opt.code);
-                        setLangOpen(false);
-                      }}
-                      className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition ${
-                        lang === opt.code
-                          ? "bg-teal-50 text-teal-800"
-                          : "text-slate-700 hover:bg-slate-50"
-                      }`}
-                    >
-                      <span>{opt.label}</span>
-                      <span className="text-[11px] font-bold opacity-75">
-                        {opt.short}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            {/* 2. Flipping Tablet Language Toggle */}
+            <LanguageCapsule
+              onBeforeOpenPopover={() => {
+                setMoreOpen(false);
+                setAvatarOpen(false);
+              }}
+            />
 
             {/* 3. Sign in Button OR Authenticated Avatar Menu */}
             {!authUser ? (
@@ -544,7 +480,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => {
                   setSignInOpen(true);
-                  setLangOpen(false);
                   setMoreOpen(false);
                 }}
                 aria-label={lang === "hi" ? "साइन इन" : "Sign in"}
@@ -561,7 +496,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                   type="button"
                   onClick={() => {
                     setAvatarOpen((v) => !v);
-                    setLangOpen(false);
                     setMoreOpen(false);
                   }}
                   aria-expanded={avatarOpen}
@@ -638,7 +572,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => {
                   setMoreOpen((v) => !v);
-                  setLangOpen(false);
                   setAvatarOpen(false);
                 }}
                 aria-expanded={moreOpen}

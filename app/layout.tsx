@@ -54,7 +54,19 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${notoDevanagari.variable}`}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${inter.variable} ${notoDevanagari.variable}`}
+    >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var l=localStorage.getItem('sehatsaarthi_lang');if(l==='hi'||l==='en'){document.documentElement.lang=l;}}catch(e){}",
+          }}
+        />
+      </head>
       <body className="font-sans antialiased">
         <LanguageProvider>
           <PwaProvider>

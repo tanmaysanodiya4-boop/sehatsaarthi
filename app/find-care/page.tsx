@@ -1,7 +1,14 @@
 "use client";
 
 import { DataSources } from "@/components/DataSources";
-import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -9,14 +16,11 @@ import {
   AlertTriangle,
   Ambulance,
   ArrowRight,
-  Award,
   BedDouble,
   Building2,
-  CalendarClock,
   CheckSquare,
   Compass,
   GitCompare,
-  Languages,
   Map as MapIcon,
   MapPin,
   Navigation,
@@ -49,10 +53,11 @@ import { useLang } from "@/lib/i18n";
 import { MAX_COMPARE_HOSPITALS, useCompare } from "@/lib/compareStore";
 import type {
   City,
-  DoctorListing,
+  DoctorListItem,
   Hospital,
   HospitalType,
 } from "@/lib/types";
+import type { DoctorsPaginatedResponse } from "@/lib/doctorsQuery";
 import {
   DEFAULT_FILTERS,
   HospitalFilters,
@@ -62,7 +67,22 @@ import { FacilityDetailModal } from "@/components/FacilityDetailModal";
 import { LocationChip } from "@/components/LocationChip";
 import { SituationBar } from "@/components/SituationBar";
 import { SensitiveCareBanner } from "@/components/SensitiveCareBanner";
+import { DoctorCard } from "@/components/DoctorCard";
+import {
+  HOSPITAL_INITIAL_SIZE,
+  HOSPITAL_OVERFLOW_THRESHOLD,
+  HOSPITAL_PAGE_SIZE,
+  INITIAL_PAGE_SIZE,
+  PAGE_SIZE,
+  ShowMoreFooter,
+} from "@/components/ShowMoreFooter";
 import type { MapHospitalItem, MapPolylineTarget } from "@/components/HospitalMap";
+
+const DOCTORS_CACHE_TTL_MS = 60_000;
+const DOCTORS_CLIENT_CACHE = new Map<
+  string,
+  { data: DoctorsPaginatedResponse; expiresAt: number }
+>();
 
 const HospitalMap = dynamic(() => import("@/components/HospitalMap"), {
   ssr: false,
@@ -159,7 +179,10 @@ function FindCareContent() {
   const [filters, setFilters] = useState<HospitalFilterState>(DEFAULT_FILTERS);
   const [sortBy, setSortBy] = useState<SortOption>("nearest");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [visibleLimit, setVisibleLimit] = useState(40);
+  const [visibleLimit, setVisibleLimit] = useState(HOSPITAL_INITIAL_SIZE);
+  const [hospAnnouncement, setHospAnnouncement] = useState("");
+  const pendingHospFocusIdxRef = useRef<number | null>(null);
+  const hospIndexRefs = useRef<Array<HTMLDivElement | null>>([]);
   const [selectedHospitalId, setSelectedHospitalId] = useState<string | null>(null);
   const [panTrigger, setPanTrigger] = useState(0);
   const [nearestCarePolylines, setNearestCarePolylines] = useState<MapPolylineTarget[]>([]);
@@ -350,8 +373,17 @@ function FindCareContent() {
   const [docGender, setDocGender] = useState<string>("All");
   const [docDay, setDocDay] = useState<string>("All");
   const [docHospType, setDocHospType] = useState<HospitalType | "All">("All");
-  const [doctors, setDoctors] = useState<DoctorListing[]>([]);
+  const [doctors, setDoctors] = useState<DoctorListItem[]>([]);
+  const [doctorsTotal, setDoctorsTotal] = useState<number>(0);
+  const [doctorsNextOffset, setDoctorsNextOffset] = useState<number | null>(null);
   const [doctorsLoading, setDoctorsLoading] = useState(false);
+  const [doctorsLoadingMore, setDoctorsLoadingMore] = useState(false);
+  const [doctorsAnnouncement, setDoctorsAnnouncement] = useState<string>("");
+
+  const doctorsAbortRef = useRef<AbortController | null>(null);
+  const doctorCardRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const pendingDoctorFocusIdxRef = useRef<number | null>(null);
+  const prevDocFilterSigRef = useRef<string>("");
 
   useEffect(() => {
     if (urlCondition) {
@@ -363,53 +395,214 @@ function FindCareContent() {
     }
   }, [urlSpecialty, urlCondition, conditions]);
 
+  // Reset hospital pagination to 6 whenever filters, sort, emergency mode, or location change
+  useEffect(() => {
+    setVisibleLimit(HOSPITAL_INITIAL_SIZE);
+    pendingHospFocusIdxRef.current = null;
+  }, [filters, sortBy, emergencyMode, selectedCity, sharedLoc.hasExplicitLocation]);
+
+  const buildDoctorsParams = useCallback(
+    (offset: number, limit: number) => {
+      const qs = new URLSearchParams({
+        limit: String(limit),
+        offset: String(offset),
+        specialty: docSpecialty,
+        condition: docConditionSlug,
+        maxDistanceKm: String(docMaxDist >= 50 ? 500 : docMaxDist),
+        feeMax: String(docFeeMax >= 1500 ? 10000 : docFeeMax),
+        language: docLang,
+        gender: docGender,
+        availableDay: docDay,
+        hospitalType: docHospType,
+        search: docSearchText.trim(),
+      });
+      // Send coordinates only when GPS granted or distance slider is constrained;
+      // otherwise server sorts by relevance then name.
+      if (sharedLoc.hasExplicitLocation || docMaxDist < 50) {
+        qs.set("lat", activeReferenceCoords.lat.toFixed(4));
+        qs.set("lng", activeReferenceCoords.lng.toFixed(4));
+      }
+      return qs;
+    },
+    [
+      docSpecialty,
+      docConditionSlug,
+      docMaxDist,
+      docFeeMax,
+      docLang,
+      docGender,
+      docDay,
+      docHospType,
+      docSearchText,
+      sharedLoc.hasExplicitLocation,
+      activeReferenceCoords.lat,
+      activeReferenceCoords.lng,
+    ]
+  );
+
+  const fetchDoctorsPage = useCallback(
+    async (offset: number, limit: number, append: boolean) => {
+      const qs = buildDoctorsParams(offset, limit);
+      const cacheKey = qs.toString();
+      const cached = DOCTORS_CLIENT_CACHE.get(cacheKey);
+      if (cached && cached.expiresAt > Date.now()) {
+        const res = cached.data;
+        if (append) {
+          setDoctors((prev) => {
+            pendingDoctorFocusIdxRef.current = prev.length;
+            const seen = new Set(prev.map((d) => d.doctorId));
+            return [...prev, ...res.items.filter((d) => !seen.has(d.doctorId))];
+          });
+          setDoctorsAnnouncement(
+            lang === "hi"
+              ? `${res.items.length} और डॉक्टर लोड हुए। कुल ${res.total} में से ${offset + res.items.length} दिख रहे हैं।`
+              : `Loaded ${res.items.length} more doctors. Showing ${offset + res.items.length} of ${res.total} doctors.`
+          );
+        } else {
+          setDoctors(res.items);
+        }
+        setDoctorsTotal(res.total);
+        setDoctorsNextOffset(res.nextOffset);
+        setDoctorsLoading(false);
+        setDoctorsLoadingMore(false);
+        return;
+      }
+
+      doctorsAbortRef.current?.abort();
+      const controller = new AbortController();
+      doctorsAbortRef.current = controller;
+
+      if (append) setDoctorsLoadingMore(true);
+      else setDoctorsLoading(true);
+
+      try {
+        const response = await fetch(`/api/doctors?${cacheKey}`, {
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const json = (await response.json()) as DoctorsPaginatedResponse;
+        const items = Array.isArray(json.items) ? json.items : [];
+        const total = Number(json.total ?? items.length);
+        const nextOffset =
+          typeof json.nextOffset === "number" ? json.nextOffset : null;
+
+        if (DOCTORS_CLIENT_CACHE.size > 80) {
+          const oldestKey = DOCTORS_CLIENT_CACHE.keys().next().value;
+          if (oldestKey) DOCTORS_CLIENT_CACHE.delete(oldestKey);
+        }
+        DOCTORS_CLIENT_CACHE.set(cacheKey, {
+          data: { ...json, items, total, nextOffset },
+          expiresAt: Date.now() + DOCTORS_CACHE_TTL_MS,
+        });
+
+        if (append) {
+          setDoctors((prev) => {
+            pendingDoctorFocusIdxRef.current = prev.length;
+            const seen = new Set(prev.map((d) => d.doctorId));
+            return [...prev, ...items.filter((d) => !seen.has(d.doctorId))];
+          });
+          setDoctorsAnnouncement(
+            lang === "hi"
+              ? `${items.length} और डॉक्टर लोड हुए। कुल ${total} में से ${offset + items.length} दिख रहे हैं।`
+              : `Loaded ${items.length} more doctors. Showing ${offset + items.length} of ${total} doctors.`
+          );
+        } else {
+          setDoctors(items);
+        }
+        setDoctorsTotal(total);
+        setDoctorsNextOffset(nextOffset);
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+      } finally {
+        if (doctorsAbortRef.current === controller) {
+          setDoctorsLoading(false);
+          setDoctorsLoadingMore(false);
+        }
+      }
+    },
+    [buildDoctorsParams, lang]
+  );
+
+  // Filter signature for detecting changes & debouncing (~300ms) while fetching immediately on first tab entry
+  const docFilterSig = useMemo(
+    () =>
+      JSON.stringify([
+        docSpecialty,
+        docConditionSlug,
+        docMaxDist,
+        docFeeMax,
+        docLang,
+        docGender,
+        docDay,
+        docHospType,
+        docSearchText.trim(),
+        sharedLoc.hasExplicitLocation,
+        sharedLoc.hasExplicitLocation || docMaxDist < 50
+          ? activeReferenceCoords.lat.toFixed(4)
+          : "",
+        sharedLoc.hasExplicitLocation || docMaxDist < 50
+          ? activeReferenceCoords.lng.toFixed(4)
+          : "",
+      ]),
+    [
+      docSpecialty,
+      docConditionSlug,
+      docMaxDist,
+      docFeeMax,
+      docLang,
+      docGender,
+      docDay,
+      docHospType,
+      docSearchText,
+      sharedLoc.hasExplicitLocation,
+      activeReferenceCoords.lat,
+      activeReferenceCoords.lng,
+    ]
+  );
+
   useEffect(() => {
     if (activeTab !== "doctors") return;
-    let active = true;
-    setDoctorsLoading(true);
-    const qs = new URLSearchParams({
-      lat: String(activeReferenceCoords.lat),
-      lng: String(activeReferenceCoords.lng),
-      specialty: docSpecialty,
-      condition: docConditionSlug,
-      maxDistanceKm: String(docMaxDist >= 50 ? 500 : docMaxDist),
-      feeMax: String(docFeeMax >= 1500 ? 10000 : docFeeMax),
-      language: docLang,
-      gender: docGender,
-      day: docDay,
-      hospitalType: docHospType,
-      search: docSearchText,
-      limit: "90",
-    });
+    const isFilterChange =
+      prevDocFilterSigRef.current !== "" &&
+      prevDocFilterSigRef.current !== docFilterSig;
+    prevDocFilterSigRef.current = docFilterSig;
 
-    fetch(`/api/doctors?${qs.toString()}`)
-      .then((r) => r.json())
-      .then((json) => {
-        if (!active) return;
-        setDoctors(Array.isArray(json.doctors) ? json.doctors : []);
-        setDoctorsLoading(false);
-      })
-      .catch(() => {
-        if (active) setDoctorsLoading(false);
-      });
+    // Abort any in-flight request when filter/location changes
+    doctorsAbortRef.current?.abort();
+    pendingDoctorFocusIdxRef.current = null;
+
+    if (!isFilterChange) {
+      fetchDoctorsPage(0, INITIAL_PAGE_SIZE, false);
+      return () => {
+        doctorsAbortRef.current?.abort();
+      };
+    }
+
+    // Reset immediately on filter change and debounce 300ms
+    setDoctorsLoading(true);
+    const timer = window.setTimeout(() => {
+      fetchDoctorsPage(0, INITIAL_PAGE_SIZE, false);
+    }, 300);
 
     return () => {
-      active = false;
+      window.clearTimeout(timer);
+      doctorsAbortRef.current?.abort();
     };
-  }, [
-    activeTab,
-    activeReferenceCoords.lat,
-    activeReferenceCoords.lng,
-    docSpecialty,
-    docConditionSlug,
-    docMaxDist,
-    docFeeMax,
-    docLang,
-    docGender,
-    docDay,
-    docHospType,
-    docSearchText,
-  ]);
+  }, [activeTab, docFilterSig, fetchDoctorsPage]);
+
+  // Move keyboard focus to first newly loaded doctor card
+  useEffect(() => {
+    const idx = pendingDoctorFocusIdxRef.current;
+    if (idx !== null && doctorCardRefs.current[idx]) {
+      doctorCardRefs.current[idx]?.focus();
+      pendingDoctorFocusIdxRef.current = null;
+    }
+  }, [doctors.length]);
+
+  const handleShowMoreDoctors = useCallback(() => {
+    const offset = doctorsNextOffset ?? doctors.length;
+    fetchDoctorsPage(offset, PAGE_SIZE, true);
+  }, [doctorsNextOffset, doctors.length, fetchDoctorsPage]);
 
   const handleCardClick = (hospitalId: string) => {
     setSelectedHospitalId(hospitalId);
@@ -430,7 +623,30 @@ function FindCareContent() {
     setFilters({ ...DEFAULT_FILTERS, maxEstimatedCost: maxCostCeiling });
   };
 
-  const visibleHospitals = displayedHospitals.slice(0, visibleLimit);
+  const visibleHospitals =
+    displayedHospitals.length > HOSPITAL_OVERFLOW_THRESHOLD
+      ? displayedHospitals.slice(0, visibleLimit)
+      : displayedHospitals;
+
+  useEffect(() => {
+    const idx = pendingHospFocusIdxRef.current;
+    if (idx !== null && hospIndexRefs.current[idx]) {
+      hospIndexRefs.current[idx]?.focus();
+      pendingHospFocusIdxRef.current = null;
+    }
+  }, [visibleHospitals.length]);
+
+  const handleShowMoreHospitals = () => {
+    const prevCount = visibleHospitals.length;
+    const nextCount = Math.min(displayedHospitals.length, prevCount + HOSPITAL_PAGE_SIZE);
+    pendingHospFocusIdxRef.current = prevCount;
+    setVisibleLimit(nextCount);
+    setHospAnnouncement(
+      lang === "hi"
+        ? `${nextCount - prevCount} और अस्पताल दिखाए गए। कुल ${displayedHospitals.length} में से ${nextCount} दिख रहे हैं।`
+        : `Showing ${nextCount} of ${displayedHospitals.length} hospitals.`
+    );
+  };
 
   return (
     <div className="space-y-6 pb-20">
@@ -665,18 +881,20 @@ function FindCareContent() {
               </div>
             ) : (
               <div className="grid gap-4 md:grid-cols-2">
-                {visibleHospitals.map((hospital) => {
+                {visibleHospitals.map((hospital, idx) => {
                   const selected = selectedHospitalId === hospital.id;
                   const compared = isCompared(hospital.id);
                   const disableCompare = !compared && maxReached;
                   return (
                     <div
                       key={hospital.id}
+                      tabIndex={-1}
                       ref={(el) => {
                         cardRefs.current[hospital.id] = el;
+                        hospIndexRefs.current[idx] = el;
                       }}
                       onClick={() => handleCardClick(hospital.id)}
-                      className={`cursor-pointer rounded-2xl border bg-white p-4 shadow-sm transition space-y-3 ${
+                      className={`cursor-pointer rounded-2xl border bg-white p-4 shadow-sm transition space-y-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] ${
                         selected
                           ? "border-[#0F766E] ring-2 ring-[#0F766E]/25"
                           : "border-slate-200 hover:border-teal-300"
@@ -784,17 +1002,20 @@ function FindCareContent() {
               </div>
             )}
 
-            {displayedHospitals.length > visibleLimit && (
-              <div className="text-center">
-                <button
-                  type="button"
-                  onClick={() => setVisibleLimit((n) => n + 40)}
-                  className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
-                >
-                  Show more ({displayedHospitals.length - visibleLimit} left)
-                </button>
-              </div>
-            )}
+            <ShowMoreFooter
+              shownCount={visibleHospitals.length}
+              totalCount={displayedHospitals.length}
+              hasMore={
+                displayedHospitals.length > HOSPITAL_OVERFLOW_THRESHOLD &&
+                visibleHospitals.length < displayedHospitals.length
+              }
+              loadingMore={false}
+              onShowMore={handleShowMoreHospitals}
+              nounEn="hospitals"
+              nounHi="अस्पताल"
+              lang={lang}
+              announcement={hospAnnouncement}
+            />
           </div>
         </div>
       )}
@@ -915,57 +1136,50 @@ function FindCareContent() {
             </div>
           </section>
 
-          {doctorsLoading ? (
+          {doctorsLoading && doctors.length === 0 ? (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {[1, 2, 3].map((i) => (
                 <div key={i} className="h-44 animate-pulse rounded-2xl bg-slate-200" />
               ))}
             </div>
+          ) : doctors.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-600">
+              {lang === "hi"
+                ? "इन फ़िल्टर से कोई डॉक्टर नहीं मिला।"
+                : "No matching doctors found for these filters."}
+            </div>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {doctors.map((d) => (
-                <div
-                  key={d.doctorId}
-                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm text-xs space-y-2"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h2 className="text-sm font-extrabold text-slate-900">
-                        {d.displayName}
-                      </h2>
-                      <div className="font-semibold text-[#0F766E]">
-                        {d.specialty} · {d.qualification}
-                      </div>
-                    </div>
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
-                      Demo Profile
-                    </span>
-                  </div>
+            <div className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {doctors.map((d, idx) => (
+                  <DoctorCard
+                    key={d.doctorId}
+                    doctor={d}
+                    cardRef={(el) => {
+                      doctorCardRefs.current[idx] = el;
+                    }}
+                  />
+                ))}
+                {doctorsLoadingMore &&
+                  [1, 2, 3].map((i) => (
+                    <div
+                      key={`doc-skel-${i}`}
+                      className="h-44 animate-pulse rounded-2xl bg-slate-200"
+                    />
+                  ))}
+              </div>
 
-                  <div className="text-slate-600 space-y-1">
-                    <div className="flex items-center gap-1">
-                      <Building2 className="h-3.5 w-3.5 text-slate-400" />
-                      <span>
-                        {d.facilityName} ({d.cityName} · {d.distanceKm} km)
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Languages className="h-3.5 w-3.5 text-slate-400" />
-                      <span>{d.languages.join(", ")}</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <CalendarClock className="h-3.5 w-3.5 text-slate-400" />
-                      <span>{d.opdSchedule || "Mon–Sat OPD"}</span>
-                    </div>
-                    <div className="flex items-center gap-1 font-bold text-slate-800">
-                      <Award className="h-3.5 w-3.5 text-[#0F766E]" />
-                      <span>
-                        ~₹{d.feeMin}–₹{d.feeMax} OPD (Modeled)
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              ))}
+              <ShowMoreFooter
+                shownCount={doctors.length}
+                totalCount={doctorsTotal}
+                hasMore={doctorsNextOffset !== null && doctors.length < doctorsTotal}
+                loadingMore={doctorsLoadingMore}
+                onShowMore={handleShowMoreDoctors}
+                nounEn="doctors"
+                nounHi="डॉक्टर"
+                lang={lang}
+                announcement={doctorsAnnouncement}
+              />
             </div>
           )}
         </div>

@@ -136,6 +136,28 @@ export interface DoctorListing {
   hasPortal?: boolean;
 }
 
+/** Lightweight paginated row contract for GET /api/doctors */
+export interface DoctorListItem {
+  doctorId: string;
+  displayName: string;
+  gender: string;
+  specialty: string;
+  qualification: string;
+  languages: string[];
+  consultationFee: number;
+  feeMin: number;
+  feeMax: number;
+  role: string;
+  opdSchedule: string;
+  isDemo: boolean;
+  provenance: string;
+  facilityId: string;
+  facilityName: string;
+  facilityType: HospitalType;
+  cityName: string;
+  distanceKm: number;
+}
+
 export interface CostFactors {
   cityFactors: Record<City, number>;
   tierFactors: Record<CityTier, number>;

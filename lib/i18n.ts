@@ -12,6 +12,9 @@ export type Lang = "en" | "hi";
 
 const STORAGE_KEY = "sehatsaarthi_lang";
 
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? React.useLayoutEffect : useEffect;
+
 export const dictionaries = {
   en: {
     brandName: "SehatSaarthi",
@@ -1422,19 +1425,28 @@ const LanguageContext = createContext<LanguageContextValue | undefined>(
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved === "en" || saved === "hi") {
-        setLangState(saved);
-      }
+      const next: Lang = saved === "hi" ? "hi" : "en";
+      setLangState(next);
+      document.documentElement.lang = next;
     } catch {
       // Ignore storage access failures in restricted environments
     }
   }, []);
 
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = lang;
+    }
+  }, [lang]);
+
   const setLang = (next: Lang) => {
     setLangState(next);
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = next;
+    }
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
     } catch {
