@@ -15,11 +15,18 @@ dotenv.config({ path: path.resolve(process.cwd(), ".env.local") });
 const DEMO_PASSWORD =
   process.env.DEMO_ACCOUNT_PASSWORD?.trim() || "SehatDemo#2026";
 
-/** The admin account has real power over the live data, so its password is never in the code. */
+/**
+ * The admin account has real power over the live data, so its password is never in the code.
+ * Its email must be an inbox the team owns: "Forgot password" sends the code there.
+ */
+const ADMIN_EMAIL = (process.env.ADMIN_ACCOUNT_EMAIL || process.env.SMTP_USER || "").trim().toLowerCase();
 const ADMIN_PASSWORD = process.env.ADMIN_ACCOUNT_PASSWORD?.trim() || "";
 
 function passwordFor(spec: DemoAccountSpec): string {
   if (spec.role !== "admin") return DEMO_PASSWORD;
+  if (!ADMIN_EMAIL) {
+    throw new Error("Set ADMIN_ACCOUNT_EMAIL (or SMTP_USER) in .env.local to an inbox you own first.");
+  }
   if (ADMIN_PASSWORD.length < 12 || ADMIN_PASSWORD === DEMO_PASSWORD) {
     throw new Error("Set ADMIN_ACCOUNT_PASSWORD (12+ characters, not the demo password) in .env.local first.");
   }
@@ -42,7 +49,7 @@ const DEMO_ACCOUNTS: DemoAccountSpec[] = [
     phone: "9893000101",
   },
   {
-    email: "admin.demo@sehatsaarthi.in",
+    email: ADMIN_EMAIL,
     role: "admin",
     fullName: "Platform Admin (Demo)",
     phone: "9893000100",
