@@ -75,6 +75,7 @@ function MergedCostContent() {
     treatments: liveTreatments,
     towns: liveTowns,
     cities: liveCities,
+    ensureFacilities,
   } = useDataTrust();
   const { situation, updateSituation, hydrated } = useSituation();
 
@@ -97,6 +98,9 @@ function MergedCostContent() {
   const urlHospital = searchParams.get("hospital");
   const urlCity = searchParams.get("city");
   const fromCompare = searchParams.get("from") === "compare";
+  useEffect(() => {
+    if (urlHospital && !hospitals.some((h) => h.id === urlHospital)) ensureFacilities([urlHospital]);
+  }, [urlHospital, hospitals, ensureFacilities]);
   // The hospital sent from Compare is calculated once, as soon as it is found in the data.
   const urlHospitalApplied = useRef<string | null>(null);
 

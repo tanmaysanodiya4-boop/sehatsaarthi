@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { queryDb } from "@/lib/db";
 import { getServerAuthUser } from "@/lib/supabase/server";
 import { checkActionRateLimit, extractClientIp } from "@/lib/authSecurity";
+import { sendClaimReceived } from "@/lib/mailer";
 import { getAllHospitals } from "@/lib/data";
 
 export async function GET(req: NextRequest) {
@@ -125,7 +126,7 @@ export async function POST(req: NextRequest) {
   const contactPhone =
     typeof body.contactPhone === "string" ? body.contactPhone.trim().slice(0, 20) : "";
 
-  if (!facilityId || registrationNo.length < 3 || contactPhone.length < 8) {
+  if (!facilityId || registrationNo.length < 3 || contactPhone.replace(/\D/g, "").length < 8) {
     return NextResponse.json(
       { error: "Select a facility and provide registration number and contact phone." },
       { status: 400 }
@@ -143,6 +144,14 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const facility = await queryDb<{ name_display: string }>(
+    "SELECT name_display FROM public.facilities WHERE id = $1 LIMIT 1;",
+    [facilityId]
+  );
+  if (facility.ok && !facility.rows[0]) {
+    return NextResponse.json({ error: "This hospital is not in our list." }, { status: 400 });
+  }
+
   const insertRes = await queryDb<{ id: string }>(
     `INSERT INTO public.hospital_claims (user_id, facility_id, registration_no, contact_phone, status, note)
      VALUES ($1, $2, $3, $4, 'pending', 'Submitted via /hospital/register (demo verification)')
@@ -156,6 +165,9 @@ export async function POST(req: NextRequest) {
       { status: 503 }
     );
   }
+
+  const hospitalName = facility.ok ? facility.rows[0]?.name_display : undefined;
+  after(() => sendClaimReceived(user.email, hospitalName ?? "Hospital"));
 
   return NextResponse.json({
     ok: true,

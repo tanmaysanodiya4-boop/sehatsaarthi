@@ -1,20 +1,32 @@
 """
-Train a scikit-learn GradientBoostingRegressor on log(total_cost) using
-one-hot encoded categoricals + numeric stay_days, evaluate MAE / RMSE / R2
-against the simple multiplicative formula on the exact same held-out test set,
-calibrate 80% (P10-P90) prediction intervals via split-residual quantiles,
-and export both /public/model/cost_model.json and /public/model/metrics.json.
+Trains the hybrid cost model: a simple pricing formula multiplied by a correction
+learned by gradient boosting.
+
+    formula   = basePrice x cityFactor x hospitalTypeFactor x roomFactor
+    target    = log(total_cost / formula)
+    estimate  = formula x exp(model output)
+
+Only facts known BEFORE admission are used. The number of days a patient really stayed
+is not one of them, so the model sees the treatment's typical (planned) stay, exactly
+as the app does when it makes an estimate.
+
+Settings were chosen by cross-validation on the training rows; the test rows are scored
+once. Exports /public/model/cost_model.json and /public/model/metrics.json.
 """
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
+
 import numpy as np
 import pandas as pd
+from joblib import Parallel, delayed
 from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import GroupKFold, KFold, train_test_split
+
+from generate_data import simulate_episode
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "data"
@@ -30,7 +42,18 @@ CATEGORICAL_COLS = [
     "room_type",
     "patient_age_band",
 ]
-NUMERIC_COLS = ["stay_days"]
+NUMERIC_COLS = ["stay_days", "log_base_price"]
+
+MODEL_PARAMS = dict(
+    loss="huber",
+    n_estimators=250,
+    max_depth=3,
+    learning_rate=0.06,
+    subsample=0.8,
+    min_samples_leaf=15,
+    max_features=0.4,
+    random_state=42,
+)
 
 SIMULATION_ASSUMPTIONS = [
     "Stay days are drawn from a treatment- and age-dependent distribution (older age bands shift longer).",
@@ -115,7 +138,7 @@ def export_trees(model: GradientBoostingRegressor) -> list[dict]:
         exported.append(
             {
                 "feature": [int(v) for v in tree.feature.tolist()],
-                "threshold": [round(float(v), 6) for v in tree.threshold.tolist()],
+                "threshold": [round(float(v), 9) for v in tree.threshold.tolist()],
                 "left": [int(v) for v in tree.children_left.tolist()],
                 "right": [int(v) for v in tree.children_right.tolist()],
                 "values": [
@@ -126,296 +149,218 @@ def export_trees(model: GradientBoostingRegressor) -> list[dict]:
     return exported
 
 
+def stay_group(planned_stay: float) -> str:
+    """Cost uncertainty is very different with and without admission, so ranges are per group."""
+    return "0" if planned_stay == 0 else "1-3" if planned_stay <= 3 else "4+"
+
+
+def fit_model(X: np.ndarray, target: np.ndarray) -> GradientBoostingRegressor:
+    return GradientBoostingRegressor(**MODEL_PARAMS).fit(X, target)
+
+
+def fold_mae(X, y, log_formula, fit_idx, val_idx) -> tuple[float, float]:
+    m = fit_model(X[fit_idx], np.log(y[fit_idx]) - log_formula[fit_idx])
+    pred = np.exp(log_formula[val_idx] + m.predict(X[val_idx]))
+    return (
+        float(mean_absolute_error(y[val_idx], pred)),
+        float(mean_absolute_error(y[val_idx], np.exp(log_formula[val_idx]))),
+    )
+
+
+def noise_floor_mae(df: pd.DataFrame, y: np.ndarray, treatments: dict, factors: dict) -> float:
+    """
+    Error of a perfect model: for each test case, replay the simulator many times and
+    predict the median. What remains is pure chance (complications, billing noise).
+    """
+    rng = np.random.default_rng(7)
+    errors = []
+    for row, actual in zip(df.itertuples(index=False), y):
+        draws = [
+            simulate_episode(
+                rng, treatments[row.treatment_id], row.city, row.city_tier,
+                row.hospital_type, row.room_type, row.patient_age_band, factors,
+            )[1]
+            for _ in range(150)
+        ]
+        errors.append(abs(actual - float(np.median(draws))))
+    return float(np.mean(errors))
+
+
 def main() -> None:
     df = pd.read_csv(DATA_CSV)
+    treatments = {t["id"]: t for t in json.loads((DATA_DIR / "treatments.json").read_text("utf-8"))}
+    factors = json.loads((DATA_DIR / "factors.json").read_text("utf-8"))
+
+    base_price = df.treatment_id.map(lambda i: float(treatments[i]["basePrice"]))
+    df["stay_days"] = df.treatment_id.map(lambda i: int(treatments[i]["typicalStayDays"]))
+    df["log_base_price"] = np.log(base_price)
+    formula = (
+        base_price
+        * df.city.map(factors["cityFactors"])
+        * df.hospital_type.map(factors["hospitalTypeFactors"])
+        * df.room_type.map(factors["roomFactors"])
+    ).to_numpy(dtype=np.float64)
+    log_formula = np.log(formula)
+
     X, feature_names, encoding_map = build_feature_matrix(df)
-    y_inr = df["total_cost"].to_numpy(dtype=np.float64)
-    y_log = np.log(y_inr)
+    y = df["total_cost"].to_numpy(dtype=np.float64)
+    target = np.log(y) - log_formula
+    groups = df["stay_days"].map(stay_group).to_numpy()
 
-    indices = np.arange(len(df))
-    X_train, X_test, y_log_train, y_log_test, y_inr_train, y_inr_test, _, idx_test = (
-        train_test_split(
-            X, y_log, y_inr, indices, test_size=0.2, random_state=42
-        )
+    idx_train, idx_test = train_test_split(np.arange(len(df)), test_size=0.2, random_state=42)
+
+    # Robustness, on training rows only: (a) ordinary folds, (b) folds of treatments never seen in training.
+    folds = [("cv", idx_train[a], idx_train[b])
+             for a, b in KFold(5, shuffle=True, random_state=1).split(idx_train)]
+    folds += [("unseen", idx_train[a], idx_train[b])
+              for a, b in GroupKFold(5).split(idx_train, groups=df.treatment_id.to_numpy()[idx_train])]
+    scores = Parallel(n_jobs=5)(
+        delayed(fold_mae)(X, y, log_formula, a, b) for _, a, b in folds
     )
+    cv = np.array([s for (k, _, _), s in zip(folds, scores) if k == "cv"])
+    unseen = np.array([s for (k, _, _), s in zip(folds, scores) if k == "unseen"])
 
-    # Split-residual calibration inside training set for leak-free 80% [P10, P90] bounds
-    X_fit, X_cal, y_fit, y_cal = train_test_split(
-        X_train, y_log_train, test_size=0.2, random_state=42
-    )
-    cal_model = GradientBoostingRegressor(
-        n_estimators=250,
-        max_depth=3,
-        learning_rate=0.12,
-        subsample=0.9,
-        random_state=42,
-    )
-    cal_model.fit(X_fit, y_fit)
-    cal_residuals = y_cal - cal_model.predict(X_cal)
-    cal_std = float(np.std(cal_residuals, ddof=1))
-    q10 = float(np.quantile(cal_residuals, 0.10))
-    q90 = float(np.quantile(cal_residuals, 0.90))
-
-    # Final model trained on full training set
-    model = GradientBoostingRegressor(
-        n_estimators=250,
-        max_depth=3,
-        learning_rate=0.12,
-        subsample=0.9,
-        random_state=42,
-    )
-    model.fit(X_train, y_log_train)
-
-    log_pred_test = model.predict(X_test)
-    inr_pred_test = np.exp(log_pred_test)
-
-    mae_inr = float(mean_absolute_error(y_inr_test, inr_pred_test))
-    rmse_inr = float(np.sqrt(mean_squared_error(y_inr_test, inr_pred_test)))
-    r2_inr = float(r2_score(y_inr_test, inr_pred_test))
-    r2_log = float(r2_score(y_log_test, log_pred_test))
-
-    log_residuals_test = y_log_test - log_pred_test
-    holdout_residual_std = float(np.std(log_residuals_test, ddof=1))
-
-    # 80% interval evaluation on untouched test set:
-    # (a) Raw symmetric Gaussian +/- 1.2816 * cal_std
-    z80 = 1.2816
-    raw_low = np.exp(log_pred_test - z80 * cal_std)
-    raw_high = np.exp(log_pred_test + z80 * cal_std)
-    raw_coverage_80 = float(
-        np.mean((y_inr_test >= raw_low) & (y_inr_test <= raw_high))
-    )
-
-    # (b) Asymmetric residual-quantile calibrated [P10, P90]
-    cal_low = np.exp(log_pred_test + q10)
-    cal_high = np.exp(log_pred_test + q90)
-    cal_coverage_80 = float(
-        np.mean((y_inr_test >= cal_low) & (y_inr_test <= cal_high))
-    )
-    avg_interval_width_inr = float(np.mean(cal_high - cal_low))
-
-    # Keep calibrated quantiles (if Gaussian was off by > 2%, quantile calibration corrects asymmetry)
-    use_calibrated = abs(raw_coverage_80 - 0.80) > 0.02
-
-    # Baseline formula (basePrice x cityFactor x hospitalTypeFactor x roomFactor) on same test rows
-    cat_path = Path(__file__).resolve().parent / "treatments_catalog.json"
-    if cat_path.exists():
-        with open(cat_path, "r", encoding="utf-8") as f:
-            base_prices = {t["id"]: float(t["basePrice"]) for t in json.load(f)}
-    else:
-        with open(DATA_DIR / "treatments.json", "r", encoding="utf-8") as f:
-            base_prices = {t["id"]: float(t["basePrice"]) for t in json.load(f)}
-    with open(DATA_DIR / "factors.json", "r", encoding="utf-8") as f:
-        factors_json = json.load(f)
-
-    tier_fallback_city = {"Tier 2": 1.0, "Tier 3": 0.85, "Y": 1.0, "Z": 0.85}
-    df_test = df.iloc[idx_test].copy()
-    baseline_preds = np.array(
-        [
-            base_prices.get(r.treatment_id, 25000.0)
-            * float(
-                factors_json["cityFactors"].get(
-                    r.city, tier_fallback_city.get(str(r.city_tier), 0.9)
-                )
-            )
-            * float(factors_json["hospitalTypeFactors"].get(r.hospital_type, 1.0))
-            * float(factors_json["roomFactors"].get(r.room_type, 1.0))
-            for r in df_test.itertuples(index=False)
-        ],
-        dtype=np.float64,
-    )
-    baseline_mae_inr = float(mean_absolute_error(y_inr_test, baseline_preds))
-    baseline_rmse_inr = float(
-        np.sqrt(mean_squared_error(y_inr_test, baseline_preds))
-    )
-    baseline_r2_inr = float(r2_score(y_inr_test, baseline_preds))
-    mae_improvement_pct = (
-        ((baseline_mae_inr - mae_inr) / baseline_mae_inr) * 100.0
-        if baseline_mae_inr > 0
-        else 0.0
-    )
-
-    # Honest segment-by-segment comparison
-    stay_arr = df_test["stay_days"].to_numpy()
-    segments_def = [
-        ("Outpatient / Scans (0 days)", stay_arr == 0),
-        ("Routine Inpatient (1-3 days)", (stay_arr >= 1) & (stay_arr <= 3)),
-        ("Extended / Complex Stay (4+ days)", stay_arr >= 4),
-    ]
-    segment_comparison = []
-    for seg_name, mask in segments_def:
-        if int(np.sum(mask)) == 0:
-            continue
-        seg_base_mae = float(mean_absolute_error(y_inr_test[mask], baseline_preds[mask]))
-        seg_ml_mae = float(mean_absolute_error(y_inr_test[mask], inr_pred_test[mask]))
-        winner = "ML" if seg_ml_mae < seg_base_mae else "Formula"
-        segment_comparison.append(
-            {
-                "segment": seg_name,
-                "count": int(np.sum(mask)),
-                "baselineMaeInr": round(seg_base_mae, 2),
-                "mlMaeInr": round(seg_ml_mae, 2),
-                "winner": winner,
-            }
-        )
-
-    init_prediction = float(model.init_.predict(X_train[:1])[0])
-
-    raw_importances = model.feature_importances_
-    grouped_importances: dict[str, float] = {
-        col: 0.0 for col in CATEGORICAL_COLS + NUMERIC_COLS
+    # 80% range: residual quantiles from training rows the calibration model did not see.
+    idx_fit, idx_cal = train_test_split(idx_train, test_size=0.25, random_state=42)
+    cal_resid = target[idx_cal] - fit_model(X[idx_fit], target[idx_fit]).predict(X[idx_cal])
+    quantiles = {
+        g: {
+            "q10": round(float(np.quantile(cal_resid[groups[idx_cal] == g], 0.10)), 6),
+            "q90": round(float(np.quantile(cal_resid[groups[idx_cal] == g], 0.90)), 6),
+        }
+        for g in ("0", "1-3", "4+")
     }
-    for fname, imp in zip(feature_names, raw_importances):
-        group = fname.split("=")[0]
-        grouped_importances[group] = grouped_importances.get(group, 0.0) + float(imp)
+    q10, q90 = (float(np.quantile(cal_resid, q)) for q in (0.10, 0.90))
+    cal_std = float(np.std(cal_resid, ddof=1))
 
-    combo_counts = (
-        df.groupby(["treatment_id", "city", "hospital_type", "room_type"])
-        .size()
-        .to_dict()
-    )
-    combo_freq = {f"{k[0]}|{k[1]}|{k[2]}|{k[3]}": int(v) for k, v in combo_counts.items()}
+    model = fit_model(X[idx_train], target[idx_train])
 
-    sample_rows = df.head(20).to_dict(orient="records")
-    sample_X, _, _ = build_feature_matrix(df.head(20), encoding_map)
-    sample_log_preds = model.predict(sample_X)
-    verification_samples = [
+    # --- Test rows, scored once ---
+    y_test, base_test = y[idx_test], formula[idx_test]
+    log_pred = log_formula[idx_test] + model.predict(X[idx_test])
+    pred = np.exp(log_pred)
+    mae, base_mae = (float(mean_absolute_error(y_test, p)) for p in (pred, base_test))
+    rmse, base_rmse = (float(np.sqrt(mean_squared_error(y_test, p))) for p in (pred, base_test))
+    r2, base_r2 = (float(r2_score(y_test, p)) for p in (pred, base_test))
+    r2_log = float(r2_score(np.log(y_test), log_pred))
+    floor_mae = noise_floor_mae(df.iloc[idx_test], y_test, treatments, factors)
+
+    g_test = groups[idx_test]
+    low = np.exp(log_pred + np.array([quantiles[g]["q10"] for g in g_test]))
+    high = np.exp(log_pred + np.array([quantiles[g]["q90"] for g in g_test]))
+    inside = (y_test >= low) & (y_test <= high)
+    raw_inside = np.abs(np.log(y_test) - log_pred) <= 1.2816 * cal_std
+
+    labels = {
+        "0": "Outpatient / Scans (0 days)",
+        "1-3": "Routine Inpatient (1-3 days)",
+        "4+": "Extended / Complex Stay (4+ days)",
+    }
+    segments = []
+    for g, name in labels.items():
+        mask = g_test == g
+        b, m = (float(mean_absolute_error(y_test[mask], p[mask])) for p in (base_test, pred))
+        segments.append({
+            "segment": name, "count": int(mask.sum()),
+            "baselineMaeInr": round(b, 2), "mlMaeInr": round(m, 2),
+            "coverage80": round(float(inside[mask].mean()), 4),
+            "winner": "ML" if m < b else "Formula",
+        })
+
+    calibration = {
+        "q10": round(q10, 6), "q90": round(q90, 6), "byStay": quantiles,
+        "rawGaussianCoverage80": round(float(raw_inside.mean()), 4),
+        "calibratedCoverage80": round(float(inside.mean()), 4),
+        "avgIntervalWidthInr": round(float(np.mean(high - low)), 2),
+        "method": "split_residual_quantiles_by_stay",
+    }
+
+    ranked = sorted(zip(feature_names, model.feature_importances_), key=lambda x: x[1], reverse=True)
+    grouped = {c: 0.0 for c in CATEGORICAL_COLS + NUMERIC_COLS}
+    for name, imp in ranked:
+        grouped[name.split("=")[0]] += float(imp)
+    grouped = {k: round(v, 6) for k, v in sorted(grouped.items(), key=lambda x: x[1], reverse=True)}
+    top = [{"feature": n, "importance": round(float(i), 6)} for n, i in ranked[:15]]
+
+    combos = df.groupby(["treatment_id", "city", "hospital_type", "room_type"]).size()
+    sample_pred = log_formula[:20] + model.predict(X[:20])
+    samples = [
         {
             "input": {
-                "treatment_id": r["treatment_id"],
-                "city": r["city"],
-                "city_tier": r["city_tier"],
-                "hospital_type": r["hospital_type"],
-                "room_type": r["room_type"],
-                "stay_days": int(r["stay_days"]),
-                "patient_age_band": r["patient_age_band"],
+                **{c: str(getattr(r, c)) for c in CATEGORICAL_COLS},
+                "stay_days": int(r.stay_days),
+                "base_price": float(treatments[r.treatment_id]["basePrice"]),
             },
             "pythonLogPrediction": round(float(lp), 8),
             "pythonInrPrediction": round(float(np.exp(lp)), 2),
         }
-        for r, lp in zip(sample_rows, sample_log_preds)
+        for r, lp in zip(df.head(20).itertuples(index=False), sample_pred)
     ]
+    resid_std = round(float(np.std(np.log(y_test) - log_pred, ddof=1)), 6)
 
     artifact = {
-        "modelType": "GradientBoostingRegressor_log_target",
-        "version": "1.1.0",
+        "modelType": "hybrid_formula_x_GradientBoostingRegressor",
+        "version": "2.0.0",
         "learningRate": float(model.learning_rate),
-        "initPrediction": round(init_prediction, 8),
+        "initPrediction": round(float(np.ravel(model.init_.predict(X[:1]))[0]), 8),
         "featureNames": feature_names,
         "encodingMap": encoding_map,
         "trees": export_trees(model),
-        "holdoutResidualStd": round(holdout_residual_std, 6),
-        "intervalCalibration": {
-            "q10": round(q10, 6),
-            "q90": round(q90, 6),
-            "rawGaussianCoverage80": round(raw_coverage_80, 4),
-            "calibratedCoverage80": round(cal_coverage_80, 4),
-            "avgIntervalWidthInr": round(avg_interval_width_inr, 2),
-            "method": "split_residual_quantiles" if use_calibrated else "gaussian",
-        },
-        "featureImportances": {
-            k: round(v, 6)
-            for k, v in sorted(
-                grouped_importances.items(), key=lambda x: x[1], reverse=True
-            )
-        },
-        "rawFeatureImportances": [
-            {"feature": fname, "importance": round(float(imp), 6)}
-            for fname, imp in sorted(
-                zip(feature_names, raw_importances),
-                key=lambda x: x[1],
-                reverse=True,
-            )[:15]
-        ],
+        "holdoutResidualStd": resid_std,
+        "intervalCalibration": calibration,
+        "featureImportances": grouped,
+        "rawFeatureImportances": top,
         "metrics": {
-            "trainRows": int(len(X_train)),
-            "testRows": int(len(X_test)),
-            "maeInr": round(mae_inr, 2),
-            "rmseInr": round(rmse_inr, 2),
-            "r2Inr": round(r2_inr, 4),
-            "r2Log": round(r2_log, 4),
+            "trainRows": len(idx_train), "testRows": len(idx_test),
+            "maeInr": round(mae, 2), "rmseInr": round(rmse, 2),
+            "r2Inr": round(r2, 4), "r2Log": round(r2_log, 4),
         },
-        "comboFrequencies": combo_freq,
-        "verificationSamples": verification_samples,
+        "comboFrequencies": {"|".join(k): int(v) for k, v in combos.items()},
+        "verificationSamples": samples,
     }
+    EXPORT_PATH.write_text(json.dumps(artifact, separators=(",", ":")), encoding="utf-8")
 
-    EXPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with open(EXPORT_PATH, "w", encoding="utf-8") as f:
-        json.dump(artifact, f, separators=(",", ":"))
-
-    top8_features = [
-        {"feature": fname, "importance": round(float(imp), 6)}
-        for fname, imp in sorted(
-            zip(feature_names, raw_importances),
-            key=lambda x: x[1],
-            reverse=True,
-        )[:8]
-    ]
-
-    metrics_payload = {
+    metrics = {
         "modelType": "GradientBoostingRegressor",
-        "targetTransform": "log(total_cost)",
-        "hyperparameters": {
-            "n_estimators": int(model.n_estimators),
-            "max_depth": int(model.max_depth),
-            "learning_rate": float(model.learning_rate),
-            "subsample": float(model.subsample),
-            "random_state": int(model.random_state),
+        "targetTransform": "log(total_cost / formula price)",
+        "champion": "hybrid" if mae < base_mae else "formula",
+        "hyperparameters": MODEL_PARAMS,
+        "totalRows": len(df), "trainRows": len(idx_train), "testRows": len(idx_test),
+        "maeInr": round(mae, 2), "rmseInr": round(rmse, 2),
+        "r2Inr": round(r2, 4), "r2Log": round(r2_log, 4),
+        "holdoutResidualStd": resid_std,
+        "noiseFloorMaeInr": round(floor_mae, 2),
+        "crossValidation": {
+            "folds": 5,
+            "mlMaeInr": round(float(cv[:, 0].mean()), 2),
+            "mlMaeStdInr": round(float(cv[:, 0].std(ddof=1)), 2),
+            "formulaMaeInr": round(float(cv[:, 1].mean()), 2),
+            "foldsWonByMl": int((cv[:, 0] < cv[:, 1]).sum()),
         },
-        "totalRows": int(len(df)),
-        "trainRows": int(len(X_train)),
-        "testRows": int(len(X_test)),
-        "maeInr": round(mae_inr, 2),
-        "rmseInr": round(rmse_inr, 2),
-        "r2Inr": round(r2_inr, 4),
-        "r2Log": round(r2_log, 4),
-        "holdoutResidualStd": round(holdout_residual_std, 6),
-        "intervalCalibration": artifact["intervalCalibration"],
+        "unseenTreatments": {
+            "folds": 5,
+            "mlMaeInr": round(float(unseen[:, 0].mean()), 2),
+            "formulaMaeInr": round(float(unseen[:, 1].mean()), 2),
+        },
+        "intervalCalibration": calibration,
         "baselineComparison": {
             "formula": "basePrice x cityFactor x hospitalTypeFactor x roomFactor",
-            "baselineMaeInr": round(baseline_mae_inr, 2),
-            "baselineRmseInr": round(baseline_rmse_inr, 2),
-            "baselineR2Inr": round(baseline_r2_inr, 4),
-            "mlMaeInr": round(mae_inr, 2),
-            "maeImprovementPct": round(mae_improvement_pct, 2),
+            "baselineMaeInr": round(base_mae, 2), "baselineRmseInr": round(base_rmse, 2),
+            "baselineR2Inr": round(base_r2, 4), "mlMaeInr": round(mae, 2),
+            "maeImprovementPct": round((base_mae - mae) / base_mae * 100, 2),
         },
-        "segmentComparison": segment_comparison,
-        "topFeatureImportances": top8_features,
-        "groupedFeatureImportances": artifact["featureImportances"],
+        "segmentComparison": segments,
+        "topFeatureImportances": top[:8],
+        "groupedFeatureImportances": grouped,
         "simulationAssumptions": SIMULATION_ASSUMPTIONS,
-        "syntheticNote": "Trained on a synthetic dataset; indicative only.",
+        "syntheticNote": "Trained and tested on synthetic data; not yet checked against real hospital bills.",
     }
+    METRICS_PATH.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
 
-    with open(METRICS_PATH, "w", encoding="utf-8") as f:
-        json.dump(metrics_payload, f, indent=2)
-
-    size_kb = EXPORT_PATH.stat().st_size / 1024
-    print(f"Trained GBR ({len(artifact['trees'])} trees, max_depth={model.max_depth}, lr={model.learning_rate}, subsample={model.subsample})")
-    print(f"Split: train={len(X_train)} rows, test={len(X_test)} rows (total={len(df)})")
-    print(f"ML MAE  (INR): Rs {mae_inr:,.2f}")
-    print(f"ML RMSE (INR): Rs {rmse_inr:,.2f}")
-    print(f"ML R2   (INR): {r2_inr:.4f}")
-    print(f"ML R2   (Log): {r2_log:.4f}")
-    print(
-        f"Baseline Formula MAE (INR): Rs {baseline_mae_inr:,.2f} | "
-        f"RMSE: Rs {baseline_rmse_inr:,.2f} | R2: {baseline_r2_inr:.4f} | "
-        f"ML MAE improvement: {mae_improvement_pct:+.2f}%"
-    )
-    print(
-        f"80% Interval Coverage: Raw Gaussian={raw_coverage_80*100:.1f}% | "
-        f"Calibrated Quantile [q10={q10:.4f}, q90={q90:.4f}]={cal_coverage_80*100:.1f}% | "
-        f"Avg Width=Rs {avg_interval_width_inr:,.2f}"
-    )
-    print("Segment Comparison:")
-    for seg in segment_comparison:
-        print(
-            f"  - {seg['segment']} (n={seg['count']}): Formula MAE=Rs {seg['baselineMaeInr']:,.2f} vs "
-            f"ML MAE=Rs {seg['mlMaeInr']:,.2f} [{seg['winner']}]"
-        )
-    print("Top 8 Encoded Feature Importances:", top8_features)
-    print("Grouped Feature Importances:", artifact["featureImportances"])
-    print(f"Exported model   -> {EXPORT_PATH} ({size_kb:.1f} KB)")
-    print(f"Exported metrics -> {METRICS_PATH}")
+    shown = ("maeInr", "rmseInr", "r2Inr", "noiseFloorMaeInr", "crossValidation",
+             "unseenTreatments", "baselineComparison", "segmentComparison", "intervalCalibration")
+    print(json.dumps({k: metrics[k] for k in shown}, indent=1))
+    print(f"Exported {EXPORT_PATH.name} ({EXPORT_PATH.stat().st_size / 1024:.0f} KB)")
 
 
 if __name__ == "__main__":

@@ -24,7 +24,7 @@ import { useDataTrust } from "@/lib/dataProvider";
 import { DataSources } from "@/components/DataSources";
 import { clearAllLocalUserData } from "@/lib/appointments";
 import { formatInr } from "@/components/CostCharts";
-import { mlHasLowerError, modelComparisonSentence, championSentence } from "@/lib/modelFacts";
+import { mlHasLowerError, modelComparisonSentence, championSentence, robustnessPoints, intentModelPoint } from "@/lib/modelFacts";
 
 interface MetricsJson {
   modelType: string;
@@ -525,6 +525,11 @@ export default function TrustPage() {
                 <p className="text-xs leading-relaxed text-slate-600">
                   {championSentence(lang === "hi" ? "hi" : "en")}
                 </p>
+                <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-slate-600">
+                  {[...robustnessPoints(lang === "hi" ? "hi" : "en"), intentModelPoint(lang === "hi" ? "hi" : "en")].map((point) => (
+                    <li key={point}>{point}</li>
+                  ))}
+                </ul>
 
                 {metrics.intervalCalibration && (
                   <div className="grid grid-cols-2 gap-3 border-t border-slate-200 pt-3">

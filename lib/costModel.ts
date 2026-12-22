@@ -1,11 +1,15 @@
 /**
- * Pure TypeScript inference engine for the scikit-learn GradientBoostingRegressor
- * exported to /public/model/cost_model.json.
+ * Pure TypeScript inference for the hybrid cost model trained by ml/train.py and
+ * exported to /public/model/cost_model.json:
+ *
+ *   estimate = (basePrice x city x hospital type x room) x exp(gradient boosting output)
+ *
+ * The formula carries the price level; the trees learn how far real episodes move from it.
  *
  * Export format summary:
- * - modelType: "GradientBoostingRegressor_log_target"
+ * - modelType: "hybrid_formula_x_GradientBoostingRegressor"
  * - learningRate: shrinkage factor applied to each tree leaf output
- * - initPrediction: baseline log(cost) before adding boosted trees
+ * - initPrediction: starting log correction before adding boosted trees
  * - encodingMap: { categoricals: Record<col, Record<val, idx>>, numerics: Record<col, idx>, featureCount }
  * - trees[]: parallel node arrays (feature, threshold, left, right, values)
  * - holdoutResidualStd: holdout log-space residual std used for prediction intervals
@@ -13,6 +17,7 @@
  */
 
 import rawModel from "../public/model/cost_model.json";
+import { getCostFactors } from "./data";
 import type { City, CityTier, HospitalType, RoomType } from "./types";
 
 export type AgeBand = "0-17" | "18-35" | "36-55" | "56+";
@@ -23,8 +28,17 @@ export interface ModelInput {
   city_tier: CityTier;
   hospital_type: HospitalType;
   room_type: RoomType;
+  /** Planned stay before admission (the treatment's typical stay). */
   stay_days: number;
   patient_age_band: AgeBand;
+  /** Treatment base price in rupees, before city, hospital and room factors. */
+  base_price: number;
+}
+
+/** Log-space offsets of the 80% range (P10 and P90) around the estimate. */
+export interface RangeQuantiles {
+  q10: number;
+  q90: number;
 }
 
 interface ExportedTree {
@@ -57,6 +71,7 @@ export interface CostModelArtifact {
   intervalCalibration?: {
     q10: number;
     q90: number;
+    byStay?: Record<"0" | "1-3" | "4+", RangeQuantiles>;
     rawGaussianCoverage80: number;
     calibratedCoverage80: number;
     avgIntervalWidthInr: number;
@@ -104,6 +119,11 @@ export function encodeModelInput(input: ModelInput): Float64Array {
   if (stayIdx !== undefined) {
     vec[stayIdx] = input.stay_days;
   }
+  const priceIdx = numerics["log_base_price"];
+  if (priceIdx !== undefined) {
+    // scikit-learn compares features as 32-bit floats, so do the same here.
+    vec[priceIdx] = Math.fround(Math.log(input.base_price));
+  }
 
   return vec;
 }
@@ -123,12 +143,31 @@ function predictSingleTree(tree: ExportedTree, features: Float64Array): number {
   return tree.values[node];
 }
 
+/** Transparent pricing formula: base price x city x hospital type x room. */
+export function formulaPrice(input: ModelInput): number {
+  const f = getCostFactors();
+  return (
+    input.base_price *
+    (f.cityFactors[input.city] ?? 1) *
+    (f.hospitalTypeFactors[input.hospital_type] ?? 1) *
+    (f.roomFactors[input.room_type] ?? 1)
+  );
+}
+
+/** 80% range offsets for this planned stay (admission makes costs less certain). */
+export function rangeQuantiles(plannedStay: number): RangeQuantiles {
+  const cal = model.intervalCalibration;
+  const group = plannedStay <= 0 ? "0" : plannedStay <= 3 ? "1-3" : "4+";
+  const z = 1.2816 * model.holdoutResidualStd;
+  return cal?.byStay?.[group] ?? cal ?? { q10: -z, q90: z };
+}
+
 /**
- * Predicts log(total_cost) using the full GradientBoostingRegressor ensemble.
+ * Predicts log(total_cost): log(formula price) plus the learned correction.
  */
 export function predictLogCost(input: ModelInput): number {
   const features = encodeModelInput(input);
-  let sum = model.initPrediction;
+  let sum = Math.log(formulaPrice(input)) + model.initPrediction;
 
   for (const tree of model.trees) {
     sum += model.learningRate * predictSingleTree(tree, features);

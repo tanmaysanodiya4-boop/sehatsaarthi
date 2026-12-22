@@ -5,9 +5,10 @@ import { EmergencyTakeover } from "@/components/emergency/EmergencyTakeover";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bot, ExternalLink, MessageCircle, PhoneCall, Send, Sparkles, X } from "lucide-react";
+import { SaarthiTaskCard } from "@/components/SaarthiTaskCard";
 import { useLang } from "@/lib/i18n";
 import { loadConsentPrefs, saveConsentPrefs } from "@/lib/assistant/memoryStore";
-import type { ConversationState, StructuredAssistantResponse } from "@/lib/assistant/types";
+import type { AssistantTask, ConversationState, StructuredAssistantResponse } from "@/lib/assistant/types";
 
 interface WidgetMessage {
   id: string;
@@ -15,6 +16,7 @@ interface WidgetMessage {
   text: string;
   links?: Array<{ href: string; labelEn: string; labelHi: string }>;
   suggestions?: string[];
+  task?: AssistantTask;
   urgency?: "routine" | "urgent" | "emergency";
   isSelfHarm?: boolean;
   source?: "gemini" | "rules";
@@ -42,6 +44,8 @@ export function ChatWidget() {
   const [state, setState] = useState<ConversationState | undefined>(undefined);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  // Only the reply that just arrived may open a page; restored messages never do.
+  const [liveTaskId, setLiveTaskId] = useState<string | null>(null);
   const [smart, setSmart] = useState(false);
   const listRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -104,6 +108,7 @@ export function ChatWidget() {
       const userMsg: WidgetMessage = { id: newId(), role: "user", text: message };
       setMessages((prev) => [...prev, userMsg]);
       setInput("");
+      setLiveTaskId(null);
       setBusy(true);
       try {
         const prefs = loadConsentPrefs().prefs;
@@ -127,12 +132,15 @@ export function ChatWidget() {
           .filter(Boolean)
           .join("\n\n");
         const extraSteps = data.urgency !== "routine" && data.nextSteps?.length ? `\n\n• ${data.nextSteps.slice(0, 3).join("\n• ")}` : "";
+        const replyId = newId();
+        setLiveTaskId(data.task ? replyId : null);
         setMessages((prev) => [
           ...prev,
           {
-            id: newId(),
+            id: replyId,
             role: "assistant",
             text: parts + extraSteps,
+            task: data.task,
             links: data.links,
             suggestions: data.suggestions,
             urgency: data.urgency,
@@ -172,8 +180,8 @@ export function ChatWidget() {
   if (HIDDEN_ON.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
 
   const starters = hi
-    ? ["आप कैसे हैं?", "अपॉइंटमेंट कैसे लें?", "मुझे 2 दिन से बुखार है", "यह ऐप क्या कर सकता है?"]
-    : ["How are you?", "How do I book an appointment?", "I've had a fever for 2 days", "What can this app do?"];
+    ? ["AIIMS भोपाल में डायबिटीज का इलाज कराना है", "घुटने के ऑपरेशन का खर्च?", "मुझे 2 दिन से बुखार है", "AIIMS और हमीदिया की तुलना करो"]
+    : ["Mujhe diabetes hai, AIIMS Bhopal me ilaaj karana hai", "Knee replacement ka kharcha?", "I've had a fever for 2 days", "Compare AIIMS and Hamidia"];
 
   return (
     <>
@@ -205,7 +213,7 @@ export function ChatWidget() {
           className="fixed inset-x-2 bottom-20 z-50 flex max-h-[min(70vh,600px)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:inset-x-auto sm:right-4 sm:w-[380px] md:bottom-6 md:right-6"
         >
           {/* Header */}
-          <header className="flex items-center justify-between gap-2 bg-[#062E2C] px-4 py-3 text-white">
+          <header className="flex items-center justify-between gap-2 bg-night px-4 py-3 text-white">
             <div className="flex min-w-0 items-center gap-2">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-500/20">
                 <Bot className="h-5 w-5" aria-hidden />
@@ -324,6 +332,17 @@ export function ChatWidget() {
                   >
                     {m.text}
                   </p>
+                  {m.task && (
+                    <SaarthiTaskCard
+                      task={m.task}
+                      hi={hi}
+                      live={open && m.id === liveTaskId}
+                      onOpen={() => {
+                        setLiveTaskId(null);
+                        setOpen(false);
+                      }}
+                    />
+                  )}
                   {m.links && m.links.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {m.links.map((l) => (

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
+import { sendClaimDecision } from "@/lib/mailer";
 import { queryDb } from "@/lib/db";
 import { getServerAuthUser } from "@/lib/supabase/server";
 import {
@@ -264,46 +265,54 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Invalid claim review payload" }, { status: 400 });
       }
 
+      // One statement: the claim, the staff role and the hospital badge change together or
+      // not at all. Only a pending claim can be decided, and an admin never loses the admin role.
       const claimRes = await queryDb<{
-        id: string;
         user_id: string;
         facility_id: string;
-      }>("SELECT id::text, user_id::text, facility_id FROM public.hospital_claims WHERE id = $1::bigint;", [
-        claimId,
-      ]);
-      const claim = claimRes.ok ? claimRes.rows[0] : undefined;
-      if (!claim) {
-        return NextResponse.json({ error: "Claim not found" }, { status: 404 });
-      }
-
-      await queryDb(
-        `UPDATE public.hospital_claims
-            SET status = $2::claim_status_enum,
-                reviewed_by = $3,
-                reviewed_at = now(),
-                note = COALESCE(NULLIF($4, ''), note)
-          WHERE id = $1::bigint;`,
-        [claimId, decision, adminUser.id, note ?? ""]
-      );
-
-      if (decision === "approved") {
-        await queryDb(
-          `UPDATE public.profiles
-              SET role = 'hospital_staff'::app_role_enum,
-                  facility_id = $2,
+        facility_name: string | null;
+        email: string | null;
+      }>(
+        `WITH claim AS (
+           UPDATE public.hospital_claims
+              SET status = $2::claim_status_enum,
+                  reviewed_by = $3,
+                  reviewed_at = now(),
+                  note = COALESCE(NULLIF($4, ''), note)
+            WHERE id = $1::bigint AND status = 'pending'
+            RETURNING user_id, facility_id
+         ), staff AS (
+           UPDATE public.profiles p
+              SET role = CASE WHEN p.role = 'admin' THEN p.role ELSE 'hospital_staff'::app_role_enum END,
+                  facility_id = claim.facility_id,
                   updated_at = now()
-            WHERE id = $1;`,
-          [claim.user_id, claim.facility_id]
-        );
-        await queryDb(
-          `UPDATE public.facilities
+             FROM claim
+            WHERE p.id = claim.user_id AND $2 = 'approved'
+         ), badge AS (
+           UPDATE public.facilities f
               SET provenance = 'hospital_verified'::provenance_type,
                   verified_at = now(),
-                  confidence = GREATEST(confidence, 0.95),
+                  confidence = GREATEST(f.confidence, 0.95),
                   updated_at = now()
-            WHERE id = $1;`,
-          [claim.facility_id]
-        );
+             FROM claim
+            WHERE f.id = claim.facility_id AND $2 = 'approved'
+         )
+         SELECT claim.user_id::text, claim.facility_id, f.name_display AS facility_name, u.email
+           FROM claim
+           LEFT JOIN public.facilities f ON f.id = claim.facility_id
+           LEFT JOIN auth.users u ON u.id = claim.user_id;`,
+        [claimId, decision, adminUser.id, note ?? ""]
+      );
+      if (!claimRes.ok) {
+        return NextResponse.json({ error: "Could not save the decision. Please try again." }, { status: 503 });
+      }
+      const claim = claimRes.rows[0];
+      if (!claim) {
+        return NextResponse.json({ error: "Claim not found or already reviewed" }, { status: 404 });
+      }
+      const staffEmail = claim.email;
+      if (staffEmail) {
+        after(() => sendClaimDecision(staffEmail, claim.facility_name ?? "Hospital", decision === "approved"));
       }
 
       await logAudit(adminUser.email || adminUser.id, "REVIEW_HOSPITAL_CLAIM", "hospital_claims", claimId, {

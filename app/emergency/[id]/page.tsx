@@ -428,8 +428,9 @@ export default function EmergencyAlertStatusPage() {
           Notified Nearby Hospitals ({targets.length})
         </h2>
         {targets.length === 0 ? (
-          <p className="text-xs text-slate-600">
-            No staff-enabled portal facilities found nearby; please call 108 directly.
+          <p className="text-base font-bold text-red-700">
+            No connected hospital within 40 km, so nobody has been alerted.{" "}
+            <a href="tel:108" className="underline">Call 108 now</a>.
           </p>
         ) : (
           <div className="space-y-2">

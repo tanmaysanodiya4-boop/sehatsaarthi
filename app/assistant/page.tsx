@@ -26,6 +26,7 @@ import {
   Trash2,
   User,
 } from "lucide-react";
+import { SaarthiTaskCard } from "@/components/SaarthiTaskCard";
 import { useLang } from "@/lib/i18n";
 import { analyzeConversation, type UrgencyLevel } from "@/lib/symptomEngine";
 import { planConversationTurn } from "@/lib/assistant/conversationManager";
@@ -243,11 +244,15 @@ function AssistantContent() {
     }
   };
 
+  // Only the reply that just arrived may open a page; restored messages never do.
+  const [liveTaskId, setLiveTaskId] = useState<string | null>(null);
+
   const sendMessage = async (rawText: string) => {
     const text = rawText.trim();
     if (!text || loading) return;
 
     setErrorMsg(null);
+    setLiveTaskId(null);
     setInput("");
 
     const turnId = `u-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -307,6 +312,7 @@ function AssistantContent() {
         data,
       };
       const updatedMsgs = [...optimisticMessages, assistantMsg];
+      setLiveTaskId(data.task ? assistantMsg.id : null);
       setMessages(updatedMsgs);
       setConversationState(data.state);
       openTakeoverIfDanger(data, text);
@@ -586,6 +592,35 @@ function AssistantContent() {
 
                     {/* Main Message Body */}
                     <p className="whitespace-pre-line break-words">{msg.text}</p>
+
+                    {msg.data?.task && (
+                      <div className="max-w-md">
+                        <SaarthiTaskCard task={msg.data.task} hi={lang === "hi"} live={msg.id === liveTaskId} />
+                      </div>
+                    )}
+                    {msg.data && ((msg.data.links?.length ?? 0) > 0 || (msg.data.suggestions?.length ?? 0) > 0) && (
+                      <div className="flex flex-wrap gap-2">
+                        {msg.data.links?.map((l) => (
+                          <Link
+                            key={l.href}
+                            href={l.href}
+                            className="inline-flex min-h-[40px] items-center gap-1 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50"
+                          >
+                            {lang === "hi" ? l.labelHi : l.labelEn} →
+                          </Link>
+                        ))}
+                        {msg.data.suggestions?.map((s) => (
+                          <button
+                            key={s}
+                            type="button"
+                            onClick={() => sendMessage(s)}
+                            className="min-h-[40px] rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 hover:border-brand-300"
+                          >
+                            {s}
+                          </button>
+                        ))}
+                      </div>
+                    )}
 
                     {/* Subtle detected-language chip on lightweight conversational turns */}
                     {msg.data &&

@@ -2,50 +2,24 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Building2,
-  CalendarCheck,
-  FileHeart,
-  HeartPulse,
-  ShieldCheck,
-  UserRound,
-} from "lucide-react";
+import { ShieldCheck } from "lucide-react";
+import { AudienceTabs } from "@/components/auth/AuthUi";
 import { SignInForm, type SignedInUser, type SignInRole } from "@/components/auth/SignInForm";
 
-const ROLES: Array<{
-  key: SignInRole;
-  icon: typeof UserRound;
-  en: string;
-  hi: string;
-  subEn: string;
-  subHi: string;
-}> = [
-  {
-    key: "patient",
-    icon: UserRound,
-    en: "Patient",
-    hi: "मरीज़",
-    subEn: "Keep your plans, reports and appointments on every device.",
-    subHi: "अपने प्लान, रिपोर्ट और अपॉइंटमेंट हर डिवाइस पर रखें।",
+const COPY: Record<SignInRole, { en: string; hi: string }> = {
+  patient: {
+    en: "Open your plans, reports and appointments.",
+    hi: "अपने प्लान, रिपोर्ट और अपॉइंटमेंट खोलें।",
   },
-  {
-    key: "hospital",
-    icon: Building2,
-    en: "Hospital",
-    hi: "अस्पताल",
-    subEn: "For partner hospital staff: patient requests, beds and emergency alerts.",
-    subHi: "पार्टनर अस्पताल स्टाफ़ के लिए: मरीज़ों के अनुरोध, बेड और इमरजेंसी अलर्ट।",
+  hospital: {
+    en: "Open patient requests, beds and emergency alerts.",
+    hi: "मरीज़ों के अनुरोध, बेड और इमरजेंसी अलर्ट खोलें।",
   },
-  {
-    key: "admin",
-    icon: ShieldCheck,
-    en: "Admin",
-    hi: "एडमिन",
-    subEn: "For the SehatSaarthi team: hospital claims and data checks.",
-    subHi: "SehatSaarthi टीम के लिए: अस्पताल दावे और डेटा जाँच।",
+  admin: {
+    en: "For the SehatSaarthi team only.",
+    hi: "केवल SehatSaarthi टीम के लिए।",
   },
-];
+};
 
 interface Props {
   lang: "en" | "hi";
@@ -55,6 +29,7 @@ interface Props {
   autoFocus?: boolean;
   initialError?: string | null;
   onSignedIn?: (user: SignedInUser, target: string) => boolean | void;
+  onIntentChange?: (intent: SignInRole) => void;
   /** In a dialog: close it. On a page: omit to link home. */
   onGuest?: () => void;
 }
@@ -67,54 +42,33 @@ export function SignInPanel({
   autoFocus = false,
   initialError = null,
   onSignedIn,
+  onIntentChange,
   onGuest,
 }: Props) {
   const hi = lang === "hi";
-  const [intent, setIntent] = useState<SignInRole>(initialIntent);
-  const role = ROLES.find((r) => r.key === intent) ?? ROLES[0];
+  const [intent, setIntentState] = useState<SignInRole>(initialIntent);
+  const setIntent = (next: SignInRole) => {
+    setIntentState(next);
+    onIntentChange?.(next);
+  };
 
-  const guestLabel = hi ? "बिना लॉगिन जारी रखें" : "Continue without signing in";
+  const guestLabel = hi ? "बिना खाते के जारी रखें" : "Continue without an account";
   const guestClass =
-    "inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50";
+    "inline-flex min-h-[46px] w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50";
 
   return (
     <div className="space-y-5">
-      <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-brand-800 text-white shadow-sm">
-          <HeartPulse className="h-5 w-5" />
-        </span>
-        <div className="min-w-0">
-          <h2 id={headingId} className="text-xl font-extrabold tracking-tight text-slate-900">
-            {hi ? "फिर से स्वागत है" : "Welcome back"}
-          </h2>
-          <p className="mt-0.5 text-sm text-slate-600">{hi ? role.subHi : role.subEn}</p>
-        </div>
+      <div className="pr-8">
+        <h2 id={headingId} className="text-2xl font-bold tracking-tight text-slate-900">
+          {hi ? "साइन इन करें" : "Sign in"}
+        </h2>
+        <p className="mt-1 text-sm text-slate-600">{COPY[intent][lang]}</p>
       </div>
 
-      <div role="tablist" aria-label={hi ? "आप कौन हैं?" : "Who are you?"} className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
-        {ROLES.map((r) => {
-          const Icon = r.icon;
-          const active = r.key === intent;
-          return (
-            <button
-              key={r.key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setIntent(r.key)}
-              className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition ${
-                active ? "bg-white text-brand-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {hi ? r.hi : r.en}
-            </button>
-          );
-        })}
-      </div>
+      <AudienceTabs lang={lang} value={intent === "admin" ? null : intent} onChange={setIntent} />
 
+      {/* Not remounted on a tab change: what was typed stays. */}
       <SignInForm
-        key={intent}
         lang={lang}
         intent={intent}
         nextUrl={nextUrl}
@@ -123,47 +77,23 @@ export function SignInPanel({
         onSignedIn={onSignedIn}
       />
 
-      {intent === "patient" && (
-        <div className="rounded-xl bg-brand-50/70 px-4 py-3 ring-1 ring-brand-900/5">
-          <p className="text-sm font-semibold text-slate-800">
-            {hi ? "नए हैं? मुफ़्त खाता बनाइए" : "New here? Create a free account"}
-          </p>
-          <ul className="mt-1.5 grid gap-1 text-xs text-slate-600 sm:grid-cols-2">
-            <li className="inline-flex items-center gap-1.5">
-              <CalendarCheck className="h-3.5 w-3.5 text-brand-700" />
-              {hi ? "प्लान और रिमाइंडर सेव" : "Plans & reminders saved"}
-            </li>
-            <li className="inline-flex items-center gap-1.5">
-              <FileHeart className="h-3.5 w-3.5 text-brand-700" />
-              {hi ? "रिपोर्ट हर डिवाइस पर" : "Reports on every device"}
-            </li>
-          </ul>
+      {intent !== "admin" && (
+        <p className="rounded-xl bg-brand-50/70 px-4 py-3 text-center text-sm text-slate-700 ring-1 ring-brand-900/5">
+          {intent === "hospital"
+            ? hi ? "आपका अस्पताल अभी नहीं जुड़ा?" : "Hospital not registered yet?"
+            : hi ? "नए हैं?" : "New here?"}{" "}
           <Link
-            href="/signup"
-            className="mt-2.5 inline-flex items-center gap-1 text-sm font-extrabold text-brand-800 hover:underline"
+            href={intent === "hospital" ? "/signup?for=hospital" : nextUrl && nextUrl !== "/" ? `/signup?next=${encodeURIComponent(nextUrl)}` : "/signup"}
+            className="font-extrabold text-brand-800 hover:underline"
           >
-            {hi ? "खाता बनाएँ" : "Create account"} <ArrowRight className="h-4 w-4" />
+            {intent === "hospital"
+              ? hi ? "अस्पताल जोड़ें" : "Register your hospital"
+              : hi ? "मुफ़्त खाता बनाएँ" : "Create a free account"}
           </Link>
-        </div>
+        </p>
       )}
 
-      {intent === "hospital" && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50/70 px-4 py-3 text-sm ring-1 ring-amber-900/5">
-          <span className="font-semibold text-slate-800">
-            {hi ? "अभी पार्टनर नहीं हैं?" : "Not a partner yet?"}
-          </span>
-          <span className="flex gap-3">
-            <Link href="/hospital/register" className="font-extrabold text-brand-800 hover:underline">
-              {hi ? "अस्पताल जोड़ें" : "Claim your hospital"}
-            </Link>
-            <Link href="/partners" className="font-semibold text-slate-600 hover:underline">
-              {hi ? "प्लान देखें" : "See plans"}
-            </Link>
-          </span>
-        </div>
-      )}
-
-      <div className="space-y-2 border-t border-slate-100 pt-4">
+      <div className="space-y-3 border-t border-slate-100 pt-4">
         {onGuest ? (
           <button type="button" onClick={onGuest} className={guestClass}>
             {guestLabel}
@@ -173,14 +103,21 @@ export function SignInPanel({
             {guestLabel}
           </Link>
         )}
-        <p className="text-center text-xs text-slate-500">
-          {hi
-            ? "सहायक, असली खर्च, अस्पताल खोज और तुलना बिना लॉगिन के चलते हैं।"
-            : "Assistant, Asli Kharcha, Find care and Compare all work without an account."}{" "}
-          <Link href="/demo" className="font-semibold text-brand-800 hover:underline">
+        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs font-semibold text-slate-500">
+          <Link href="/demo" className="inline-flex min-h-[32px] items-center hover:text-slate-800 hover:underline">
             {hi ? "डेमो खाते" : "Demo accounts"}
           </Link>
-        </p>
+          <button
+            type="button"
+            onClick={() => setIntent(intent === "admin" ? "patient" : "admin")}
+            className="inline-flex min-h-[32px] items-center gap-1 hover:text-slate-800 hover:underline"
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+            {intent === "admin"
+              ? hi ? "मरीज़ साइन इन पर लौटें" : "Back to patient sign in"
+              : hi ? "SehatSaarthi टीम" : "SehatSaarthi team"}
+          </button>
+        </div>
       </div>
     </div>
   );

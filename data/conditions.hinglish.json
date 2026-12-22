@@ -1,0 +1,950 @@
+{
+ "diabetes": {
+  "summary": "Diabetes (sugar) mein khoon mein sugar lambe samay tak zyada rehti hai, kyunki sharir insulin ka sahi istemal nahi kar paata. Samay par jaanch aur roz ki achhi aadatein sugar ko sambhalti hain aur aankhon, kidney aur dil ko bachati hain.",
+  "symptoms": [
+   "Baar-baar peshab aana, khaaskar raat ko",
+   "Zyada pyaas lagna aur munh sookhna",
+   "Bina wajah thakan ya kamzori",
+   "Ghaav der se bharna ya dhundhla dikhna"
+  ],
+  "causes": [
+   "Parivar mein kisi ko diabetes hona",
+   "Kamar ke aas-paas zyada charbi",
+   "Din bhar kam chalna-phirna",
+   "Lambe samay tak zyada meetha ya maida khana"
+  ],
+  "prevention": [
+   "Hafte ke zyada-tar din kam se kam 30 minute paidal chaliye",
+   "Aadhi thaali mein sabzi, dal aur sabut anaaj rakhiye",
+   "Meethe drinks aur tale hue snacks kam kijiye"
+  ],
+  "whenToSeeDoctor": [
+   "Lagataar pyaas, baar-baar peshab ya achanak wajan kam ho raha ho",
+   "Fasting sugar ya HbA1c lab ki range se upar aaye",
+   "Umar 35 se zyada hai aur saal bhar se jaanch nahi hui"
+  ]
+ },
+ "hypertension": {
+  "summary": "Hypertension ka matlab hai ki blood ki force artery walls ke against consistently high rehti hai. Isme shuru mein koi obvious symptoms nahi hote, isliye heart aur brain ko protect karne ke liye niyamit BP jaanch bahut zaroori hai.",
+  "symptoms": [
+   "Shuru mein aksar koi symptoms nahi hote",
+   "Subah ke time sir ke pichle hisse mein dard",
+   "Dizziness ya light-headedness",
+   "Routine exertion ke dauran saans phoolna"
+  ],
+  "causes": [
+   "Pickles, papad aur packaged snacks se high salt intake",
+   "Ongoing stress aur poor sleep",
+   "Family history aur badhti hui umar",
+   "Excess body weight ya tobacco ka use"
+  ],
+  "prevention": [
+   "Sabhi meals mila kar daily salt ko lagbhag one level teaspoon se kam rakhein",
+   "Potassium-rich fresh fruits aur vegetables khayein",
+   "Smoking avoid karein aur alcohol limit karein"
+  ],
+  "whenToSeeDoctor": [
+   "Bar-bar home ya clinic BP readings 140/90 mmHg ya usse zyada rahein",
+   "Aapko frequent dizziness ya nosebleeds ho",
+   "Rising BP ke sath aapko diabetes ya kidney concerns hain"
+  ]
+ },
+ "heart-disease": {
+  "summary": "Coronary heart disease tab hoti hai jab fatty deposits heart ko blood supply karne wali arteries ko narrow kar dete hain. Early screening aur heart-healthy habits se serious cardiac events ka risk kam hota hai.",
+  "symptoms": [
+   "Chest ke beech mein pressure, tightness ya heaviness feel hona",
+   "Pain left arm, shoulder, neck ya back tak spread hona",
+   "Upar chadhte waqt ya uphill chalne par unusual shortness of breath hona",
+   "Cold sweats ya achanak bina reason ke fatigue hona"
+  ],
+  "causes": [
+   "High blood pressure aur uncontrolled diabetes",
+   "High LDL cholesterol aur triglycerides",
+   "Tobacco smoking ya chewing karna",
+   "Sedentary lifestyle aur chronic stress"
+  ],
+  "prevention": [
+   "Tobacco ke sabhi forms ko completely stop kar dein",
+   "Blood pressure, cholesterol aur blood sugar ko target ranges mein rakhein",
+   "Daily 30 minutes brisk walking aur fiber-rich meals include karein"
+  ],
+  "whenToSeeDoctor": [
+   "Mild activity ke dauran agar aapko chest discomfort ya breathlessness feel ho",
+   "Agar aapke paas multiple risk factors hain jaise diabetes, high BP aur family history",
+   "Agar aapko pre-operative ya preventive cardiac evaluation chahiye"
+  ]
+ },
+ "high-cholesterol": {
+  "summary": "High cholesterol ka matlab hai ki aapke blood mein extra waxy fats ghum rahe hain, jo dheere-dheere blood vessels ko patla kar sakte hain. Kyunki ismein koi dard nahi hota, isko jaldi pakadne ka ek hi tareeqa hai: simple blood lipid profile test.",
+  "symptoms": [
+   "Aamtor par koi khaas symptoms nahi hote",
+   "Routine lipid profile blood tests se pata chalta hai",
+   "Kabhi-kabhi, eyelids ke paas skin par chote peele deposits dikhte hain"
+  ],
+  "causes": [
+   "Aisi diet jismein trans fats, ghee/butter ki matra zyada ho, aur deep-fried foods hon",
+   "Regular exercise ki kami",
+   "Families mein chalne wale cholesterol patterns",
+   "Control se bahar diabetes ya underactive thyroid"
+  ],
+  "prevention": [
+   "Dobara garam kiye gaye cooking oils aur bakery ke trans fats se bachein",
+   "Soluble fiber khayein jaise oats, apples, beans, aur flaxseeds",
+   "Hafte mein kam se kam 150 minutes physical activity karein"
+  ],
+  "whenToSeeDoctor": [
+   "Lab tests mein Total Cholesterol 200 mg/dL se zyada aaye ya LDL badha hua ho",
+   "Aapko diabetes, high blood pressure, ya early heart issues ki family history ho",
+   "30-35 saal se bade adults jo preventive heart screening karwana chahte hain"
+  ]
+ },
+ "asthma": {
+  "summary": "Asthma (dama) mein saans ki naliyan sooj kar patli ho jaati hain, isliye saans mein seeti jaisi awaaz ya jakdan hoti hai. Trigger se bachne aur inhaler sahi tareeke se lene par zyada-tar log normal zindagi jeete hain.",
+  "symptoms": [
+   "Saans chhodte waqt seeti jaisi awaaz",
+   "Sookhi khansi jo raat ko ya thand mein badhti hai",
+   "Exercise ya dhool mein saans phoolna",
+   "Seene mein jakdan"
+  ],
+  "causes": [
+   "Ghar ki dhool, pollen ya paaltu jaanwar se allergy",
+   "Pradushan, chulhe ka dhuan, agarbatti ya machhar coil ka dhuan",
+   "Parivar mein asthma ya eczema hona",
+   "Saans ka viral infection"
+  ],
+  "prevention": [
+   "Sookhi jhaadu ki jagah geela ponchha lagaiye",
+   "Ghar mein smoking aur dhuen se bachiye",
+   "Zyada pradushan wale din bahar saaf mask pehniye"
+  ],
+  "whenToSeeDoctor": [
+   "Raat ki khansi ya seeti se neend kharab ho",
+   "Ghar ke aam kaam mein bhi saans phoole",
+   "Turant raahat wali dawa pehle se zyada baar leni pade"
+  ]
+ },
+ "copd": {
+  "summary": "COPD ek aisi lung condition hai jo dheere-dheere badhti hai aur isme lungs se air nikalne mein mushkil hoti hai, jisse lagataar khansi aur saans phoolne ki problem hoti hai. Smoke se bachna aur pulmonary care follow karne se yeh condition aur zyaada kharab hone se roki ja sakti hai.",
+  "symptoms": [
+   "Bahut purani roz ki khansi jisme balgam aata hai",
+   "Saans phoolna jo mahino ya saalo mein dheere-dheere aur zyaada kharab hota hai",
+   "Sardiyo mein baar-baar chest infection hona",
+   "Saans lene ke liye extra mehnat karne ki wajah se thakawat hona"
+  ],
+  "causes": [
+   "Lambe samay tak cigarette ya bidi peena",
+   "Ghar ke andar biomass cooking ka dhuaan (chulha/lakdi/gobar)",
+   "Kaam karne ki jagah par dhool aur chemical ka dhuaan",
+   "Bahut zyaada air pollution ke contact mein aana"
+  ],
+  "prevention": [
+   "Smoking chhod dein aur passive smoking se bachein",
+   "Clean cooking fuels (LPG/induction) par shift ho jayein aur kitchen ki ventilation acchi karein",
+   "Dhool waali working places par protective masks ka use karein"
+  ],
+  "whenToSeeDoctor": [
+   "Aapki umar 40 saal se zyaada hai aur aapko smoking ya cooking ke dhuein ki history hai aur roz khansi aati hai",
+   "Balgam ka rang badal gaya hai ya saans pehle se zyaada tight lag rahi hai",
+   "Saans phoolne ki wajah se roz chalne ki distance kam hoti ja rahi hai"
+  ]
+ },
+ "tuberculosis": {
+  "summary": "TB ek bacterial infection hai jo zyada-tar phephdon mein hota hai aur bina ilaaj wale mareez ke khansne se hawa mein phailta hai. Sarkari centre par jaanch free hai aur poora ilaaj milta hai.",
+  "symptoms": [
+   "2 hafte ya usse zyada khansi",
+   "Halka bukhar, khaaskar shaam ko, aur raat ko paseena",
+   "Bina wajah wajan aur bhookh kam hona",
+   "Balgam mein khoon ya seene mein takleef"
+  ],
+  "causes": [
+   "Bina ilaaj wale TB mareez ke paas rehne se hawa ke zariye",
+   "Kuposhan ya bekaabu diabetes se kamzor immunity",
+   "Bheed wale, band ghar jahan hawa kam aati ho"
+  ],
+  "prevention": [
+   "Khansate waqt munh-naak dhakiye aur khidki khuli rakhiye",
+   "TB nikle to ilaaj ka poora course kijiye",
+   "Protein wala khana khaiye aur diabetes control mein rakhiye"
+  ],
+  "whenToSeeDoctor": [
+   "Khansi 14 din ya usse zyada chale",
+   "Bina wajah wajan kam ho aur raat ko paseena aaye",
+   "Ghar mein kisi ko haal hi mein TB nikla ho"
+  ]
+ },
+ "dengue": {
+  "summary": "Dengue ek mosquito-borne viral infection hai jo monsoon ke time aur uske baad bohot common hota hai. Zyada-tar patients rest aur fluids se theek ho jaate hain jab doctor ki dekh-rekh ho, jabki warning signs dikhne par foran hospital le jaane ki zarurat hoti hai.",
+  "symptoms": [
+   "Achanak tez fever aana",
+   "Bohot zyada headache aur aankhon ke peeche dard hona",
+   "Muscles, bones aur joints mein intense dard hona",
+   "Ulti jaisa feel hona, skin par rash aana, ya bohot zyada weakness feel hona"
+  ],
+  "causes": [
+   "Infected Aedes mosquito ke kaatne se",
+   "Coolers, flower pots, tyres, ya khule bartano mein saaf paani jama hone se"
+  ],
+  "prevention": [
+   "Pani ke coolers, trays, aur containers ko har hafte khali karke achhe se scrub karein",
+   "Din ke waqt full-sleeved kapde pehnein aur mosquito nets ya repellents ka use karein",
+   "Khidkiyon par lage screens ko theek rakhein"
+  ],
+  "whenToSeeDoctor": [
+   "Monsoon season mein agar tez fever 1 se 2 din se zyada tak bana rahe",
+   "Agar kisi bachhe, older adult, ya pregnant woman ko dengue fever hone ka shak ho"
+  ]
+ },
+ "malaria": {
+  "summary": "Malaria ek parasitic infection hai jo Anopheles mosquitoes se phailta hai, jisse thand lag kar cyclical fever aur sweating hoti hai. Timely blood testing karvane se doctor ki dekhrekh mein sahi treatment mil jata hai.",
+  "symptoms": [
+   "Tez bukhar ke sath jabardast thand lagna aur kapkapi chhutna",
+   "Jaise hi bukhar utre, bohot zyada paseena aana",
+   "Sar dard, badan dard, aur matli aana (nausea)",
+   "Agar anaemia ho jaye toh fatigue aur skin peela padna"
+  ],
+  "causes": [
+   "Infected female Anopheles mosquito ke kaatne se, khaaskar shaam aur subah ke beech",
+   "Ghar ke paas khade barish ke pani ke puddles aur bina dhake naaliyan"
+  ],
+  "prevention": [
+   "Insecticide-treated mosquito nets ke andar soyen",
+   "Ruke hue pani ke puddles saaf karein aur pani ki tanki dhakar rakhein",
+   "Sunset ke baad window mesh aur repellents ka use karein"
+  ],
+  "whenToSeeDoctor": [
+   "Agar bukhar ke sath thand 24 ghante se zyada bane rahe",
+   "Agar bukhar har 1-3 din mein regular cycles ke sath wapas aaye"
+  ]
+ },
+ "typhoid": {
+  "summary": "Typhoid ek bacterial infection hai jo kharab khane ya pani se phailta hai, jisse step-by-step badhta hua fever aur stomach upset hota hai. Safe drinking water aur medical care complete karne se poori recovery hoti hai.",
+  "symptoms": [
+   "Lambe samay tak fever jo din-ba-din dheere-dheere badhta hai",
+   "Pet mein dard, bloating, ya constipation/loose stools",
+   "Sir dard aur poore sharir mein kamzori",
+   "Coated tongue aur bhookh na lagna"
+  ],
+  "causes": [
+   "Bina ubala hua ya contaminated pani peena",
+   "Bina dhoye hue raw fruits/vegetables ya khule hue street food khana",
+   "Toilet use karne ke baad haath acche se na dhona"
+  ],
+  "prevention": [
+   "Ubala hua, filtered, ya sealed safe water peeyein",
+   "Khane aur cook karne se pehle soap se haath acche se dhoyein",
+   "Bina dhoye hue cut fruits ya uncertain sources ki ice avoid karein"
+  ],
+  "whenToSeeDoctor": [
+   "Fever bina kisi clear relief ke 3 din se zyada chalta rahe",
+   "Fever ke sath lagataar pet mein dard ya vomiting ho"
+  ]
+ },
+ "jaundice-hepatitis": {
+  "summary": "Jaundice mein aankhein aur skin peela pad jaati hai kyunki bilirubin badh jata hai, jo India mein zyada-tar viral hepatitis ki wajah se hota hai. Isme rest, saaf paani se hydration, aur doctor ki dekhrekh mein liver ki monitoring zaroori hai, aur kisi bhi bina-verify kiye nuskhe se bachna chahiye.",
+  "symptoms": [
+   "Aankhon ke safed hisse aur skin peela padhna",
+   "Dark chai jaisa urine aur light color ke stools",
+   "Bhookh kam lagna, ulti jaisa feel hona, aur oily khane se jee ghabrana",
+   "Pet ke upar right side mein dard aur thakan"
+  ],
+  "causes": [
+   "Dhooshit (contaminated) peene ka paani ya khana (Hepatitis A/E)",
+   "Bina screen kiya hua blood, share kiye gaye razors, ya bina sterilize kiye needles (Hepatitis B/C)",
+   "Gallbladder ki pathri se rukaawat ya alcohol ki wajah se liver par zor padna"
+  ],
+  "prevention": [
+   "Saaf ubla hua ya filtered paani piyein aur khane se pehle haath dhoyein",
+   "Hepatitis B ka vaccine lagwayein (aur jahan kaha jaye wahan Hepatitis A ka bhi)",
+   "Hamesha single-use sterile needles aur licensed blood banks ka hi use karein"
+  ],
+  "whenToSeeDoctor": [
+   "Agar aapko aankhein peeli dikhein ya dark urine aaye",
+   "Nausea (ulti jaisa feel) aur thakan do din se zyada tak bani rahe"
+  ]
+ },
+ "anaemia": {
+  "summary": "Anaemia tab hota hai jab blood mein utne healthy red blood cells ya hemoglobin nahi hote jo oxygen ko smoothly carry kar sakein. Yeh India mein women aur children mein especially common hai aur proper evaluation aur nutrition se achhe se improve ho jata hai.",
+  "symptoms": [
+   "Constant tiredness, weakness, aur low stamina",
+   "Pale inner eyelids, palms, ya nail beds",
+   "Seediya chadhte waqt shortness of breath ya fast heartbeat",
+   "Dizziness ya thande haath aur paav"
+  ],
+  "causes": [
+   "Diet mein iron, vitamin B12, ya folate ka low intake",
+   "Heavy monthly menstrual bleeding ya closely spaced pregnancies",
+   "Intestinal worm infections ya chronic slow blood loss"
+  ],
+  "prevention": [
+   "Dark leafy greens, chana, rajma, jaggery, dates, aur citrus fruits include karein",
+   "Meals ke turant baad tea ya coffee peene se bachein (yeh iron absorption ko block karta hai)",
+   "Pregnancy ke dauran routine antenatal checkups attend karein"
+  ],
+  "whenToSeeDoctor": [
+   "Lab tests mein hemoglobin normal adult range se low aaye",
+   "Aapko constantly exhaustion, dizziness, ya mild walking par shortness of breath feel ho",
+   "Heavy periods ki wajah se pads hourly soak hote hain ya 7 days se zyada chalte hain"
+  ]
+ },
+ "thyroid-disorders": {
+  "summary": "Thyroid gale ki ek chhoti gland hai. Ye hormone kam banaye to hypothyroid, zyada banaye to hyperthyroid kehte hain. Aam blood test aur doctor ke follow-up se ye sambhal jaata hai.",
+  "symptoms": [
+   "Bina wajah wajan badhna ya kam hona",
+   "Lagataar thakan, sookhi skin, ya thand/garmi zyada lagna",
+   "Periods irregular hona ya baal patle hona",
+   "Gale mein bhaaripan ya dhadkan tez mehsoos hona"
+  ],
+  "causes": [
+   "Sharir ki immunity ka thyroid par asar",
+   "Iodine kam ya zyada hona",
+   "Parivar mein thyroid hona",
+   "Delivery ke baad hormone badalna"
+  ],
+  "prevention": [
+   "Roz ke khane mein iodine wala namak lijiye",
+   "Pregnancy mein ya parivar mein thyroid ho to niyamit jaanch karaiye"
+  ],
+  "whenToSeeDoctor": [
+   "TSH ya FT4 lab ki range se bahar aaye",
+   "Wajan lagataar badle, periods irregular hon, ya gale mein sujan dikhe",
+   "Pregnancy plan kar rahi hain aur thyroid ke lakshan hain"
+  ]
+ },
+ "pcos": {
+  "summary": "PCOS mahilaon mein hormone ka ek aam asantulan hai, jiska asar periods, skin aur wajan par padta hai. Achha khana, roz ki activity aur gynecologist ki salah se ye kaafi had tak sambhal jaata hai.",
+  "symptoms": [
+   "Periods irregular, der se ya na aana",
+   "Pimple ya chehre/sharir par zyada baal",
+   "Pet ke aas-paas wajan badhna ya wajan kam na hona",
+   "Gardan ya baghal ki skin kaali padna"
+  ],
+  "causes": [
+   "Insulin ka asar kam hona, jisse insulin badh jaata hai",
+   "Dimaag aur ovary ke beech hormone ka asantulan",
+   "Parivar mein hona"
+  ],
+  "prevention": [
+   "Sone ka samay niyamit rakhiye aur roz chaliye-phiriye",
+   "Meethe ki jagah sabut anaaj, protein aur sabzi khaiye"
+  ],
+  "whenToSeeDoctor": [
+   "Saal mein 8–9 se kam periods aayein ya 3 mahine se zyada band rahein",
+   "Pimple, baalon mein badlav ya pregnancy mein dikkat bani rahe"
+  ]
+ },
+ "pregnancy-care": {
+  "summary": "Pregnancy mein niyamit checkup maa aur bachche dono ko bachata hai, kyunki khoon ki kami, high BP ya sugar jaldi pakad mein aa jaati hai. Hospital delivery pehle se tay karne se tension aur achanak kharcha kam hota hai.",
+  "symptoms": [
+   "Period na aana aur shuru ke hafton mein subah ji machalna",
+   "Thakan, halka kamar dard aur baar-baar peshab",
+   "Dheere-dheere wajan badhna aur beech ke mahinon se bachche ki halchal"
+  ],
+  "causes": [
+   "Bachche ke badhne ke liye sharir ke kudrati badlav",
+   "Iron, calcium aur folate ki zyada zaroorat"
+  ],
+  "prevention": [
+   "Koi bhi tay checkup ya tetanus/flu ka tika mat chhodiye",
+   "Pregnancy mein smoking, sharab aur bina salah ki dawai se bachiye"
+  ],
+  "whenToSeeDoctor": [
+   "Pregnancy ka shak hote hi, taaki pehle 3 mahine ki dekhbhal shuru ho",
+   "Har tay checkup par"
+  ]
+ },
+ "arthritis": {
+  "summary": "Arthritis ki wajah se jodon mein sujan, stiffness aur dard hota hai, jo zyadatar ghutnon, hips ya haathon mein hota hai. Sahi guidance ke sath physiotherapy, vajan control rakhna aur orthopedic checkup se chalne-firne mein madad milti hai.",
+  "symptoms": [
+   "Ghutnon, hips ya ungliyon mein dard ya chubhan hona",
+   "Subah ke samay jodon mein 15 se 60 minute tak stiffness rehna",
+   "Sujan, garmahat, ya jodon ko hilate waqt aawaz aana",
+   "Seediya chadne ya paalthi marke baithne mein pareshani hona"
+  ],
+  "causes": [
+   "Umr badhne ki wajah se jodon ke cartilage ka ghisna",
+   "Extra body weight ki wajah se ghutnon ke jodon par zor padna",
+   "Pehle kabhi jodon mein chot lagna ya fracture hona",
+   "Autoimmune joint inflammation hona"
+  ],
+  "prevention": [
+   "Ghutnon par pressure kam karne ke liye apna body weight healthy rakhein",
+   "Rozana low-impact exercise karein jaise cycling, swimming, ya quadriceps strengthening"
+  ],
+  "whenToSeeDoctor": [
+   "Agar jodon ka dard ya sujan 2 hafte se zyada samay tak bane rahe",
+   "Agar stiffness ki wajah se chalne, pooja karne, ya ghar ke kaam karne mein mushkil ho"
+  ]
+ },
+ "back-pain": {
+  "summary": "Kamar dard zyada-tar maanspeshi mein khinchav, galat baithne ya disc ki wajah se hota hai. Halka dard aksar sahi posture aur halki activity se theek ho jaata hai, lambe bed rest se nahi.",
+  "symptoms": [
+   "Kamar ya peeth mein halka ya tez dard",
+   "Jhukne ya bistar se uthne mein jakdan",
+   "Dard ka kulhe ya pair tak jaana (sciatica)",
+   "Pair mein jhunjhuni ya halka sunnpan"
+  ],
+  "causes": [
+   "Achanak bhaari wajan uthana ya mudna",
+   "Der tak jhuk kar baithna ya gaadi chalana",
+   "Pet aur peeth ki kamzor maanspeshi",
+   "Umar ke saath disc ghisna ya osteoporosis"
+  ],
+  "prevention": [
+   "Bhaari cheez uthate waqt kamar se nahi, ghutne mod kar jhukiye",
+   "Har 45 minute baithne ke baad 2 minute stretch kijiye"
+  ],
+  "whenToSeeDoctor": [
+   "Dard 2 hafte se zyada chale ya neend kharab kare",
+   "Dard ghutne ke neeche tak jaaye"
+  ]
+ },
+ "osteoporosis": {
+  "summary": "Osteoporosis mein haddiyan dheere-dheere kamzor hoti hain, isliye halke se girne par bhi kulhe, kalai ya reedh ki haddi toot sakti hai. Dhoop, calcium wala khana aur haddi ki jaanch bade logon ko bachati hai.",
+  "symptoms": [
+   "Haddi tootne tak aksar koi lakshan nahi",
+   "Lambai kam hona ya peeth jhukna",
+   "Halke se girne par kalai, kulha ya reedh ki haddi tootna"
+  ],
+  "causes": [
+   "Menopause ke baad estrogen kam hona",
+   "Vitamin D aur calcium ki lambi kami",
+   "Kam exercise",
+   "Lambe samay tak steroid lena ya smoking"
+  ],
+  "prevention": [
+   "Roz subah 15–20 minute dhoop lijiye",
+   "Doodh/dahi, ragi, til aur hari sabzi khaiye",
+   "Bathroom ka farsh sookha rakhiye aur bade logon ke liye non-slip mat lagaiye"
+  ],
+  "whenToSeeDoctor": [
+   "50 se upar ki mahila ya 65 se upar ke purush ko haddi ki jaanch karani ho",
+   "Halke se girne par bhi haddi toot jaaye"
+  ]
+ },
+ "migraine": {
+  "summary": "Migraine baar-baar hone wala sir dard hai, aksar ek taraf, jisme roshni chubhti hai ya ji machalta hai. Kis cheez se hota hai ye note karne aur doctor ki salah se iske attack kam hote hain.",
+  "symptoms": [
+   "Dhadakta hua sir dard, aksar ek taraf",
+   "Attack mein ji machalna ya ulti",
+   "Tez roshni, awaaz ya khushboo se pareshani",
+   "Dard se pehle chamakte dhabbe ya dhundhla dikhna"
+  ],
+  "causes": [
+   "Parivar se mili samvedansheelta",
+   "Khana chhodna, vrat ya paani kam peena",
+   "Neend ka samay bigadna aur der tak screen dekhna",
+   "Tez dhoop, garmi ya hormone badalna"
+  ],
+  "prevention": [
+   "Samay par khana khaiye aur garmi mein paani peete rahiye",
+   "Roz ek hi samay par soiye aur uthiye",
+   "Tez dhoop mein UV chashma pehniye"
+  ],
+  "whenToSeeDoctor": [
+   "Mahine mein 4 din se zyada sir dard ho ya kaam ruke",
+   "40 ki umar ke baad sir dard ka tareeka achanak badle"
+  ]
+ },
+ "cataract-eye-health": {
+  "summary": "Motiyabind mein aankh ka lens dheere-dheere dhundhla ho jaata hai, isliye saaf nahi dikhta aur raat ko roshni chubhti hai. Aaj ki phaco surgery surakshit aur jaldi hoti hai, aur usi din ghar ja sakte hain.",
+  "symptoms": [
+   "Dhundhla ya kohre jaisa dikhna",
+   "Raat ko headlight ya bulb ke aas-paas ghera dikhna",
+   "Rang feeke lagna ya chashme ka number baar-baar badalna",
+   "Achhi roshni mein bhi chhote akshar na padh paana"
+  ],
+  "causes": [
+   "Umar ke saath lens ka badalna",
+   "Bekaabu diabetes",
+   "Lambe samay tak tez dhoop",
+   "Purani aankh ki chot ya lambe samay tak steroid drops"
+  ],
+  "prevention": [
+   "Bahar UV chashma pehniye",
+   "Sugar control mein rakhiye aur smoking se bachiye",
+   "Gajar, palak aur papita jaise vitamin A wale khane khaiye"
+  ],
+  "whenToSeeDoctor": [
+   "Dhundhla dikhne se padhna, khana banana ya seedhi chadhna mushkil ho",
+   "50 se upar ya diabetes ho to saal mein ek baar aankh ki jaanch ke liye"
+  ]
+ },
+ "cold-flu-cough": {
+  "summary": "Sardi-jukam aur flu aam viral infection hain. Aaraam, garam paani-soup aur bina zaroorat dawai na lene se zyada-tar log ek hafte mein theek ho jaate hain.",
+  "symptoms": [
+   "Naak behna ya band hona aur chheenk",
+   "Gale mein kharash ya dard",
+   "Sookhi ya halki balgam wali khansi",
+   "Halka bukhar aur badan dard (flu mein zyada)"
+  ],
+  "causes": [
+   "Khansi-chheenk se phailne wale virus",
+   "Chhui hui cheezon ke baad naak ya munh chhoona",
+   "Achanak pradushan ya thandi hawa"
+  ],
+  "prevention": [
+   "Haath baar-baar dhoiye aur chehra kam chhuiye",
+   "Khansate waqt kohni se munh dhakiye aur beemar hon to mask pehniye",
+   "Bade log aur purani beemari wale doctor se saalana flu tike ke baare mein poochhein"
+  ],
+  "whenToSeeDoctor": [
+   "3 din ke baad bhi tez bukhar rahe ya kaan mein dard ho",
+   "Khansi 2 hafte se zyada chale (TB/asthma ki jaanch ke liye)"
+  ]
+ },
+ "diarrhoea-dehydration": {
+  "summary": "Dast mein sharir se paani aur zaroori namak tezi se nikal jaate hain. ORS aur saaf paani jaldi shuru karne se paani ki khatarnak kami nahi hoti, khaaskar bachchon aur bade logon mein.",
+  "symptoms": [
+   "Din mein 3 ya zyada patle dast",
+   "Pet mein marod aur phoolna",
+   "Munh sookhna, aankhein dhansna aur bahut pyaas (paani ki kami)",
+   "Bahut kam ya gehra peela peshab"
+  ],
+  "causes": [
+   "Kharab khana ya pet ka viral/bacterial infection",
+   "Ganda paani ya bina dhuli sabzi-phal",
+   "Doodh ya kisi khane se pareshani"
+  ],
+  "prevention": [
+   "Ubla ya filter kiya paani pijiye",
+   "Pakka khana jaldi fridge mein rakhiye aur sabun se haath dhoiye",
+   "Ghar mein hamesha ORS rakhiye"
+  ],
+  "whenToSeeDoctor": [
+   "Bade mein 2 din se zyada ya chhote bachche mein 24 ghante se zyada dast chale",
+   "Ulti ki wajah se ORS ke ghoont bhi na tikein"
+  ]
+ },
+ "acidity-gerd": {
+  "summary": "Acidity mein pet ka acid upar khane ki nali mein aata hai, jisse seene mein jalan aur khatti dakaar hoti hai. Thoda-thoda samay par khana aur khane ke baad na letna zyada-tar halki takleef theek kar deta hai.",
+  "symptoms": [
+   "Seene ki haddi ke peeche jalan",
+   "Gale mein khatta ya kadwa paani aana",
+   "Bhaari khane ke baad pet phoolna ya bechaini",
+   "Raat ko sookhi khansi ya awaaz bhaari hona"
+  ],
+  "causes": [
+   "Bahut masaledar, oily ya der raat ka khana",
+   "Zyada chai, coffee, cold drink ya smoking",
+   "Khane mein lamba gap ya zyada khana",
+   "Pet par charbi ya khane ke turant baad letna"
+  ],
+  "prevention": [
+   "Raat ke khane ke 2–3 ghante baad hi letiye",
+   "Tala hua, zyada masala aur khaali pet chai/coffee kam kijiye",
+   "Kamar ka wajan theek rakhiye"
+  ],
+  "whenToSeeDoctor": [
+   "Parhez ke baad bhi hafte mein 2 baar se zyada jalan ho",
+   "Bina wajah wajan kam ho ya nigalne mein dikkat ho"
+  ]
+ },
+ "kidney-stones": {
+  "summary": "Kidney ki pathri kidney mein banne wale sakht kan hain, jo khisakne par kamar ke side ya pet ke neeche tez dard dete hain. Paani achhe se peene se zyada-tar pathri nahi banti, aur badi pathri ka ilaaj urologist karte hain.",
+  "symptoms": [
+   "Side ya peeth mein achanak tez dard jo neeche tak jaaye",
+   "Peshab mein jalan ya dard",
+   "Gulabi, laal ya dhundhla peshab",
+   "Dard ke saath ji machalna ya ulti"
+  ],
+  "causes": [
+   "Paani kam peena, khaaskar garmi mein",
+   "Zyada namak aur zyada non-veg protein",
+   "Parivar mein pathri ya baar-baar peshab ka infection"
+  ],
+  "prevention": [
+   "Roz 2.5–3 litre saaf paani pijiye, jab tak kidney/dil ke doctor ne mana na kiya ho",
+   "Namak kam rakhiye aur nimbu paani lijiye"
+  ],
+  "whenToSeeDoctor": [
+   "Side ya kamar ke neeche achanak tez dard ho",
+   "Peshab mein khoon dikhe ya jalan bani rahe"
+  ]
+ },
+ "chronic-kidney-disease": {
+  "summary": "Is beemari mein kidney ki khoon saaf karne ki taakat mahino-saalon mein dheere-dheere kam hoti hai, zyada-tar diabetes ya high BP se. Khoon aur peshab ki jaldi jaanch se ise dheema kiya ja sakta hai.",
+  "symptoms": [
+   "Shuru mein aksar koi lakshan nahi",
+   "Pair, takhne ya subah aankhon ke paas sujan",
+   "Jhaag wala peshab ya raat ko baar-baar uthna",
+   "Lagataar thakan, bhookh kam aur sookhi khujli wali skin"
+  ],
+  "causes": [
+   "Lambe samay se bekaabu diabetes aur high BP",
+   "Bina salah baar-baar painkiller lena",
+   "Baar-baar pathri ya kidney ka bina ilaaj infection"
+  ],
+  "prevention": [
+   "Sugar aur BP achhe se control mein rakhiye",
+   "Doctor ki salah ke bina roz painkiller mat lijiye",
+   "Diabetes ya high BP ho to saal mein ek baar kidney ki jaanch karaiye"
+  ],
+  "whenToSeeDoctor": [
+   "Creatinine ya blood urea lab ki range se upar aaye",
+   "Takhne mein sujan ya jhaag wala peshab bana rahe"
+  ]
+ },
+ "urinary-tract-infection": {
+  "summary": "Peshab ke raaste mein bacteria jaane se infection hota hai, jisse jalan aur baar-baar peshab aata hai. Jaldi peshab ki jaanch aur doctor ka ilaaj ise kidney tak pahunchne se rokta hai.",
+  "symptoms": [
+   "Peshab karte waqt jalan",
+   "Thoda-thoda, baar-baar peshab aana",
+   "Dhundhla ya tez badboo wala peshab",
+   "Pet ke neeche halki takleef"
+  ],
+  "causes": [
+   "Paani kam peena aur peshab der tak rokna",
+   "Bacteria ka peshab ke raaste mein jaana",
+   "Bekaabu diabetes ya kidney ki pathri"
+  ],
+  "prevention": [
+   "Din bhar achhe se paani pijiye",
+   "Peshab der tak mat rokiye, khaaskar safar mein",
+   "Saaf-safai rakhiye"
+  ],
+  "whenToSeeDoctor": [
+   "Peshab ki jalan ek din se zyada rahe",
+   "Aap pregnant hain ya diabetes hai aur ye lakshan hain"
+  ]
+ },
+ "skin-problems": {
+  "summary": "Nami wale mausam mein khujli, daad aur ghamori aam hai. Skin sookhi rakhne aur bina doctor ke steroid cream na lagane se ye baar-baar nahi hoti.",
+  "symptoms": [
+   "Khujli wale laal ya gol papdidaar daag",
+   "Paseene wali jagah (jaangh, baghal, kamar) par daane",
+   "Sookhi, phati ya risti hui skin",
+   "Garam, dard wali gaanth"
+  ],
+  "causes": [
+   "Tang synthetic kapdon mein phansa paseena",
+   "Ek hi tauliya ya geele kapdon se fungal phailna",
+   "Tez sabun ya detergent se pareshani",
+   "Bekaabu sugar se skin ka der se bharna"
+  ],
+  "prevention": [
+   "Garmi aur barsaat mein dheele cotton ke kapde pehniye",
+   "Tauliya, kanghi ya andar ke kapde kisi se share mat kijiye",
+   "Nahane ke baad skin ke mod achhe se sukhaiye"
+  ],
+  "whenToSeeDoctor": [
+   "Daane tezi se phailein, baar-baar aayein ya neend kharab karein",
+   "Daag se pus nikle ya garam aur dard wala ho"
+  ]
+ },
+ "allergies": {
+  "summary": "Allergy mein sharir dhool, pollen, kisi khane ya jaanwar jaisi aam cheez par zyada react karta hai. Kis cheez se hoti hai ye pehchanne aur doctor ki salah se chheenk, aankh se paani aur chakatte control mein rehte hain.",
+  "symptoms": [
+   "Baar-baar chheenk aur naak se paani",
+   "Aankhon mein khujli, paani ya laali",
+   "Skin par khujli wale ubhre chakatte",
+   "Sinus mein bhaaripan ya gale mein khujli"
+  ],
+  "causes": [
+   "Ghar ki dhool, fafoond aur mausam ka pollen",
+   "Dhuan, perfume ya keede ka kaatna",
+   "Kuch khaas khane (nuts, jheenga, doodh aadi)"
+  ],
+  "prevention": [
+   "Chaadar har hafte garam paani mein dhoiye aur takiye dhoop mein sukhaiye",
+   "Dhool wali hawa mein khidki band rakhiye",
+   "Khane se allergy ho to packet par likhi cheezein dhyan se padhiye"
+  ],
+  "whenToSeeDoctor": [
+   "Naak band ya chheenk se kaam aur neend baar-baar kharab ho",
+   "Kisi khane se allergy ka shak ho ya baar-baar chakatte aayein"
+  ]
+ },
+ "depression": {
+  "summary": "Depression ek asli beemari hai jisme do hafte se zyada mood, neend, taakat aur mann par asar rehta hai. Apno ke saath, counseling aur doctor ki madad se ye theek hota hai.",
+  "symptoms": [
+   "2 hafte ya zyada udaasi, khaalipan ya chidchidapan",
+   "Shauk, parivar ya kaam mein mann na lagna",
+   "Bahut kam ya bahut zyada sona",
+   "Taakat kam, dhyan na lagna ya khud ko dosh dena"
+  ],
+  "causes": [
+   "Zindagi ka bada tanaav, kisi ko khona, ya paise/parivar ki pareshani",
+   "Dimaag aur hormone mein badlav",
+   "Lambi beemari ya purana dard",
+   "Parivar mein aisi beemari hona"
+  ],
+  "prevention": [
+   "Bharose wale dost ya parivar se jude rahiye",
+   "Roz thodi dhoop, walk aur niyamit neend rakhiye",
+   "Mushkil samay mein jaldi madad maangiye"
+  ],
+  "whenToSeeDoctor": [
+   "Udaasi, thakan ya neend ki dikkat do hafte se zyada rahe",
+   "Ghar, school ya kaam ki zimmedari bhaari lagne lage"
+  ]
+ },
+ "anxiety": {
+  "summary": "Anxiety mein chinta itni badh jaati hai ki rukti nahi, aur saath mein dhadkan tez, bechaini ya sharir mein tanaav hota hai. Saans ki exercise, counseling aur doctor ki salah se shaanti laut aati hai.",
+  "symptoms": [
+   "Chinta jo band hi na ho",
+   "Dhadkan tez, paseena ya haath kaanpna",
+   "Bechaini, maanspeshi mein tanaav ya pet kharab",
+   "Dimaag mein vichar chalte rehne se neend na aana"
+  ],
+  "causes": [
+   "Padhai, kaam ya parivar ka dabaav",
+   "Purana dukhad anubhav",
+   "Zyada chai-coffee ya neend ki kami",
+   "Thyroid ya parivar mein hona"
+  ],
+  "prevention": [
+   "Chai, coffee aur raat ko social media kam kijiye",
+   "Roz 10 minute dheemi saans ya yoga kijiye",
+   "Apni chinta apno se jaldi share kijiye"
+  ],
+  "whenToSeeDoctor": [
+   "Chinta ya ghabrahat se kaam, padhai ya safar ruke",
+   "Ghabrahat ke attack baar-baar aayein"
+  ]
+ },
+ "sleep-disorders": {
+  "summary": "Der se neend aana, baar-baar khulna, ya poora sone par bhi thakan rehna neend ki dikkat hai. Sone ki niyamit aadat aur kharrate ki jaanch se neend sudharti hai.",
+  "symptoms": [
+   "Zyada-tar raat 30 minute se zyada mein neend aana",
+   "Baar-baar ya bahut jaldi aankh khulna",
+   "Tez kharrate, saans atakna ya din mein neend",
+   "Din mein chidchidapan aur dhyan na lagna"
+  ],
+  "causes": [
+   "Sone ka samay tay na hona aur bistar par mobile dekhna",
+   "Shaam ki chai-coffee ya raat ko bhaari khana",
+   "Tension, chinta ya purana dard",
+   "Saans ki nali sikudna (sleep apnea)"
+  ],
+  "prevention": [
+   "Kamra andhera aur thanda rakhiye, aur sone se 45 minute pehle phone door rakhiye",
+   "Dopahar 3 PM ke baad chai-coffee mat lijiye",
+   "Roz ek hi samay par uthiye, chhutti ke din bhi"
+  ],
+  "whenToSeeDoctor": [
+   "Ek mahine se zyada, hafte mein 3+ raat neend kharab ho",
+   "Kharrate ke beech saans rukti dikhe ya gaadi chalate jhapki aaye"
+  ]
+ },
+ "obesity": {
+  "summary": "Motapa yaani sharir mein zyada charbi, khaaskar kamar par, jisse jod, dil aur sugar par bojh padta hai. Khane aur chalne mein dheere-dheere badlav crash diet se kahin behtar kaam karta hai.",
+  "symptoms": [
+   "Kamar badhna aur BMI healthy seema se upar",
+   "Seedhi ya tez chalne par saans phoolna",
+   "Ghutne ya kamar mein takleef",
+   "Din mein thakan ya kharrate"
+  ],
+  "causes": [
+   "Tale snacks, meethi chai/drinks aur zyada maida-chawal",
+   "Din bhar baithna aur kam chalna",
+   "Thyroid kam hona ya PCOS",
+   "Lagataar tension aur kam neend"
+  ],
+  "prevention": [
+   "Chhoti plate mein khaiye aur pet bharte hi ruk jaiye",
+   "Khane ke baad walk kijiye aur seedhi ka istemal kijiye",
+   "Meethe drinks ki jagah saada paani ya chhaachh pijiye"
+  ],
+  "whenToSeeDoctor": [
+   "Koshish ke baad bhi wajan ya kamar badhti rahe",
+   "Saath mein kharrate, jodo ka dard ya irregular periods hon"
+  ]
+ },
+ "stroke": {
+  "summary": "Stroke (lakwa) mein dimaag ke kisi hisse ka khoon ruk jaata hai ya nas phat jaati hai. FAST lakshan pehchan kar turant emergency hospital pahunchna jaan bachata hai aur apangta kam karta hai.",
+  "symptoms": [
+   "Achanak chehre ka ek taraf latakna ya sunn hona",
+   "Achanak ek haath ya pair mein kamzori",
+   "Achanak bolne ya samajhne mein dikkat",
+   "Achanak balance bigadna, kam dikhna ya bahut tez sir dard"
+  ],
+  "causes": [
+   "Bekaabu high BP",
+   "Patli nas ya irregular dhadkan se khoon ka thakka",
+   "Bekaabu diabetes aur smoking",
+   "Dimaag ki kamzor nas ka phatna"
+  ],
+  "prevention": [
+   "BP niyamit naapiye aur control mein rakhiye",
+   "Tambaku chhodiye, diabetes/cholesterol control mein rakhiye",
+   "Roz exercise kijiye aur namak kam kijiye"
+  ],
+  "whenToSeeDoctor": [
+   "5 minute ke liye bhi aise lakshan aakar chale jaayein (mini-stroke/TIA), to usi din turant jaanch zaroori hai"
+  ]
+ },
+ "epilepsy": {
+  "summary": "Mirgi dimaag ki beemari hai jisme bijli jaisi tarang se baar-baar daure aate hain. Sahi jaanch aur neurologist ke niyamit ilaaj se zyada-tar log poori aur surakshit zindagi jeete hain.",
+  "symptoms": [
+   "Achanak haath-pair akadna aur jhatke",
+   "Kuch pal ek jagah taakte rehna aur jawab na dena",
+   "Daure ke baad uljhan ya gehri neend",
+   "Achanak girna ya jeebh katna"
+  ],
+  "causes": [
+   "Parivar mein hona ya purani sir ki chot",
+   "Dimaag ka infection (jaise neurocysticercosis ya meningitis)",
+   "Stroke ka nishaan ya vikas mein fark",
+   "Kai baar koi ek wajah nahi milti"
+  ],
+  "prevention": [
+   "Neend aur neurologist ka follow-up mat chhodiye",
+   "Kachchi sabzi achhe se dhoiye aur saaf paka khana khaiye",
+   "Two-wheeler par helmet pehniye"
+  ],
+  "whenToSeeDoctor": [
+   "Kisi ko pehli baar daura aaye",
+   "Ilaaj ke baad bhi daure badh rahe hon"
+  ]
+ },
+ "oral-care": {
+  "summary": "Daant sadna aur masoodon ki beemari bahut aam hai, par roki ja sakti hai. Din mein do baar brush, tambaku/supari chhodna aur jaldi jaanch root canal aur daant girne se bachate hain.",
+  "symptoms": [
+   "Thanda, garam ya meetha khane par tez dard",
+   "Brush karte waqt masoodon se khoon ya sujan",
+   "Munh ki badboo ya daant mein kaale gaddhe",
+   "Chabane mein dard ya jabde mein dukhan"
+  ],
+  "causes": [
+   "Theek se brush na karna, khaaskar raat ko",
+   "Baar-baar meetha, chipchipi mithai aur meethi chai",
+   "Tambaku, gutkha, pan masala ya supari",
+   "Bekaabu diabetes se masoodon ka infection badhna"
+  ],
+  "prevention": [
+   "Subah aur sone se pehle, din mein do baar fluoride toothpaste se brush kijiye",
+   "Khane aur meethe ke baad saade paani se kulla kijiye",
+   "Gutkha, pan masala aur tambaku bilkul chhodiye"
+  ],
+  "whenToSeeDoctor": [
+   "Daant ka dard ya jhanjhanahat 2 din se zyada rahe",
+   "Masoodon se baar-baar khoon aaye ya munh ka ghaav na bhare"
+  ]
+ },
+ "cancer-awareness": {
+  "summary": "Munh, breast aur cervix ka cancer India mein sabse aam hain. Jaldi jaanch se ye shuruaat mein pakad mein aate hain, jab ilaaj aasaan aur zyada asardaar hota hai.",
+  "symptoms": [
+   "Munh mein chhaala, safed/laal daag ya jabda na khulna, 3 hafte se zyada (munh)",
+   "Breast mein nayi bina dard ki gaanth, skin mein gaddha ya nipple se paani",
+   "Menopause ke baad ya periods ke beech khoon aana (cervix)",
+   "Bina wajah wajan kam hona ya lambe samay tak awaaz bhaari"
+  ],
+  "causes": [
+   "Tambaku (gutkha/khaini), smoking aur supari (munh)",
+   "HPV infection aur jaanch na karana (cervix)",
+   "Umar, hormone, motapa aur parivar mein hona (breast)"
+  ],
+  "prevention": [
+   "Tambaku, gutkha, supari aur sharab se bachiye",
+   "Mahilayein cervix (VIA/Pap) aur breast ki niyamit jaanch karayein; kishoriyon ke HPV tike ke baare mein doctor se poochhiye",
+   "Wajan theek rakhiye aur active rahiye"
+  ],
+  "whenToSeeDoctor": [
+   "Munh ka ghaav, breast ki gaanth ya khoon aana 2–3 hafte se zyada rahe",
+   "Clinic ya sarkari centre ki batayi niyamit jaanch ke liye"
+  ]
+ },
+ "pediatric-fever-infections": {
+  "summary": "Bachchon mein bukhar aksar halke viral infection se ladne ka sharir ka tareeka hota hai. Paani pilate rahiye, aaraam dijiye aur dekhiye bachcha chust hai ya nahi, isse pata chalta hai ki doctor kab chahiye.",
+  "symptoms": [
+   "Maatha garam ya bukhar 100.4°F (38°C) se upar",
+   "Chidchidapan, bhookh kam ya halki naak behna",
+   "Patle dast ya halki khansi"
+  ],
+  "causes": [
+   "Saans ya pet ka aam viral infection",
+   "Kaan ya gale ka infection",
+   "Machhar se hone wala dengue ya malaria, us mausam mein"
+  ],
+  "prevention": [
+   "Bachche ke saare tike samay par lagwaiye",
+   "Khilane se pehle haath dhoiye aur machhardani lagaiye"
+  ],
+  "whenToSeeDoctor": [
+   "3 mahine se chhote bachche ko koi bhi bukhar ho",
+   "Bukhar 48–72 ghante se zyada rahe ya bachcha paani na piye"
+  ]
+ },
+ "appendicitis": {
+  "summary": "Appendicitis mein aant se judi chhoti thaili (appendix) sooj jaati hai. Pet ke neeche daayin taraf dard badhta jaata hai, aur surgeon ko jaldi dikhana zaroori hai.",
+  "symptoms": [
+   "Dard naabhi ke paas shuru hokar neeche daayin taraf jaana",
+   "Dabane, khansne ya jhatke se dard badhna",
+   "Ji machalna, ulti aur bhookh na lagna",
+   "Halka bukhar aur gas na nikalna"
+  ],
+  "causes": [
+   "Sakht mal ya sooji gaanth se appendix ka raasta band hona"
+  ],
+  "prevention": [
+   "Ise poori tarah roka nahi ja sakta, par fibre wala khana pet ko theek rakhta hai"
+  ],
+  "whenToSeeDoctor": [
+   "Dard neeche daayin taraf tik jaaye aur 4–12 ghante mein badhta jaaye"
+  ]
+ },
+ "gallstones-hernia": {
+  "summary": "Pitt ki pathri mein chiknaai wale khane ke baad pet ke upar daayin taraf dard hota hai. Hernia mein khansne ya wajan uthane par jaangh ya naabhi ke paas ubhaar dikhta hai. Dono ko general surgeon dekhte hain.",
+  "symptoms": [
+   "Tale ya bhaari khane ke baad upar daayin taraf achanak dard (pitt ki pathri)",
+   "Khade hone/khansne par jaangh ya naabhi mein naram gaanth (hernia)",
+   "Pet phoolna, ji machalna ya ubhaar ke paas bhaaripan"
+  ],
+  "causes": [
+   "Cholesterol/pitt ka asantulan, wajan tezi se badalna ya umar (pathri)",
+   "Purani khansi, bhaari wajan, kabz mein zor ya purane operation ka nishaan (hernia)"
+  ],
+  "prevention": [
+   "Fibre wala khana khaiye taaki kabz mein zor na lage",
+   "Wajan sthir rakhiye aur purani khansi ka jaldi ilaaj karaiye",
+   "Bhaari cheez pair ke sahare se uthaiye"
+  ],
+  "whenToSeeDoctor": [
+   "Khane ke baad pet ke upar ka dard baar-baar ho",
+   "Jaangh ya pet par naya ubhaar dikhe"
+  ]
+ },
+ "fracture-injury": {
+  "summary": "Fracture mein haddi toot jaati hai, aur moch mein jod ke ligament khinch jaate hain. Us hisse ko bina hilaye sahara dena aur jaldi X-ray karana zaroori hai.",
+  "symptoms": [
+   "Girne ya chot ke turant baad tez dard, sujan aur neel",
+   "Us hisse ko hilane ya wajan dene mein dikkat",
+   "Zyada chot mein haddi tedhi dikhna"
+  ],
+  "causes": [
+   "Two-wheeler ya sadak haadsa",
+   "Ghar mein fisalna, khaaskar geela bathroom",
+   "Khel mein mudna ya osteoporosis se kamzor haddi"
+  ],
+  "prevention": [
+   "Hamesha certified helmet aur seat belt pehniye",
+   "Seedhi par roshni aur railing rakhiye, bathroom ka farsh sookha rakhiye"
+  ],
+  "whenToSeeDoctor": [
+   "Moch ya girne ke 24 ghante baad bhi sujan aur dard kam na ho",
+   "Takhne, kalai ya ghutne par wajan na de paayein"
+  ]
+ },
+ "ear-throat-sinus": {
+  "summary": "Kaan ka infection, sooje tonsil aur sinus se chehre mein bhaaripan, gale mein dard aur kaan band hota hai. Kaan mein nukili cheez na daalein aur ENT doctor ko dikhayein.",
+  "symptoms": [
+   "Kaan dard, kam sunai dena ya kaan behna",
+   "Nigalne mein dard aur laal sooje tonsil",
+   "Maathe, gaal aur aankhon ke paas dabaav (sinus)"
+  ],
+  "causes": [
+   "Upar ki saans ki nali ka viral ya bacterial infection",
+   "Allergy ki sujan se sinus ya kaan ka raasta band hona",
+   "Kaan mein buds, hairpin ya ganda tel daalna"
+  ],
+  "prevention": [
+   "Kaan mein buds, chaabi ya pin kabhi mat daaliye",
+   "Mausami naak ki allergy ka jaldi ilaaj karaiye",
+   "Gande paani mein tairne se bachiye"
+  ],
+  "whenToSeeDoctor": [
+   "Kaan dard 48 ghante se zyada rahe ya kaan se paani behe",
+   "Baar-baar gala kharab ho aur khane ya sone mein dikkat ho"
+  ]
+ }
+}

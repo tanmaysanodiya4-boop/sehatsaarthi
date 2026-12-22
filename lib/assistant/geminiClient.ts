@@ -4,7 +4,7 @@ import { scrubHistoryForCloud, scrubPii } from "./piiScrubber";
 import type { ConversationSafetyAnalysis } from "../symptomEngine";
 import type { AssistantAction, AssistantLang } from "./types";
 
-const GEMINI_TIMEOUT_MS = 6_500;
+const GEMINI_TIMEOUT_MS = 4_500;
 /** Total time budget across the model fallback chain for one user turn. */
 const GEMINI_TOTAL_BUDGET_MS = 11_000;
 

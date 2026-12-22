@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import Link from "next/link";
 import {
   AlertTriangle,
   Award,
@@ -87,10 +89,16 @@ interface DetailResponse {
 export function FacilityDetailModal({
   facilityId,
   facilityName,
+  treatment,
+  onRequest,
   onClose,
 }: {
   facilityId: string;
   facilityName: string;
+  /** The treatment the user came for, so its cost is one tap away. */
+  treatment?: { id: string; name: string };
+  /** Set for partner hospitals, which take appointment requests in the app. */
+  onRequest?: () => void;
   onClose: () => void;
 }) {
   const { lang } = useLang();
@@ -164,7 +172,8 @@ export function FacilityDetailModal({
   const knownServices = (data?.services ?? []).filter((s) => s.available === true);
   const unknownServices = (data?.services ?? []).filter((s) => s.available === null);
 
-  return (
+  // Drawn on <body>: the page has moving parts, and "fixed" inside those would slide off screen.
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -196,7 +205,7 @@ export function FacilityDetailModal({
               id="facility-modal-title"
               className="mt-2 text-lg font-bold text-slate-900 sm:text-xl"
             >
-              {fac?.name_display || fac?.name || facilityName}
+              {fac?.name_display || fac?.name || facilityName || (lang === "hi" ? "अस्पताल खुल रहा है…" : "Opening hospital…")}
             </h2>
             {(fac?.district_name || fac?.city_name || fac?.address) && (
               <p className="mt-0.5 text-xs text-slate-600">
@@ -215,8 +224,41 @@ export function FacilityDetailModal({
           </button>
         </div>
 
+        {/* What the user can do now */}
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">
+          {treatment && (
+            <Link
+              href={`/cost?view=real&treatment=${encodeURIComponent(treatment.id)}&hospital=${encodeURIComponent(facilityId)}`}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 text-sm font-bold text-white hover:bg-brand-800"
+            >
+              <IndianRupee className="h-4 w-4" aria-hidden />
+              {lang === "hi" ? `खर्च देखें: ${treatment.name}` : `See cost: ${treatment.name}`}
+            </Link>
+          )}
+          {onRequest && (
+            <button type="button" onClick={onRequest} className="min-h-[44px] rounded-xl px-3.5 text-sm font-bold text-brand-700 ring-1 ring-brand-300 hover:bg-brand-50">
+              {lang === "hi" ? "अपॉइंटमेंट मांगें" : "Request appointment"}
+            </button>
+          )}
+          {fac?.phone ? (
+            <a href={`tel:${fac.phone.split(/[;,/]/)[0].replace(/[^\d+]/g, "")}`} className="inline-flex min-h-[44px] items-center rounded-xl px-3.5 text-sm font-bold text-brand-700 ring-1 ring-brand-300 hover:bg-brand-50">
+              {lang === "hi" ? "कॉल करें" : "Call"} {fac.phone.split(/[;,/]/)[0].trim()}
+            </a>
+          ) : (
+            data && <span className="text-xs text-slate-600">{lang === "hi" ? "फोन नंबर अभी हमारे पास नहीं है" : "We do not have the phone number yet"}</span>
+          )}
+          <a
+            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([fac?.name_display ?? facilityName, fac?.city_name ?? fac?.district_name].filter(Boolean).join(", "))}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[44px] items-center rounded-xl px-3.5 text-sm font-bold text-brand-700 ring-1 ring-brand-300 hover:bg-brand-50"
+          >
+            {lang === "hi" ? "रास्ता देखें" : "Directions"}
+          </a>
+        </div>
+
         {/* Tabs */}
-        <div className="flex gap-1 overflow-x-auto border-b border-slate-200 bg-white px-4 py-2">
+        <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-slate-200 bg-white px-4 py-2">
           {(
             [
               ["overview", lang === "hi" ? "गुणवत्ता एवं सेवाएं" : "Quality & Services"],
@@ -265,13 +307,13 @@ export function FacilityDetailModal({
                       ? "Verified Empanelled"
                       : fac?.pmjay_empanelled === false
                       ? "Verified Not Empanelled"
-                      : "Unknown (Unverified NULL)"}
+                      : lang === "hi" ? "अभी पक्का नहीं" : "Not confirmed yet"}
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
                   <p className="font-bold text-slate-500">NABH Accreditation</p>
                   <p className="mt-1 font-bold text-slate-900">
-                    {fac?.nabh_status || "Unknown (Unverified NULL)"}
+                    {fac?.nabh_status || (lang === "hi" ? "अभी पक्का नहीं" : "Not confirmed yet")}
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
@@ -307,7 +349,7 @@ export function FacilityDetailModal({
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-mono font-semibold text-slate-700">
-                            {c.key}
+                            {c.key.replace(/_/g, " ")}
                           </span>
                           <span className="font-bold text-slate-900">
                             {c.earned}/{c.max}{" "}
@@ -508,6 +550,7 @@ export function FacilityDetailModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

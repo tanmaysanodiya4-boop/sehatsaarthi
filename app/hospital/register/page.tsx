@@ -1,16 +1,21 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  AlertTriangle,
+  ArrowRight,
   Building2,
+  Check,
   CheckCircle2,
   Clock,
+  FileText,
+  Loader2,
+  Phone,
   Search,
-  ShieldCheck,
+  XCircle,
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
+import { Field, Notice, SubmitButton } from "@/components/auth/AuthUi";
 
 interface FacilityOption {
   id: string;
@@ -18,7 +23,6 @@ interface FacilityOption {
   city_name: string | null;
   district_name: string | null;
   facility_type: string;
-  provenance: string;
 }
 
 interface ClaimItem {
@@ -26,314 +30,341 @@ interface ClaimItem {
   facility_id: string;
   facility_name: string | null;
   registration_no: string;
-  contact_phone: string;
-  status: string;
+  status: "pending" | "approved" | "rejected";
   note: string | null;
-  created_at: string;
 }
+
+interface ClaimPayload {
+  authenticated?: boolean;
+  user?: { role?: string; facilityId?: string | null } | null;
+  facilities?: FacilityOption[];
+  myClaims?: ClaimItem[];
+}
+
+const STATUS = {
+  pending: { icon: Clock, en: "Being checked", hi: "जाँच चल रही है", style: "bg-amber-50 text-amber-900 ring-amber-200" },
+  approved: { icon: CheckCircle2, en: "Approved", hi: "मंज़ूर", style: "bg-emerald-50 text-emerald-900 ring-emerald-200" },
+  rejected: { icon: XCircle, en: "Not approved", hi: "मंज़ूर नहीं हुआ", style: "bg-red-50 text-red-800 ring-red-200" },
+};
 
 export default function HospitalRegisterPage() {
   const { lang } = useLang();
+  const l = lang === "hi" ? "hi" : "en";
+  const hi = l === "hi";
 
   const [query, setQuery] = useState("");
-  const [authenticated, setAuthenticated] = useState(false);
-  const [userRole, setUserRole] = useState<string | null>(null);
+  const [me, setMe] = useState<{ signedIn: boolean; staff: boolean } | null>(null);
   const [facilities, setFacilities] = useState<FacilityOption[]>([]);
-  const [myClaims, setMyClaims] = useState<ClaimItem[]>([]);
-  const [selectedFacilityId, setSelectedFacilityId] = useState("");
+  const [searching, setSearching] = useState(true);
+  const [claims, setClaims] = useState<ClaimItem[]>([]);
+  const [selected, setSelected] = useState<FacilityOption | null>(null);
   const [registrationNo, setRegistrationNo] = useState("");
   const [contactPhone, setContactPhone] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [state, setState] = useState<"idle" | "loading">("idle");
+  const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+  const inFlight = useRef(false);
+  const latest = useRef(0);
 
-  const loadFacilitiesAndClaims = useCallback(async (searchText: string) => {
+  const load = useCallback(async (text: string) => {
+    const turn = ++latest.current;
+    setSearching(true);
     try {
-      const res = await fetch(
-        `/api/hospital/claim?q=${encodeURIComponent(searchText)}`
-      );
-      const json = await res.json();
-      setAuthenticated(Boolean(json.authenticated));
-      setUserRole(json.user?.role ?? null);
+      const res = await fetch(`/api/hospital/claim?q=${encodeURIComponent(text)}`, { cache: "no-store" });
+      if (!res.ok) throw new Error("load failed");
+      const json = (await res.json()) as ClaimPayload;
+      if (turn !== latest.current) return; // An older search must not replace a newer one.
+      setMe({
+        signedIn: Boolean(json.authenticated),
+        staff: json.user?.role === "hospital_staff" && Boolean(json.user.facilityId),
+      });
       setFacilities(json.facilities ?? []);
-      setMyClaims(json.myClaims ?? []);
+      setClaims(json.myClaims ?? []);
+      setError(null);
     } catch {
-      setErrorMsg(
-        lang === "hi"
-          ? "अस्पताल सूची लोड नहीं हो सकी।"
-          : "Unable to load facility directory."
-      );
+      if (turn !== latest.current) return;
+      setError("load");
+      setMe((m) => m ?? { signedIn: false, staff: false });
     }
-  }, [lang]);
+    setSearching(false);
+  }, []);
 
+  // Search as you type, after a short pause.
   useEffect(() => {
-    loadFacilitiesAndClaims("");
-  }, [loadFacilitiesAndClaims]);
+    const id = window.setTimeout(() => void load(query.trim()), query ? 350 : 0);
+    return () => window.clearTimeout(id);
+  }, [query, load]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!authenticated || loading) return;
-    setErrorMsg(null);
-    setStatusMsg(null);
-    setLoading(true);
-
+    if (inFlight.current || !selected) return;
+    if (registrationNo.trim().length < 3 || contactPhone.replace(/\D/g, "").length < 8) {
+      setError("details");
+      return;
+    }
+    inFlight.current = true;
+    setError(null);
+    setState("loading");
     try {
       const res = await fetch("/api/hospital/claim", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          facilityId: selectedFacilityId,
-          registrationNo,
-          contactPhone,
-        }),
+        body: JSON.stringify({ facilityId: selected.id, registrationNo, contactPhone }),
       });
-      const json = (await res.json()) as { ok?: boolean; error?: string };
-      if (!res.ok || !json.ok) {
-        setErrorMsg(json.error || "Unable to submit claim.");
-        return;
+      if (res.ok) {
+        setSent(true);
+        setSelected(null);
+        setRegistrationNo("");
+        setContactPhone("");
+        await load("");
+        setQuery("");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        setError(res.status === 409 ? "duplicate" : res.status === 401 ? "signin" : res.status === 429 ? "limit" : "send");
       }
-      setStatusMsg(
-        lang === "hi"
-          ? "आपका दावा एडमिन समीक्षा कतार (/admin/claims) में भेज दिया गया है।"
-          : "Claim submitted! It is now pending admin review in /admin/claims."
-      );
-      setRegistrationNo("");
-      setContactPhone("");
-      await loadFacilitiesAndClaims(query);
     } catch {
-      setErrorMsg("Network error submitting claim.");
-    } finally {
-      setLoading(false);
+      setError("send");
     }
+    setState("idle");
+    inFlight.current = false;
   };
 
+  const ERR: Record<string, { en: string; hi: string }> = {
+    load: { en: "Could not load the hospital list. Please try again.", hi: "अस्पताल सूची नहीं खुली। फिर से कोशिश करें।" },
+    details: { en: "Please fill the registration number and a working phone number.", hi: "रजिस्ट्रेशन नंबर और चालू फ़ोन नंबर भरें।" },
+    duplicate: { en: "You already sent a request for this hospital. We are checking it.", hi: "इस अस्पताल का अनुरोध पहले से मिला हुआ है। जाँच चल रही है।" },
+    signin: { en: "Your session ended. Please sign in again.", hi: "आपका सत्र ख़त्म हो गया। फिर से साइन इन करें।" },
+    limit: { en: "Too many requests. Please wait 15 minutes.", hi: "बहुत ज़्यादा अनुरोध। 15 मिनट बाद कोशिश करें।" },
+    send: { en: "Could not send the request. Please try again.", hi: "अनुरोध नहीं भेजा जा सका। फिर से कोशिश करें।" },
+  };
+
+  const pending = claims.some((c) => c.status === "pending");
+  const stepNow = me?.staff ? 4 : pending ? 3 : me?.signedIn ? 2 : 1;
+  const steps = [
+    { en: "Your account", hi: "आपका खाता" },
+    { en: "Pick hospital", hi: "अस्पताल चुनें" },
+    { en: "We check", hi: "हम जाँचते हैं" },
+    { en: "Portal opens", hi: "पोर्टल खुलेगा" },
+  ];
+
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900">
-        {lang === "hi"
-          ? "डेमो ऑनबोर्डिंग: पंजीकरण संख्या केवल प्रदर्शन (demo) के लिए दर्ज की जाती है और आधिकारिक सत्यापन नहीं करती।"
-          : "Demo onboarding workflow: Registration numbers are stored for admin demo review and are not externally verified."}
-      </div>
-
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 text-xs font-bold text-brand-700">
-            <Building2 className="h-4 w-4" />
-            <span>
-              {lang === "hi" ? "अस्पताल पोर्टल ऑनबोर्डिंग" : "Hospital Listing Onboarding"}
-            </span>
-          </div>
-          <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
-            {lang === "hi" ? "अपना अस्पताल लिस्टिंग दावा करें" : "Claim Your Hospital Listing"}
-          </h1>
-          <p className="text-xs text-slate-600 sm:text-sm">
-            {lang === "hi"
-              ? "एडमिन स्वीकृति के बाद आपका खाता Hospital Staff बन जाएगा और अस्पताल पर 'Hospital-verified' बैज दिखेगा।"
-              : "Once approved by an admin, your account gains Hospital Portal (/portal) access and displays the 'Hospital-verified' provenance badge."}
-          </p>
-        </div>
-
-        {userRole === "hospital_staff" && (
-          <Link
-            href="/portal"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-brand-700 px-4 py-2 text-xs font-bold text-white hover:bg-brand-800"
-          >
-            <ShieldCheck className="h-4 w-4" />
-            <span>{lang === "hi" ? "अस्पताल पोर्टल खोलें" : "Open Hospital Portal"}</span>
-          </Link>
-        )}
+    <div className="mx-auto max-w-3xl space-y-6">
+      <header className="space-y-2">
+        <h1 className="text-3xl font-bold text-slate-900">
+          {hi ? "अपना अस्पताल जोड़ें" : "Register your hospital"}
+        </h1>
+        <p className="text-sm leading-relaxed text-slate-600">
+          {hi
+            ? "मंज़ूरी के बाद आप मरीज़ों के अनुरोध, बेड और इमरजेंसी अलर्ट सँभाल सकेंगे।"
+            : "After approval you can manage patient requests, beds and emergency alerts."}
+        </p>
       </header>
 
-      {!authenticated && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-200 bg-brand-50/70 p-4 text-xs text-brand-950">
-          <span>
-            {lang === "hi"
-              ? "दावा जमा करने के लिए कृपया पहले साइन इन या नया खाता बनाएं।"
-              : "Please sign in or create an account before submitting a hospital claim."}
-          </span>
-          <div className="flex gap-2">
-            <Link
-              href="/login?next=/hospital/register"
-              className="rounded-xl bg-brand-700 px-3.5 py-2 font-bold text-white"
-            >
-              {lang === "hi" ? "साइन इन" : "Sign in"}
-            </Link>
-            <Link
-              href="/signup"
-              className="rounded-xl border border-brand-300 bg-white px-3.5 py-2 font-bold text-brand-700"
-            >
-              {lang === "hi" ? "खाता बनाएं" : "Sign up"}
-            </Link>
-          </div>
-        </div>
-      )}
-
-      {errorMsg && (
-        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-800">
-          <AlertTriangle className="h-4 w-4 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-      {statusMsg && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>{statusMsg}</span>
-        </div>
-      )}
-
-      <div className="grid gap-6 lg:grid-cols-5">
-        {/* Step 1: Search & Select Facility */}
-        <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-3">
-          <h2 className="text-base font-bold text-slate-900">
-            {lang === "hi" ? "1. अपना अस्पताल खोजें" : "1. Search Facility (Name or City)"}
-          </h2>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              loadFacilitiesAndClaims(query);
-            }}
-            className="flex gap-2"
-          >
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-400" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={
-                  lang === "hi"
-                    ? "अस्पताल का नाम या शहर (भोपाल, इंदौर, विदिशा)..."
-                    : "Hospital name or city (Bhopal, Indore, Vidisha)..."
-                }
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 focus:border-brand-700 focus:bg-white focus:outline-none"
-              />
-            </div>
-            <button
-              type="submit"
-              className="min-h-[44px] rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white"
-            >
-              {lang === "hi" ? "खोजें" : "Search"}
-            </button>
-          </form>
-
-          <div className="max-h-80 space-y-2 overflow-y-auto pr-1">
-            {facilities.map((f) => {
-              const selected = selectedFacilityId === f.id;
-              return (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setSelectedFacilityId(f.id)}
-                  className={`flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left transition-colors ${
-                    selected
-                      ? "border-brand-700 bg-brand-50/70"
-                      : "border-slate-200 bg-slate-50/50 hover:border-brand-300"
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-slate-900">
-                      {f.name_display}
-                    </p>
-                    <p className="text-xs text-slate-600">
-                      {f.city_name || f.district_name || "MP"} · {f.facility_type}
-                    </p>
-                  </div>
-                  <span className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">
-                    {f.provenance}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Step 2: Claim Submission */}
-        <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
-          <h2 className="text-base font-bold text-slate-900">
-            {lang === "hi" ? "2. विवरण जमा करें" : "2. Submit Claim Details"}
-          </h2>
-
-          <form onSubmit={handleSubmit} className="space-y-3.5">
-            <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-700 ring-1 ring-slate-200">
-              <span className="font-semibold">
-                {lang === "hi" ? "चयनित अस्पताल:" : "Selected facility:"}
-              </span>{" "}
-              {facilities.find((f) => f.id === selectedFacilityId)?.name_display ||
-                (lang === "hi" ? "बाएं सूची से चुनें" : "Choose from list")}
-            </div>
-
-            <label className="block space-y-1 text-xs font-semibold text-slate-700">
-              <span>
-                {lang === "hi"
-                  ? "अस्पताल पंजीकरण संख्या (डेमो)"
-                  : "Registration Number (Demo)"}
+      <ol className="grid grid-cols-4 gap-2">
+        {steps.map((s, i) => {
+          const n = i + 1;
+          const done = n < stepNow || (n === 4 && stepNow === 4);
+          const active = n === stepNow && !done;
+          return (
+            <li key={s.en} aria-current={active ? "step" : undefined} className="space-y-2">
+              <span className={`block h-1.5 rounded-full ${done || active ? "bg-brand-700" : "bg-slate-200"}`} />
+              <span className={`flex items-center gap-1 text-xs font-bold sm:text-sm ${done || active ? "text-brand-900" : "text-slate-500"}`}>
+                {done && <Check className="h-3.5 w-3.5 shrink-0" />}
+                {s[l]}
               </span>
-              <input
-                type="text"
-                required
-                value={registrationNo}
-                onChange={(e) => setRegistrationNo(e.target.value)}
-                placeholder="e.g. MP-CEA-2026-114"
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-brand-700 focus:bg-white focus:outline-none"
-              />
-            </label>
+            </li>
+          );
+        })}
+      </ol>
 
-            <label className="block space-y-1 text-xs font-semibold text-slate-700">
-              <span>{lang === "hi" ? "संपर्क फ़ोन" : "Official Contact Phone"}</span>
-              <input
-                type="tel"
-                required
-                value={contactPhone}
-                onChange={(e) => setContactPhone(e.target.value)}
-                placeholder="9893XXXXXX"
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-brand-700 focus:bg-white focus:outline-none"
-              />
-            </label>
+      {error && <Notice kind="error">{ERR[error][l]}</Notice>}
+      {sent && (
+        <Notice kind="success">
+          {hi
+            ? "अनुरोध मिल गया। हमारी टीम जाँचेगी, फिर यहीं स्थिति बदल जाएगी।"
+            : "Request received. Our team will check it, and the status here will change."}
+        </Notice>
+      )}
 
-            <button
-              type="submit"
-              disabled={!authenticated || !selectedFacilityId || loading}
-              className="inline-flex min-h-[46px] w-full items-center justify-center rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-800 disabled:opacity-50"
-            >
-              {loading
-                ? lang === "hi"
-                  ? "भेजा जा रहा है..."
-                  : "Submitting..."
-                : lang === "hi"
-                ? "दावा जमा करें"
-                : "Submit Claim"}
-            </button>
-          </form>
-
-          {myClaims.length > 0 && (
-            <div className="space-y-2 border-t border-slate-100 pt-3">
-              <p className="text-xs font-bold text-slate-700">
-                {lang === "hi" ? "आपके दावे" : "Your Submitted Claims"}
-              </p>
-              {myClaims.map((c) => (
-                <div
-                  key={c.id}
-                  className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-slate-900 truncate">
-                      {c.facility_name || c.facility_id}
-                    </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] font-bold uppercase text-slate-700 ring-1 ring-slate-200">
-                      <Clock className="h-3 w-3 text-brand-700" />
-                      {c.status}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-[11px] text-slate-600">
-                    Reg: {c.registration_no}
-                  </p>
-                </div>
-              ))}
-            </div>
+      {me === null ? (
+        <div className="flex h-56 items-center justify-center rounded-3xl border border-slate-200 bg-white text-slate-400">
+          <Loader2 className="h-6 w-6 animate-spin" aria-label={hi ? "खुल रहा है" : "Loading"} />
+        </div>
+      ) : (
+        <>
+          {me.staff && (
+            <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-night p-6 text-white">
+              <p className="text-lg font-bold">{hi ? "आपका पोर्टल तैयार है।" : "Your portal is ready."}</p>
+              <Link
+                href="/portal"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-white px-5 text-sm font-extrabold text-brand-900"
+              >
+                {hi ? "अस्पताल पोर्टल खोलें" : "Open Hospital Portal"} <ArrowRight className="h-4 w-4" />
+              </Link>
+            </section>
           )}
-        </section>
-      </div>
+
+          {claims.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="text-lg font-bold text-slate-900">{hi ? "आपके अनुरोध" : "Your requests"}</h2>
+              <ul className="divide-y divide-slate-100 rounded-3xl border border-slate-200 bg-white px-5">
+                {claims.map((c) => {
+                  const s = STATUS[c.status] ?? STATUS.pending;
+                  return (
+                    <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-4">
+                      <div className="min-w-0">
+                        <p className="font-bold text-slate-900">{c.facility_name || c.facility_id}</p>
+                        <p className="text-xs text-slate-600">
+                          {hi ? "रजिस्ट्रेशन नंबर" : "Registration no."} {c.registration_no}
+                        </p>
+                        {c.status === "rejected" && c.note && (
+                          <p className="mt-1 text-sm text-slate-700">{c.note}</p>
+                        )}
+                      </div>
+                      <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ring-1 ${s.style}`}>
+                        <s.icon className="h-3.5 w-3.5" />
+                        {s[l]}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+
+          {!me.signedIn ? (
+            <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+              <h2 className="text-xl font-bold text-slate-900">
+                {hi ? "पहले आपका खाता" : "First, your account"}
+              </h2>
+              <p className="text-sm text-slate-600">
+                {hi
+                  ? "एक मिनट लगता है। इससे हमें पता चलता है कि अनुरोध किसने भेजा।"
+                  : "It takes a minute. It tells us who is asking for the hospital."}
+              </p>
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <Link
+                  href="/signup?for=hospital"
+                  className="inline-flex min-h-[50px] flex-1 items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 text-sm font-extrabold text-white hover:bg-brand-800"
+                >
+                  {hi ? "खाता बनाएँ" : "Create account"} <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  href="/login?next=/hospital/register"
+                  className="inline-flex min-h-[50px] flex-1 items-center justify-center rounded-xl border border-slate-200 px-5 text-sm font-bold text-slate-800 hover:bg-slate-50"
+                >
+                  {hi ? "खाता है, साइन इन करें" : "I have one, sign in"}
+                </Link>
+              </div>
+            </section>
+          ) : (
+            !me.staff && (
+              <section className="space-y-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+                <h2 className="text-xl font-bold text-slate-900">
+                  {selected ? (hi ? "अस्पताल की जानकारी" : "Hospital details") : hi ? "अपना अस्पताल खोजें" : "Find your hospital"}
+                </h2>
+
+                {selected ? (
+                  <form onSubmit={submit} noValidate className="sehat-appear space-y-4">
+                    <div className="flex items-center justify-between gap-3 rounded-xl bg-brand-50 p-4 ring-1 ring-brand-900/10">
+                      <div className="min-w-0">
+                        <p className="font-bold text-slate-900">{selected.name_display}</p>
+                        <p className="text-xs text-slate-600">{selected.city_name || selected.district_name || "Madhya Pradesh"}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSelected(null)}
+                        disabled={state !== "idle"}
+                        className="min-h-[44px] shrink-0 px-2 text-sm font-bold text-brand-800 hover:underline"
+                      >
+                        {hi ? "बदलें" : "Change"}
+                      </button>
+                    </div>
+                    <Field
+                      label={hi ? "अस्पताल का रजिस्ट्रेशन नंबर" : "Hospital registration number"}
+                      icon={FileText}
+                      maxLength={60}
+                      value={registrationNo}
+                      onValue={setRegistrationNo}
+                      disabled={state !== "idle"}
+                      invalid={error === "details" && registrationNo.trim().length < 3}
+                    />
+                    <Field
+                      label={hi ? "अस्पताल का फ़ोन" : "Hospital phone"}
+                      icon={Phone}
+                      type="tel"
+                      inputMode="tel"
+                      maxLength={20}
+                      value={contactPhone}
+                      onValue={setContactPhone}
+                      disabled={state !== "idle"}
+                      invalid={error === "details" && contactPhone.replace(/\D/g, "").length < 8}
+                    />
+                    <SubmitButton
+                      state={state}
+                      idle={hi ? "जाँच के लिए भेजें" : "Send for checking"}
+                      loading={hi ? "भेज रहे हैं…" : "Sending…"}
+                      done=""
+                    />
+                    <p className="text-xs leading-relaxed text-slate-500">
+                      {hi
+                        ? "डेमो: नंबर हमारी टीम खुद देखती है। किसी सरकारी रिकॉर्ड से अपने आप नहीं मिलाया जाता।"
+                        : "Demo: our team looks at the number by hand. It is not matched with a government record."}
+                    </p>
+                  </form>
+                ) : (
+                  <div className="space-y-3">
+                    <Field
+                      label={hi ? "अस्पताल का नाम या शहर" : "Hospital name or city"}
+                      icon={Search}
+                      type="search"
+                      placeholder={hi ? "जैसे भोपाल, विदिशा" : "Like Bhopal or Vidisha"}
+                      value={query}
+                      onValue={setQuery}
+                    />
+                    <ul
+                      aria-busy={searching}
+                      className={`max-h-96 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200 transition-opacity ${
+                        searching ? "opacity-60" : ""
+                      }`}
+                    >
+                      {facilities.map((f) => (
+                        <li key={f.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelected(f);
+                              setSent(false);
+                              setError(null);
+                            }}
+                            className="flex min-h-[56px] w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-brand-50/70"
+                          >
+                            <Building2 className="h-4 w-4 shrink-0 text-brand-700" />
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-sm font-bold leading-snug text-slate-900">{f.name_display}</span>
+                              <span className="block text-xs text-slate-600">
+                                {f.city_name || f.district_name || "Madhya Pradesh"}
+                              </span>
+                            </span>
+                            <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
+                          </button>
+                        </li>
+                      ))}
+                      {!searching && facilities.length === 0 && (
+                        <li className="p-5 text-sm text-slate-600">
+                          {hi
+                            ? "इस नाम से अस्पताल नहीं मिला। नाम का एक शब्द या शहर लिखकर देखें।"
+                            : "No hospital with this name. Try one word of the name, or the city."}
+                        </li>
+                      )}
+                    </ul>
+                  </div>
+                )}
+              </section>
+            )
+          )}
+        </>
+      )}
     </div>
   );
 }

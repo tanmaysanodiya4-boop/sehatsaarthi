@@ -8,7 +8,7 @@ A healthcare guide for Tier 2 / Tier 3 India, in Hindi and English. It helps a p
 
 | Feature | What it does |
 |---|---|
-| **Saarthi AI** (`/assistant`, floating chat on every page) | Understands Hindi, English and Hinglish. Suggests the right specialist and how urgent it is. A built-in safety check catches danger signs (chest pain, self-harm) before the AI answers. Guidance only, not a diagnosis. |
+| **Saarthi AI** (`/assistant`, floating chat on every page) | Understands Hindi, English and Hinglish. Suggests the right specialist and how urgent it is. Does tasks too: "AIIMS Bhopal me diabetes ka ilaaj" opens that hospital, and it can open costs, comparisons and pages. A built-in safety check catches danger signs (chest pain, self-harm) before the AI answers. Guidance only, not a diagnosis. |
 | **Asli Kharcha** (`/cost`) | Shows the *real* cost of treatment: the hospital bill plus travel, stay, food and lost wages, and which government scheme can help. Change your choices, then press **Calculate**. |
 | **Find care** (`/find-care`) | 14,889 hospital and clinic locations from OpenStreetMap, sorted by distance, with filters, a map and doctors. |
 | **Compare** (`/compare`) | Compare up to **8 hospitals** side by side, with 4 charts: score, real cost vs distance, bill breakdown and a criteria radar. **Calculate Asli Kharcha** on any hospital opens its full real cost. |
@@ -17,6 +17,7 @@ A healthcare guide for Tier 2 / Tier 3 India, in Hindi and English. It helps a p
 | **Health Book** (`/health`) | Short health guides in simple language. |
 | **Plans** (`/premium`, `/partners`) | Free for patients. Premium (₹49/month, demo) gives an instant online doctor and longer calls. Hospitals can become partners for a fixed monthly fee to receive appointment requests. Patient details are shared only with consent. |
 | **Hospital portal** (`/portal`) | Partner hospitals see patient requests, update prices and beds, and accept emergency alerts. |
+| **Accounts** (`/signup`, `/login`) | Optional for patients. Separate paths for patients and hospital staff. A code sent by email confirms the address and resets a forgotten password. Hospitals get the portal only after our team approves them. |
 | **Honest data** (`/trust`) | Every number says where it came from: real, modeled or demo. The model card shows the cost model's real accuracy. |
 
 The app also works on phones, can be installed as an app (PWA), and falls back to built-in demo data when offline.
@@ -26,7 +27,7 @@ The app also works on phones, can be installed as an app (PWA), and falls back t
 - **Frontend:** Next.js 15, React 19, Tailwind CSS, Recharts, Leaflet
 - **Backend:** Next.js API routes, Supabase (Auth + Postgres with PostGIS for distance search)
 - **AI:** Google Gemini for conversation, behind our own rule-based safety check and answer validator
-- **ML:** Gradient Boosting cost model (scikit-learn, `ml/train.py`) trained on 7,000 synthetic records (R² 0.86). Accuracy and its limits are published on `/trust`.
+- **ML:** Two small models of our own, trained with scikit-learn. One corrects the cost formula (gradient boosting, `ml/train.py`, synthetic data). The other works out what a user wants Saarthi to do (`ml/train_intent.py`). Accuracy and limits of both are on `/trust`.
 
 ## Run it
 
@@ -36,6 +37,8 @@ npm run dev          # http://localhost:3000
 ```
 
 Optional, for live data and AI, in `.env.local`: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `GEMINI_API_KEY`. Without them, the app runs on the built-in demo data.
+
+To send emails (signup codes, password reset, hospital requests), add `SMTP_USER` and `SMTP_PASS`. With Gmail, `SMTP_PASS` is a Google app password. Other providers also need `SMTP_HOST` and `SMTP_PORT`. Without these, accounts open at once without an email check and password reset is off.
 
 To set up the database: `npm run db:migrate`, then `npm run db:seed-demo` (creates demo patient, admin and hospital accounts). For a demo, use the production build: `npm run build && npm start`.
 

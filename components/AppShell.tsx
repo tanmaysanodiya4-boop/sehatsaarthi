@@ -77,6 +77,7 @@ const EXISTING_ROUTES = new Set<string>([
   "/account",
   "/login",
   "/signup",
+  "/reset-password",
   "/hospital/register",
   "/portal",
   "/admin",

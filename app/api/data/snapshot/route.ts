@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import {
   getAllConditions,
   getAllHospitals,
@@ -6,6 +6,7 @@ import {
   getHomeTowns,
 } from "@/lib/data";
 import { getServerFlags, queryDb } from "@/lib/db";
+import { treatsPeopleSql } from "@/lib/facilityFilter";
 import type { City, CityTier, Hospital, HospitalType, Treatment } from "@/lib/types";
 
 function mapFacilityType(raw: string): HospitalType {
@@ -55,8 +56,42 @@ const SERVICE_DISPLAY_LABELS: Record<string, string> = {
  * Compact cached Data Trust Layer snapshot API (/api/data/snapshot).
  * Gracefully falls back to /data/*.json with mode: "offline" on missing env or any DB error.
  */
-export async function GET() {
+declare global {
+  // eslint-disable-next-line no-var
+  var __sehatSnapshot: { at: number; body: string; refreshing: boolean } | undefined;
+}
+const FRESH_MS = 60_000;
+const STALE_MS = 10 * 60_000;
+
+/** Building the full list takes seconds, so keep the last good one and renew it in the background. */
+export async function GET(req: NextRequest) {
+  if (!process.env.DATABASE_URL || req.nextUrl.searchParams.get("ids")) return buildSnapshot(req);
+  const cached = globalThis.__sehatSnapshot;
+  const age = cached ? Date.now() - cached.at : Infinity;
+  const renew = async () => {
+    const res = await buildSnapshot(req);
+    const body = await res.text();
+    if (body.startsWith('{"mode":"live"')) globalThis.__sehatSnapshot = { at: Date.now(), body, refreshing: false };
+    return new NextResponse(body, { status: res.status, headers: res.headers });
+  };
+  if (!cached || age > STALE_MS) return renew();
+  if (age > FRESH_MS && !cached.refreshing) {
+    cached.refreshing = true;
+    void renew()
+      .catch(() => undefined)
+      .finally(() => {
+        cached.refreshing = false;
+      });
+  }
+  return new NextResponse(cached.body, {
+    headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=120, stale-while-revalidate=600" },
+  });
+}
+
+async function buildSnapshot(req: NextRequest) {
   const flags = getServerFlags();
+  // ?ids=a,b returns just those hospitals, for links to one that is not in the compact list.
+  const ids = (req.nextUrl.searchParams.get("ids") ?? "").split(",").map((s) => s.trim()).filter((s) => /^[\w.:-]{1,80}$/.test(s)).slice(0, 8);
 
   const facQuery = await queryDb<{
     id: string;
@@ -108,6 +143,7 @@ export async function GET() {
       FROM facilities f
       JOIN districts d ON d.id = f.district_id
       LEFT JOIN cities c ON c.id = f.city_id
+      WHERE ${treatsPeopleSql("f.name_display")}
     )
     SELECT
       rf.id, rf.name_display, rf.district_id, rf.district_name,
@@ -136,10 +172,15 @@ export async function GET() {
     LEFT JOIN quality_scores qs ON qs.facility_id = rf.id
     LEFT JOIN patient_ratings_demo pr ON pr.facility_id = rf.id
     LEFT JOIN facility_availability fa ON fa.facility_id = rf.id
-    WHERE rf.rn <= 22 OR rf.facility_type IN ('medical_college','district_hospital','trust_hospital')
+    WHERE CASE WHEN cardinality($1::text[]) > 0 THEN rf.id = ANY($1::text[])
+               ELSE rf.rn <= 22 OR rf.facility_type IN ('medical_college','district_hospital','trust_hospital') END
     ORDER BY rf.care_level DESC, qs.quality_index DESC NULLS LAST
     LIMIT 1500;
-  `);
+  `, [ids]);
+
+  if (!facQuery.ok && ids.length > 0) {
+    return NextResponse.json({ mode: "offline", facilities: getAllHospitals().filter((h) => ids.includes(h.id)) });
+  }
 
   if (!facQuery.ok) {
     // Graceful JSON fallback
@@ -346,6 +387,8 @@ export async function GET() {
       hospitalReportedOverrides: overridesByFacility.get(r.id) ?? [],
     };
   });
+
+  if (ids.length > 0) return NextResponse.json({ mode: "live", facilities });
 
   const treatments: Treatment[] = trtRes.ok
     ? trtRes.rows.map((t) => ({

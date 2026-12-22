@@ -14,6 +14,7 @@ import React, {
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { OTHER_MEDICINE } from "@/lib/facilityFilter";
 import {
   AlertTriangle,
   Ambulance,
@@ -42,6 +43,7 @@ import {
   getAllSpecialties,
   getTreatmentById,
   matchesSpecialty,
+  searchableSpecialty,
 } from "@/lib/data";
 import { useDataTrust } from "@/lib/dataProvider";
 import { estimateForHospital } from "@/lib/costEstimator";
@@ -123,6 +125,10 @@ function formatInr(val: number): string {
   }).format(val);
 }
 
+const CITY_CENTERS_BY_NAME: Record<string, City> = Object.fromEntries(
+  (Object.keys(CITY_CENTERS) as City[]).map((c) => [c.toLowerCase(), c])
+);
+
 function FindCareContent() {
   const { lang, t } = useLang();
   const hp = t.hospitalsPage;
@@ -141,6 +147,7 @@ function FindCareContent() {
     treatments: allTreatments,
     districts,
     showDemoRatings,
+    loading: dataLoading,
   } = useDataTrust();
   const sharedLoc = useLocation();
   const { situation } = useSituation();
@@ -150,6 +157,10 @@ function FindCareContent() {
   const urlSpecialty = searchParams.get("specialty");
   const urlCondition = searchParams.get("condition") ?? "";
   const urlEmergency = searchParams.get("mode") === "emergency";
+  const urlHospital = searchParams.get("hospital");
+  const urlCity = searchParams.get("city");
+  const urlSort = searchParams.get("sort");
+  const urlType = searchParams.get("type");
 
   const [activeTab, setActiveTab] = useState<FindCareTab>(
     urlTab === "doctors" || urlTab === "map" ? urlTab : "hospitals"
@@ -199,14 +210,45 @@ function FindCareContent() {
     setEmergencyMode(urlEmergency);
   }, [urlEmergency]);
 
+  // When no hospital lists the asked department, show the usual first visit instead of an empty page.
+  const linkedSpecialty = urlSpecialty && !dataLoading ? searchableSpecialty(urlSpecialty, allHospitals) : urlSpecialty;
   useEffect(() => {
-    if (urlSpecialty && allSpecialties.includes(urlSpecialty)) {
+    if (linkedSpecialty && allSpecialties.includes(linkedSpecialty)) {
       setFilters((prev) => ({
         ...prev,
-        specialties: [urlSpecialty],
+        specialties: [linkedSpecialty],
       }));
     }
-  }, [urlSpecialty, allSpecialties]);
+  }, [linkedSpecialty, allSpecialties]);
+
+  // Links from Saarthi: open one hospital, or a city, order and type already chosen.
+  const openedFromUrl = useRef<string | null>(null);
+  useEffect(() => {
+    if (!urlHospital) {
+      openedFromUrl.current = null;
+      return;
+    }
+    if (openedFromUrl.current === urlHospital) return;
+    openedFromUrl.current = urlHospital;
+    // The details window loads its own data by id, so it need not wait for the full list.
+    setDetailModal({ id: urlHospital, name: allHospitals.find((h) => h.id === urlHospital)?.name ?? "" });
+  }, [urlHospital, allHospitals]);
+
+  useEffect(() => {
+    if (urlSort === "cheapest" || urlSort === "rating" || urlSort === "nearest") setSortBy(urlSort);
+  }, [urlSort]);
+
+  useEffect(() => {
+    if (urlType === "government" || urlType === "private" || urlType === "trust") setFilters((prev) => ({ ...prev, type: urlType }));
+  }, [urlType]);
+
+  useEffect(() => {
+    if (!urlCity || dataLoading) return;
+    const target = urlCity.trim().toLowerCase();
+    if (target in CITY_CENTERS_BY_NAME) setSelectedCity(CITY_CENTERS_BY_NAME[target]);
+    const match = allHospitals.find((h) => (h.cityName ?? h.city).toLowerCase() === target || h.districtName?.toLowerCase() === target);
+    if (match?.districtId) setFilters((prev) => ({ ...prev, districtId: match.districtId as string }));
+  }, [urlCity, dataLoading, allHospitals]);
 
   const effectiveTreatmentId = urlTreatmentId || situation.treatmentId;
   const activeTreatment = useMemo(() => {
@@ -277,9 +319,10 @@ function FindCareContent() {
         return false;
       if (
         filters.specialties.length > 0 &&
-        !filters.specialties.some((s) =>
-          h.specialties.some((hs) => matchesSpecialty(hs, s))
-        )
+        (OTHER_MEDICINE.test(h.name) ||
+          !filters.specialties.some((s) =>
+            h.specialties.some((hs) => matchesSpecialty(hs, s))
+          ))
       )
         return false;
       if (
@@ -1453,7 +1496,16 @@ function FindCareContent() {
         <FacilityDetailModal
           facilityId={detailModal.id}
           facilityName={detailModal.name}
-          onClose={() => setDetailModal(null)}
+          treatment={urlHospital === detailModal.id && urlTreatmentId ? activeTreatment : undefined}
+          onRequest={partnerIds.has(detailModal.id) ? () => setRequestFor(detailModal) : undefined}
+          onClose={() => {
+            setDetailModal(null);
+            if (urlHospital) {
+              const params = new URLSearchParams(searchParams.toString());
+              params.delete("hospital");
+              router.replace(`/find-care?${params.toString()}`, { scroll: false });
+            }
+          }}
         />
       )}
 

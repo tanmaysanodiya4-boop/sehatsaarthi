@@ -84,6 +84,8 @@ function CompareContent() {
     treatments: liveTreatments,
     towns: liveTowns,
     showDemoRatings,
+    loading: dataLoading,
+    ensureFacilities,
   } = useDataTrust();
 
   const treatments = liveTreatments.length > 0 ? liveTreatments : getAllTreatments();
@@ -162,6 +164,11 @@ function CompareContent() {
   }, []);
 
   const activeIds = urlIds && urlIds.length > 0 ? urlIds : selectedIds;
+
+  useEffect(() => {
+    const missing = activeIds.filter((id) => !liveFacilities.some((f) => f.id === id));
+    if (missing.length > 0) ensureFacilities(missing);
+  }, [activeIds, liveFacilities, ensureFacilities]);
 
   const comparedHospitals = useMemo<Hospital[]>(() => {
     return activeIds
@@ -358,7 +365,8 @@ function CompareContent() {
     </div>
   );
 
-  if (booting) {
+  // A shared or Saarthi link: wait for the hospitals instead of asking the user to pick them.
+  if (booting || (dataLoading && activeIds.length >= 2 && comparedHospitals.length < activeIds.length)) {
     return (
       <div className="space-y-4">
         <div className="h-28 animate-pulse rounded-2xl bg-slate-200" />

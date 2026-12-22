@@ -8,6 +8,7 @@
  * Honesty rule: the ML model may only be described as having "lower error" when
  * metrics.json shows its test MAE is lower than the formula baseline's.
  */
+import intentRaw from "../public/model/intent_metrics.json";
 import metricsRaw from "../public/model/metrics.json";
 
 type Lang = "en" | "hi";
@@ -31,6 +32,9 @@ interface MetricsJson {
     mlMaeInr: number;
   };
   champion?: string;
+  noiseFloorMaeInr: number;
+  crossValidation: { folds: number; mlMaeInr: number; formulaMaeInr: number; foldsWonByMl: number };
+  unseenTreatments: { mlMaeInr: number; formulaMaeInr: number };
 }
 
 const m = metricsRaw as unknown as MetricsJson;
@@ -108,9 +112,9 @@ export function comparisonSentenceFor(
 
 /**
  * Which model lib/costEstimator.ts actually uses for the point estimate today.
- * Keep in sync with costEstimator.estimate() (currently `mlEstimate`).
+ * Keep in sync with costEstimator.estimate(): formula price x learned correction.
  */
-export const POINT_ESTIMATE_SOURCE: ChampionName = "ml";
+export const POINT_ESTIMATE_SOURCE: ChampionName = "hybrid";
 
 const NAMES: Record<ChampionName, { en: string; hi: string }> = {
   formula: { en: "the simple formula", hi: "सरल फॉर्मूला" },
@@ -130,6 +134,35 @@ export function championSentence(lang: Lang = "en"): string {
   return lang === "hi"
     ? `दिखाया गया मुख्य अनुमान ${used} से है। टेस्ट सेट पर ${best} की औसत त्रुटि कम है, इसलिए तुलना के लिए फॉर्मूला आंकड़ा भी साथ दिखाया गया है।`
     : `The estimate shown comes from ${used}. On the test set ${best} has the lower average error, so the formula figure is shown alongside for comparison.`;
+}
+
+/** How sturdy the result is: repeated splits, treatments never seen in training, and the best possible error. */
+export function robustnessPoints(lang: Lang = "en"): string[] {
+  const cv = m.crossValidation;
+  const un = m.unseenTreatments;
+  const r = formatInrPlain;
+  return lang === "hi"
+    ? [
+        `${cv.folds} अलग-अलग बंटवारों में से ${cv.foldsWonByMl} में हाइब्रिड मॉडल की त्रुटि फॉर्मूला से कम रही (औसत ${r(cv.mlMaeInr)} बनाम ${r(cv.formulaMaeInr)})।`,
+        `जो इलाज मॉडल ने कभी नहीं देखे, उन पर भी: ${r(un.mlMaeInr)} बनाम ${r(un.formulaMaeInr)}।`,
+        `इस डेटा में संयोग (जटिलताएं, बिल का अंतर) के कारण कोई भी मॉडल लगभग ${r(m.noiseFloorMaeInr)} से कम त्रुटि नहीं पा सकता।`,
+        "यह सब सिंथेटिक डेटा पर है। असली अस्पताल बिलों पर जांच अभी बाकी है।",
+      ]
+    : [
+        `The hybrid model had lower error than the formula in ${cv.foldsWonByMl} of ${cv.folds} different splits (average ${r(cv.mlMaeInr)} vs ${r(cv.formulaMaeInr)}).`,
+        `On treatments it never saw in training: ${r(un.mlMaeInr)} vs ${r(un.formulaMaeInr)}.`,
+        `Chance (complications, billing differences) means no model could get below about ${r(m.noiseFloorMaeInr)} on this data.`,
+        "All of this is on synthetic data. It has not been checked against real hospital bills yet.",
+      ];
+}
+
+/** Saarthi's own model that works out what the user wants (ml/train_intent.py). */
+export function intentModelPoint(lang: Lang = "en"): string {
+  const pct = `${(intentRaw.accuracy * 100).toFixed(1)}%`;
+  const guess = `${(intentRaw.guessBaseline * 100).toFixed(0)}%`;
+  return lang === "hi"
+    ? `सारथी का अपना छोटा मॉडल पहचानता है कि आप क्या चाहते हैं (${intentRaw.intents.length} तरह के काम)। ${intentRaw.testSentences} अनदेखे वाक्यों पर ${pct} सही, जबकि तुक्का ${guess} सही होता। ये वाक्य AI ने लिखे थे, असली लोगों से नहीं लिए गए।`
+    : `Saarthi's own small model works out what you want (${intentRaw.intents.length} kinds of request). It was right on ${pct} of ${intentRaw.testSentences} sentences it had never seen, where guessing would get ${guess}. Those sentences were written by AI, not collected from real people.`;
 }
 
 /** Short one-line description of the model, e.g. for hero stats and badges. */

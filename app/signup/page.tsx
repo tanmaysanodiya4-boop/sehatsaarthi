@@ -1,222 +1,260 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useRef, useState } from "react";
 import Link from "next/link";
-import {
-  AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
-  ShieldCheck,
-  UserPlus,
-} from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { Mail, Phone, UserRound } from "lucide-react";
 import { useLang } from "@/lib/i18n";
+import {
+  AudienceTabs,
+  AuthFrame,
+  Field,
+  Notice,
+  PasswordField,
+  SubmitButton,
+  type Audience,
+} from "@/components/auth/AuthUi";
+import { CodeStep } from "@/components/auth/CodeStep";
+import {
+  AUTH_ERRORS,
+  authRequest,
+  EMAIL_PATTERN,
+  passwordRules,
+  type AuthMessageCode,
+} from "@/components/auth/messages";
+import { safeNextPath, type SignedInUser } from "@/components/auth/SignInForm";
 
-export default function SignupPage() {
+function SignupContent() {
   const { lang } = useLang();
+  const l = lang === "hi" ? "hi" : "en";
+  const hi = l === "hi";
+  const params = useSearchParams();
+  const nextUrl = safeNextPath(params.get("next"));
 
+  const [audience, setAudience] = useState<Audience>(
+    params.get("for") === "hospital" || nextUrl?.startsWith("/hospital") ? "hospital" : "patient"
+  );
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [privacyConsent, setPrivacyConsent] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [consent, setConsent] = useState(false);
+  const [state, setState] = useState<"idle" | "loading" | "success">("idle");
+  const [error, setError] = useState<AuthMessageCode | null>(null);
+  const [step, setStep] = useState<"details" | "code">("details");
+  const inFlight = useRef(false);
 
-  const hasLen = password.length >= 8;
-  const hasUpper = /[A-Z]/.test(password);
-  const hasLower = /[a-z]/.test(password);
-  const hasDigit = /\d/.test(password);
+  const hospital = audience === "hospital";
+  const busy = state !== "idle";
+  const clear = (...codes: AuthMessageCode[]) => {
+    if (error && codes.includes(error)) setError(null);
+  };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  // Full page load, so the new session is used everywhere at once.
+  const finish = () => {
+    window.location.assign(hospital ? "/hospital/register" : nextUrl ?? "/account");
+  };
+
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading) return;
-    setErrorMsg(null);
-    setLoading(true);
-
-    try {
-      const res = await fetch("/api/auth/signup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fullName,
-          phone,
-          email,
-          password,
-          privacyConsent,
-        }),
-      });
-      const json = (await res.json()) as { ok?: boolean; error?: string; signedIn?: boolean };
-      if (!res.ok || !json.ok) {
-        setErrorMsg(
-          json.error ||
-            (lang === "hi"
-              ? "खाता बनाने में समस्या आई।"
-              : "Could not complete signup.")
-        );
-        setLoading(false);
-        return;
-      }
-
-      // Full page load so the new session cookie is used everywhere at once
-      // (router.push + router.refresh could cancel each other and need a second click).
-      window.location.assign(json.signedIn === false ? "/login?registered=1" : "/account");
+    if (inFlight.current) return;
+    const problem: AuthMessageCode | null =
+      fullName.trim().length < 2
+        ? "bad_name"
+        : !EMAIL_PATTERN.test(email.trim())
+        ? "bad_email"
+        : passwordRules(password).some((r) => !r.ok)
+        ? "weak_password"
+        : !consent
+        ? "consent_required"
+        : null;
+    if (problem) {
+      setError(problem);
       return;
-    } catch {
-      setErrorMsg(
-        lang === "hi"
-          ? "नेटवर्क त्रुटि। आप गेस्ट मोड में ऐप का उपयोग जारी रख सकते हैं।"
-          : "Network unavailable. Continue using SehatSaarthi in guest mode."
-      );
     }
-    setLoading(false);
+
+    inFlight.current = true;
+    setError(null);
+    setState("loading");
+    const reply = await authRequest<SignedInUser>("/api/auth/signup", {
+      fullName,
+      phone,
+      email: email.trim(),
+      password,
+      privacyConsent: consent,
+      lang: l,
+    });
+    if (reply.ok && reply.signedIn && reply.user) {
+      setState("success");
+      finish();
+      return;
+    }
+    if (reply.ok) setStep("code");
+    else setError(reply.code ?? "bad_request");
+    setState("idle");
+    inFlight.current = false;
   };
 
   return (
-    <div className="mx-auto max-w-md space-y-5">
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7 space-y-5">
-        <div className="space-y-1">
-          <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-brand-700 text-white">
-            <UserPlus className="h-5 w-5" />
+    <AuthFrame lang={l} audience={audience}>
+      {step === "code" ? (
+        <CodeStep
+          lang={l}
+          email={email.trim()}
+          password={password}
+          purpose="signup"
+          onDone={finish}
+          onBack={() => setStep("details")}
+        />
+      ) : (
+        <div className="space-y-5">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              {hospital
+                ? hi ? "अस्पताल के लिए खाता" : "Account for your hospital"
+                : hi ? "मुफ़्त खाता बनाएँ" : "Create a free account"}
+            </h1>
+            <p className="mt-1 text-sm text-slate-600">
+              {hospital
+                ? hi
+                  ? "पहले अपना खाता बनाएँ। फिर सूची से अपना अस्पताल चुनें।"
+                  : "First make your own account. Then pick your hospital from our list."
+                : hi
+                ? "खाता ज़रूरी नहीं है। इससे आपके प्लान हर डिवाइस पर मिलते हैं।"
+                : "You don't have to. It keeps your plans on every device."}
+            </p>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            {lang === "hi" ? "मरीज खाता बनाएं" : "Create Patient Account"}
-          </h1>
-          <p className="text-xs text-slate-600 sm:text-sm">
-            {lang === "hi"
-              ? "केवल तभी खाता बनाएं जब आप अपने प्लान या रिपोर्ट को दूसरे डिवाइस पर सहेजना चाहते हों।"
-              : "Optional account to sync plans or opt-in parsed lab reports across devices."}
-          </p>
-        </div>
 
-        {errorMsg && (
-          <div
-            role="alert"
-            className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
-          >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
+          <AudienceTabs lang={l} value={audience} onChange={setAudience} disabled={busy} />
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <label className="block space-y-1 text-xs font-semibold text-slate-700">
-            <span>{lang === "hi" ? "पूरा नाम" : "Full name"}</span>
-            <input
-              type="text"
-              required
+          <form onSubmit={submit} noValidate className="space-y-4" aria-busy={state === "loading"}>
+            {error && (
+              <Notice kind="error">
+                {AUTH_ERRORS[error][l]}{" "}
+                {error === "cannot_create" && (
+                  <Link href={hospital ? "/login?next=/hospital/register" : "/login"} className="font-extrabold underline">
+                    {hi ? "साइन इन" : "Sign in"}
+                  </Link>
+                )}
+              </Notice>
+            )}
+
+            <Field
+              label={hospital ? (hi ? "आपका नाम" : "Your name") : hi ? "पूरा नाम" : "Full name"}
+              icon={UserRound}
+              autoComplete="name"
+              maxLength={80}
               value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder={lang === "hi" ? "उदा. अनन्या शर्मा" : "e.g. Ananya Sharma"}
-              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 focus:border-brand-700 focus:bg-white focus:outline-none"
+              disabled={busy}
+              onValue={(v) => {
+                setFullName(v);
+                clear("bad_name");
+              }}
+              invalid={error === "bad_name"}
             />
-          </label>
-
-          <label className="block space-y-1 text-xs font-semibold text-slate-700">
-            <span>{lang === "hi" ? "फ़ोन (वैकल्पिक)" : "Phone (optional)"}</span>
-            <input
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="98XXXXXXXX"
-              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 focus:border-brand-700 focus:bg-white focus:outline-none"
-            />
-          </label>
-
-          <label className="block space-y-1 text-xs font-semibold text-slate-700">
-            <span>{lang === "hi" ? "ईमेल" : "Email address"}</span>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@example.com"
-              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 focus:border-brand-700 focus:bg-white focus:outline-none"
-            />
-          </label>
-
-          <div className="space-y-1.5">
-            <label className="block space-y-1 text-xs font-semibold text-slate-700">
-              <span>{lang === "hi" ? "मजबूत पासवर्ड" : "Strong password"}</span>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 focus:border-brand-700 focus:bg-white focus:outline-none"
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                label={hospital ? (hi ? "काम का ईमेल" : "Work email") : hi ? "ईमेल" : "Email"}
+                icon={Mail}
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="name@example.com"
+                value={email}
+                disabled={busy}
+                onValue={(v) => {
+                  setEmail(v);
+                  clear("bad_email", "cannot_create", "mail_failed");
+                }}
+                invalid={error === "bad_email" || error === "mail_failed"}
               />
-            </label>
-            <div className="grid grid-cols-2 gap-1 text-[11px] text-slate-600">
-              {[
-                { ok: hasLen, label: lang === "hi" ? "कम से कम 8 अक्षर" : "8+ characters" },
-                { ok: hasUpper, label: lang === "hi" ? "1 बड़ा अक्षर (A-Z)" : "1 uppercase (A-Z)" },
-                { ok: hasLower, label: lang === "hi" ? "1 छोटा अक्षर (a-z)" : "1 lowercase (a-z)" },
-                { ok: hasDigit, label: lang === "hi" ? "1 अंक (0-9)" : "1 number (0-9)" },
-              ].map((rule) => (
-                <span
-                  key={rule.label}
-                  className={`inline-flex items-center gap-1 ${
-                    rule.ok ? "font-semibold text-emerald-700" : "text-slate-500"
-                  }`}
-                >
-                  <CheckCircle2 className="h-3 w-3 shrink-0" />
-                  {rule.label}
-                </span>
-              ))}
+              <Field
+                label={hi ? "मोबाइल (ज़रूरी नहीं)" : "Mobile (optional)"}
+                icon={Phone}
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                maxLength={20}
+                value={phone}
+                disabled={busy}
+                onValue={(v) => {
+                  setPhone(v);
+                  clear("bad_phone");
+                }}
+                invalid={error === "bad_phone"}
+              />
             </div>
-          </div>
-
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
-            <input
-              type="checkbox"
-              checked={privacyConsent}
-              onChange={(e) => setPrivacyConsent(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-700"
+            <PasswordField
+              lang={l}
+              label={hi ? "पासवर्ड बनाएँ" : "Choose a password"}
+              autoComplete="new-password"
+              value={password}
+              disabled={busy}
+              onValue={(v) => {
+                setPassword(v);
+                clear("weak_password");
+              }}
+              invalid={error === "weak_password"}
+              showRules
             />
-            <span>
-              <strong className="inline-flex items-center gap-1 text-slate-900">
-                <ShieldCheck className="h-3.5 w-3.5 text-brand-700" />
-                {lang === "hi" ? "गोपनीयता सूचना:" : "Privacy Notice:"}
-              </strong>{" "}
-              {lang === "hi"
-                ? "आपका खाता प्रोफ़ाइल Supabase में सुरक्षित रूप से सहेजा जाता है और आप /account से किसी भी समय पूरा डेटा हटा सकते हैं। लैब रिपोर्ट तभी सहेजी जाती हैं जब आप अलग से सहमति देते हैं।"
-                : "Your profile is stored only for account sync and can be wiped anytime from /account. Parsed reports are saved only if you opt in."}
-            </span>
-          </label>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-3 text-sm font-bold text-white shadow-xs hover:bg-brand-800 disabled:opacity-50"
-          >
-            <span>
-              {loading
-                ? lang === "hi"
-                  ? "खाता बन रहा है..."
-                  : "Creating account..."
-                : lang === "hi"
-                ? "खाता बनाएं"
-                : "Create account"}
-            </span>
-          </button>
-        </form>
+            <label
+              className={`flex cursor-pointer items-start gap-3 rounded-xl border bg-slate-50 p-3.5 text-sm leading-relaxed text-slate-700 ${
+                error === "consent_required" ? "border-red-400" : "border-slate-200"
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={consent}
+                disabled={busy}
+                onChange={(e) => {
+                  setConsent(e.target.checked);
+                  clear("consent_required");
+                }}
+                className="mt-0.5 h-5 w-5 shrink-0 accent-brand-700"
+              />
+              <span>
+                {hi
+                  ? "मेरा नाम, ईमेल और मोबाइल मेरे खाते के लिए सेव करें। मैं इन्हें 'मेरा खाता' से कभी भी मिटा सकता/सकती हूँ।"
+                  : "Save my name, email and mobile for my account. I can delete them any time from My account."}
+              </span>
+            </label>
 
-        <div className="space-y-2 border-t border-slate-100 pt-4 text-xs">
-          <Link
-            href="/"
-            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 font-bold text-slate-800 hover:bg-slate-100"
-          >
-            <span>{lang === "hi" ? "गेस्ट के रूप में जारी रखें" : "Continue as guest"}</span>
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-          <p className="text-center text-slate-600">
-            {lang === "hi" ? "पहले से खाता है? " : "Already have an account? "}
-            <Link href="/login" className="font-semibold text-brand-700 hover:underline">
-              {lang === "hi" ? "साइन इन करें" : "Sign in"}
+            <SubmitButton
+              state={state}
+              idle={hi ? "खाता बनाएँ" : "Create account"}
+              loading={hi ? "खाता बन रहा है…" : "Creating account…"}
+              done={hi ? "खाता बन गया" : "Account ready"}
+            />
+          </form>
+
+          <p className="border-t border-slate-100 pt-4 text-center text-sm text-slate-600">
+            {hi ? "पहले से खाता है?" : "Already have an account?"}{" "}
+            <Link
+              href={
+                hospital
+                  ? "/login?next=/hospital/register"
+                  : nextUrl
+                  ? `/login?next=${encodeURIComponent(nextUrl)}`
+                  : "/login"
+              }
+              className="font-extrabold text-brand-800 hover:underline"
+            >
+              {hi ? "साइन इन करें" : "Sign in"}
             </Link>
           </p>
         </div>
-      </section>
-    </div>
+      )}
+    </AuthFrame>
+  );
+}
+
+export default function SignupPage() {
+  return (
+    <Suspense fallback={<div className="mx-auto h-[560px] max-w-5xl animate-pulse rounded-3xl bg-slate-100" />}>
+      <SignupContent />
+    </Suspense>
   );
 }

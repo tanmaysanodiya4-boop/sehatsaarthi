@@ -5,6 +5,8 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -82,6 +84,8 @@ interface DataContextValue {
   assumptions: AssumptionSummary[];
   trustCounts: TrustCounts;
   refreshSnapshot: () => Promise<void>;
+  /** Loads hospitals by id when a link names one outside the compact list. */
+  ensureFacilities: (ids: string[]) => void;
 }
 
 const DEFAULT_FALLBACK: DataContextValue = {
@@ -104,6 +108,7 @@ const DEFAULT_FALLBACK: DataContextValue = {
     conditionsCount: 41,
   },
   refreshSnapshot: async () => {},
+  ensureFacilities: () => {},
 };
 
 const DataContext = createContext<DataContextValue>(DEFAULT_FALLBACK);
@@ -113,7 +118,7 @@ const DataContext = createContext<DataContextValue>(DEFAULT_FALLBACK);
  * layer in place while keeping seeded /data/*.json as instantaneous offline fallback.
  */
 export function DataProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<Omit<DataContextValue, "refreshSnapshot">>({
+  const [state, setState] = useState<Omit<DataContextValue, "refreshSnapshot" | "ensureFacilities">>({
     mode: "offline",
     loading: true,
     showDemoRatings: true,
@@ -167,8 +172,29 @@ export function DataProvider({ children }: { children: ReactNode }) {
     refreshSnapshot();
   }, [refreshSnapshot]);
 
+  // Extra hospitals are kept apart so a snapshot refresh does not drop them.
+  const [extra, setExtra] = useState<Hospital[]>([]);
+  const asked = useRef(new Set<string>());
+  const ensureFacilities = useCallback((ids: string[]) => {
+    const missing = ids.filter((id) => id && !asked.current.has(id));
+    if (missing.length === 0) return;
+    missing.forEach((id) => asked.current.add(id));
+    fetch(`/api/data/snapshot?ids=${missing.map(encodeURIComponent).join(",")}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.facilities)) setExtra((prev) => [...prev, ...(data.facilities as Hospital[])]);
+      })
+      .catch(() => missing.forEach((id) => asked.current.delete(id)));
+  }, []);
+
+  const facilities = useMemo(() => {
+    const known = new Set(state.facilities.map((f) => f.id));
+    const add = extra.filter((f) => !known.has(f.id));
+    return add.length > 0 ? [...state.facilities, ...add] : state.facilities;
+  }, [state.facilities, extra]);
+
   return (
-    <DataContext.Provider value={{ ...state, refreshSnapshot }}>
+    <DataContext.Provider value={{ ...state, facilities, refreshSnapshot, ensureFacilities }}>
       {children}
     </DataContext.Provider>
   );

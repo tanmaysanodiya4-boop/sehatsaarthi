@@ -73,3 +73,9 @@ export function validateStrongPassword(password: string): {
   }
   return { ok: true };
 }
+
+/** "+91 98765 43210", "098765-43210" → "9876543210". null when it isn't an Indian mobile number. */
+export function normalizeIndianPhone(input: string): string | null {
+  const digits = input.replace(/\D/g, "").replace(/^(?:0091|91|0)(?=\d{10}$)/, "");
+  return /^[6-9]\d{9}$/.test(digits) ? digits : null;
+}

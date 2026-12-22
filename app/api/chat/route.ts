@@ -10,6 +10,9 @@ import {
   validateGeminiDraft,
 } from "@/lib/assistant/responseValidator";
 import { buildRuleFallbackResponse } from "@/lib/assistant/fallbackResponder";
+import { getHospitalIndex } from "@/lib/assistant/hospitalIndex";
+import { planTask } from "@/lib/assistant/taskPlanner";
+import { sanitizeTaskContext } from "@/lib/assistant/taskContext";
 import type {
   AssistantLang,
   ChatApiRequest,
@@ -81,7 +84,7 @@ function sanitizePriorState(raw: unknown): ConversationState | undefined {
   ) {
     return undefined;
   }
-  return candidate as ConversationState;
+  return { ...candidate, taskContext: sanitizeTaskContext(candidate.taskContext) } as ConversationState;
 }
 
 export async function POST(req: NextRequest) {
@@ -146,6 +149,7 @@ export async function POST(req: NextRequest) {
 
   // 2. Context-isolated Conversation Manager
   const plan = planConversationTurn(safety, priorState);
+  plan.updatedState.taskContext = priorState?.taskContext;
   const finalize = (resp: StructuredAssistantResponse) =>
     NextResponse.json({
       ...validateFinalResponse(resp, safety, plan),
@@ -176,6 +180,52 @@ export async function POST(req: NextRequest) {
     urgency: safety.urgency,
     turnCount: priorState?.turnCount,
   });
+
+  // 3c. Tasks: open a hospital, cost, comparison or page, or answer from the Health Book (local, no cloud AI)
+  if (companion?.kind !== "medicine_question") {
+    const task = planTask({
+      text: rawMessage,
+      lang: replyLang,
+      index: getHospitalIndex(),
+      prior: priorState?.taskContext,
+      hasSymptoms,
+      midTriage,
+      urgent: safety.urgency === "urgent",
+      symptomSpecialty: safety.primarySpecialty,
+    });
+    if (task) {
+      return NextResponse.json({
+        turnId,
+        reply: task.reply,
+        replyLang: task.lang,
+        intent: "ambiguous_navigation",
+        assistantAction: "conversational_reply",
+        showClinicalCards: false,
+        reportedSummary: [],
+        unknownsAndAssumptions: [],
+        specialty: task.specialty ?? "",
+        specialtyReasoning: "",
+        urgency: safety.urgency,
+        nextSteps: [],
+        redFlags: [],
+        source: "rules",
+        matchedKeywords: [],
+        isSelfHarm: false,
+        suggestedTreatmentId: task.treatmentId,
+        links: task.links,
+        suggestions: task.suggestions,
+        task: task.task,
+        state: {
+          ...plan.updatedState,
+          stage: "casual",
+          lastQuestionTopic: undefined,
+          openPromptKind: undefined,
+          taskContext: task.context,
+        },
+      } satisfies StructuredAssistantResponse);
+    }
+  }
+
   const isUnclear =
     !hasSymptoms &&
     !midTriage &&
@@ -213,10 +263,10 @@ export async function POST(req: NextRequest) {
       // Unclear message without cloud AI: be honest and offer concrete options instead of a dead-end question.
       reply =
         replyLang === "hi"
-          ? "माफ़ कीजिए, मैं ठीक से समझ नहीं पाया। आप मुझसे बात कर सकते हैं, लक्षण बता सकते हैं, या ऐप के बारे में पूछ सकते हैं। नीचे कुछ विकल्प हैं।"
+          ? "माफ़ कीजिए, मैं ठीक से समझ नहीं पाया। आप मुझसे बात कर सकते हैं, लक्षण बता सकते हैं, या ऐप के बारे में पूछ सकते हैं। नीचे कुछ विकल्प हैं। खुलकर बात करनी हो तो Smart replies चालू कर दीजिए।"
           : replyLang === "hinglish"
-            ? "Sorry, main theek se samajh nahi paaya. Aap mujhse normal baat kar sakte ho, apne lakshan bata sakte ho, ya app ke baare mein pooch sakte ho. Neeche kuch options hain."
-            : "Sorry, I didn't quite get that. You can just chat with me, tell me a symptom, or ask how something in the app works. Here are a few ideas.";
+            ? "Sorry, main theek se samajh nahi paaya. Aap mujhse normal baat kar sakte ho, apne lakshan bata sakte ho, ya app ke baare mein pooch sakte ho. Neeche kuch options hain. Khul kar baat karni ho to Smart replies on kar dijiye."
+            : "Sorry, I didn't quite get that. You can just chat with me, tell me a symptom, or ask how something in the app works. Here are a few ideas. For open conversation, turn on Smart replies.";
     }
     const companionResponse: StructuredAssistantResponse = {
       turnId,

@@ -209,6 +209,30 @@ export interface ConversationState {
   lastSuggestedSpecialty?: string;
   summaryReportedFacts: string[];
   summaryUnknownsAndAssumptions: string[];
+  /** What the user last asked Saarthi to do (hospital, problem), for follow-ups like "kharcha?". */
+  taskContext?: TaskContext;
+}
+
+export interface TaskContext {
+  problemKey?: string;
+  treatmentId?: string;
+  hospitalId?: string;
+  city?: string;
+  /** Set when Saarthi asked "which hospital?" and waits for the answer. */
+  awaiting?: "hospital";
+  /** The hospitals offered in that question, so "Bhopal wala" picks one. */
+  options?: string[];
+  wantsCost?: boolean;
+}
+
+/** Something Saarthi does for the user: a page of this app, opened with the right filters. */
+export interface AssistantTask {
+  kind: "open_hospital" | "hospital_cost" | "compare" | "find_care" | "cost" | "open_page";
+  titleEn: string;
+  titleHi: string;
+  href: string;
+  /** Open after a short countdown the user can stop. */
+  autoOpen: boolean;
 }
 
 /**
@@ -276,6 +300,8 @@ export interface StructuredAssistantResponse {
   isSelfHarm?: boolean;
   /** In-app links for companion / app-guide answers (additive, optional). */
   links?: Array<{ href: string; labelEn: string; labelHi: string }>;
+  /** Page Saarthi opens for the user (additive, optional). */
+  task?: AssistantTask;
   /** Tap-to-send suggestion chips (additive, optional). */
   suggestions?: string[];
   /** Companion kind when the reply came from the small-talk / app-guide layer. */

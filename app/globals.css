@@ -288,3 +288,13 @@ details > :not(summary) {
   }
 }
 
+
+/* Saarthi's "opening this page" bar */
+@keyframes saarthi-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.saarthi-fill {
+  transform-origin: left;
+  animation: saarthi-fill linear forwards;
+}

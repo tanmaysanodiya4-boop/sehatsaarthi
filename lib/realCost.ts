@@ -9,7 +9,7 @@ import {
   isHospitalPmjayEmpanelled,
 } from "./data";
 import { estimate } from "./costEstimator";
-import { getCostModelArtifact } from "./costModel";
+import { rangeQuantiles } from "./costModel";
 import { haversineDistanceKm } from "./geo";
 import type { HomeTown, Hospital, RoomType, Treatment } from "./types";
 
@@ -116,7 +116,6 @@ const PMJAY_SENIOR_70_TOPUP = 500_000;
 const TRAVEL_INR_PER_KM = 8; // Blended Tier 2/3 auto/bus/shared-cab round-trip rate per km-leg
 const FOOD_LODGING_PER_ATTENDANT_DAY = 450;
 const OUTPATIENT_FOOD_PER_ATTENDANT = 150;
-const P90_Z = 1.2816;
 
 function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
@@ -150,7 +149,6 @@ export function computeRealCostCore(input: RealCostInput): CoreResult | null {
   if (!treatment || !hospital || !homeTown) return null;
 
   const factors = getCostFactors();
-  const artifact = getCostModelArtifact();
   const baseEst = estimate({
     treatmentId: treatment.id,
     city: hospital.city,
@@ -170,10 +168,8 @@ export function computeRealCostCore(input: RealCostInput): CoreResult | null {
   const low = Math.round(baseEst.range.low * ratio);
   const high = Math.round(baseEst.range.high * ratio);
 
-  // P90 high estimate using calibrated q90 residual quantile (fallback to Gaussian z*std)
-  const q90Offset =
-    artifact.intervalCalibration?.q90 ??
-    P90_Z * artifact.holdoutResidualStd;
+  // P90 high estimate from the calibrated range for this length of stay
+  const q90Offset = rangeQuantiles(treatment.typicalStayDays).q90;
   const p90 = Math.max(
     high,
     Math.round(expected * Math.exp(q90Offset))

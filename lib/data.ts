@@ -58,6 +58,25 @@ export function matchesSpecialty(candidate: string, query: string): boolean {
   return targets.includes(c);
 }
 
+/** Who to see first when no hospital in the data lists the exact department. */
+const FIRST_VISIT: Record<string, string> = {
+  Endocrinology: "General Medicine",
+  Gastroenterology: "General Medicine",
+  Dermatology: "General Medicine",
+  Psychiatry: "General Medicine",
+  Pathology: "General Medicine",
+  Neurology: "General Medicine",
+  Oncology: "General Surgery",
+  "Plastic & Burns": "General Surgery",
+  Physiotherapy: "Orthopedics",
+};
+
+/** The specialty to search for: the one asked for, or the usual first visit when nobody lists it. */
+export function searchableSpecialty(specialty: string, hospitals: Array<{ specialties: string[] }>): string {
+  if (hospitals.some((h) => h.specialties.some((s) => matchesSpecialty(s, specialty)))) return specialty;
+  return FIRST_VISIT[specialty] ?? specialty;
+}
+
 /**
  * Filters hospitals by city, category, specialty, emergency status, and text query.
  */

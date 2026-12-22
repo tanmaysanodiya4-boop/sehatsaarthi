@@ -776,9 +776,9 @@ function detectIntentSignals(
       /(?:कल\s*मर\s*जाऊं|जिंदा\s*नहीं\s*रहूं)/.test(normalizedText));
 
   const isMentalHealthConcern =
-    /\b(?:adhd|add|autism|ocd|bipolar|ptsd|depression|depressed|anxiety|panic\s+attack|insomnia|mental\s+health|psychiatrist|psychologist|counselor|counsellor|therapy|neend\s+nahi\s+aati)\b/i.test(
+    /\b(?:adhd|add|autism|ocd|bipolar|ptsd|depression|depressed|anxiety|panic\s+attack|mental\s+health|psychiatrist|psychologist|counselor|counsellor|therapy)\b/i.test(
       canonicalRomanText
-    ) || /(?:डिप्रेशन|तनाव|अनिद्रा|मानसिक\s*स्वास्थ्य)/.test(normalizedText);
+    ) || /(?:डिप्रेशन|तनाव|मानसिक\s*स्वास्थ्य)/.test(normalizedText);
 
   const adhdDetailMentioned =
     /\b(?:concentrate|concentration|focus|forgetting|forget|forgetful|distracted|restless|attention|impulsive|fidget|procrastinat|dhyan\s+nahi|bhool\s+jat)\b/i.test(

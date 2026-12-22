@@ -82,6 +82,8 @@ export async function GET() {
 
   return NextResponse.json({
     user,
+    // true = something could not be loaded, so an empty list may not really be empty
+    incomplete: !(plansRes.ok && reportsRes.ok && alertsRes.ok && apptsRes.ok),
     plans: plansRes.ok
       ? plansRes.rows.map((p) => ({ ...p, budget: Number(p.budget) }))
       : [],
@@ -139,7 +141,8 @@ export async function POST(req: NextRequest) {
            budget = EXCLUDED.budget,
            target_date = EXCLUDED.target_date,
            payload = EXCLUDED.payload,
-           updated_at = now();`,
+           updated_at = now()
+         WHERE public.patient_plans.user_id = EXCLUDED.user_id;`,
         [
           `${user.id.slice(0, 8)}-${plan.id}`,
           user.id,
@@ -169,17 +172,29 @@ export async function DELETE() {
     return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   }
 
-  // Delete all user-owned relational records explicitly, then remove auth user
-  await queryDb("DELETE FROM public.patient_plans WHERE user_id = $1;", [user.id]);
-  await queryDb("DELETE FROM public.reports WHERE user_id = $1;", [user.id]);
-  await queryDb("DELETE FROM public.hospital_claims WHERE user_id = $1;", [user.id]);
-  await queryDb("DELETE FROM public.appointment_requests WHERE patient_user_id = $1;", [user.id]);
-  await queryDb("UPDATE public.emergency_alerts SET created_by = NULL WHERE created_by = $1;", [user.id]);
-  await queryDb("DELETE FROM public.profiles WHERE id = $1;", [user.id]);
-
   const adminClient = createServiceAdminClient();
-  if (adminClient) {
-    await adminClient.auth.admin.deleteUser(user.id);
+  if (!adminClient) {
+    return NextResponse.json({ error: "Account service is offline." }, { status: 503 });
+  }
+
+  // Saved records first, then the login. Stop at the first failure, so we never say
+  // "deleted" while something is still stored.
+  for (const sql of [
+    "DELETE FROM public.patient_plans WHERE user_id = $1;",
+    "DELETE FROM public.reports WHERE user_id = $1;",
+    "DELETE FROM public.hospital_claims WHERE user_id = $1;",
+    "DELETE FROM public.appointment_requests WHERE patient_user_id = $1;",
+    "UPDATE public.emergency_alerts SET created_by = NULL WHERE created_by = $1;",
+  ]) {
+    const res = await queryDb(sql, [user.id]);
+    if (!res.ok) {
+      return NextResponse.json({ error: "Could not delete everything. Please try again." }, { status: 503 });
+    }
+  }
+  // The profile row goes with the login (ON DELETE CASCADE).
+  const { error: deleteError } = await adminClient.auth.admin.deleteUser(user.id);
+  if (deleteError) {
+    return NextResponse.json({ error: "Could not delete the login. Please try again." }, { status: 503 });
   }
 
   try {

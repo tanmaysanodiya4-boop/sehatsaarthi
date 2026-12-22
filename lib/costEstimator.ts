@@ -3,7 +3,7 @@ import {
   getCostFactors,
   getTreatmentById,
 } from "./data";
-import { predictCost, type AgeBand } from "./costModel";
+import { formulaPrice, predictCost, rangeQuantiles, type AgeBand, type ModelInput } from "./costModel";
 import type { City, CityTier, HospitalType, RoomType, Treatment } from "./types";
 
 export interface EstimateRequest {
@@ -157,13 +157,12 @@ export function estimate(req: EstimateRequest): CostEstimationOutput | null {
   const treatment = req.treatmentOverride ?? getTreatmentById(req.treatmentId);
   if (!treatment) return null;
 
-  const factors = getCostFactors();
   const cityTier = req.cityTier ?? DEFAULT_CITY_TIER[req.city] ?? "Tier 2";
   const stayDays = req.stayDays ?? treatment.typicalStayDays;
   const ageBand: AgeBand = req.ageBand ?? "18-35";
 
-  // 1. ML Ensemble Inference (GradientBoostingRegressor trained on 3,000 rows)
-  const mlResult = predictCost({
+  // 1. Hybrid estimate: pricing formula x correction learned by gradient boosting
+  const modelInput: ModelInput = {
     treatment_id: treatment.id,
     city: req.city,
     city_tier: cityTier,
@@ -171,25 +170,23 @@ export function estimate(req: EstimateRequest): CostEstimationOutput | null {
     room_type: req.roomType,
     stay_days: stayDays,
     patient_age_band: ageBand,
-  });
+    base_price: treatment.basePrice,
+  };
+  const mlResult = predictCost(modelInput);
 
   const mlEstimate = mlResult.predictedInr;
 
   // 2. Transparent Formula Baseline: base × city × hospitalType × room
-  const cFactor = factors.cityFactors[req.city] ?? 1.0;
-  const hFactor = factors.hospitalTypeFactors[req.hospitalType] ?? 1.0;
-  const rFactor = factors.roomFactors[req.roomType] ?? 1.0;
-  const formulaBaseline = Math.round(
-    treatment.basePrice * cFactor * hFactor * rFactor
-  );
+  const formulaBaseline = Math.round(formulaPrice(modelInput));
 
-  // 3. Confidence Interval: estimate × (1 ± k × residualStd), minimum ±15%
-  const k = 1.25;
-  const rawBand = k * mlResult.holdoutResidualStd;
-  const bandFraction = Math.max(0.15, rawBand);
-  const low = Math.round(mlEstimate * (1 - bandFraction));
-  const high = Math.round(mlEstimate * (1 + bandFraction));
-  const bandPercent = Math.round(bandFraction * 100);
+  // 3. 80% range measured on held-out cases, never narrower than ±15%
+  //    (the training data is synthetic, so real bills will vary at least that much).
+  const { q10, q90 } = rangeQuantiles(stayDays);
+  const lowFraction = Math.max(0.15, 1 - Math.exp(q10));
+  const highFraction = Math.max(0.15, Math.exp(q90) - 1);
+  const low = Math.round(mlEstimate * (1 - lowFraction));
+  const high = Math.round(mlEstimate * (1 + highFraction));
+  const bandPercent = Math.round(Math.max(lowFraction, highFraction) * 100);
 
   // 4. Data-driven Confidence % based on empirical training support
   const support = mlResult.comboSupport;
@@ -235,27 +232,11 @@ export function estimate(req: EstimateRequest): CostEstimationOutput | null {
 
   // 7. Cross-city mini comparison (Bhopal vs Indore vs Jabalpur)
   const cityComparison: CityCostComparisonItem[] = getCities().map((c) => {
-    const cityMl = predictCost({
-      treatment_id: treatment.id,
-      city: c,
-      city_tier: DEFAULT_CITY_TIER[c],
-      hospital_type: req.hospitalType,
-      room_type: req.roomType,
-      stay_days: stayDays,
-      patient_age_band: ageBand,
-    }).predictedInr;
-
-    const cityFormula = Math.round(
-      treatment.basePrice *
-        (factors.cityFactors[c] ?? 1.0) *
-        hFactor *
-        rFactor
-    );
-
+    const cityInput: ModelInput = { ...modelInput, city: c, city_tier: DEFAULT_CITY_TIER[c] };
     return {
       city: c,
-      mlEstimate: cityMl,
-      formulaBaseline: cityFormula,
+      mlEstimate: predictCost(cityInput).predictedInr,
+      formulaBaseline: Math.round(formulaPrice(cityInput)),
     };
   });
 

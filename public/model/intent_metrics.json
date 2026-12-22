@@ -1,0 +1,21 @@
+{
+  "modelType": "TF-IDF character n-grams + logistic regression",
+  "intents": [
+    "booking",
+    "chat",
+    "compare",
+    "cost",
+    "find_care",
+    "health_info",
+    "hospital_care",
+    "open_page",
+    "scheme",
+    "symptom"
+  ],
+  "trainSentences": 2002,
+  "testSentences": 246,
+  "accuracy": 0.8455,
+  "macroF1": 0.8429,
+  "guessBaseline": 0.1016,
+  "note": "Sentences were written by language models, not collected from real users."
+}

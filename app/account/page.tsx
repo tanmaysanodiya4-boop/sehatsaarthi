@@ -24,7 +24,7 @@ interface AccountPayload {
   user: {
     id: string;
     email: string;
-    role: string;
+    role: "patient" | "hospital_staff" | "admin";
     fullName: string;
     phone: string | null;
     facilityId: string | null;
@@ -40,6 +40,7 @@ interface AccountPayload {
     budget: number;
     target_date: string | null;
   }>;
+  incomplete?: boolean;
   reports: Array<{
     id: string;
     title: string;
@@ -75,6 +76,7 @@ export default function AccountPage() {
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const loadAccount = useCallback(async () => {
     setLoading(true);
@@ -84,8 +86,16 @@ export default function AccountPage() {
         router.push("/login?next=/account");
         return;
       }
+      if (!res.ok) throw new Error("account load failed");
       const json = (await res.json()) as AccountPayload;
       setData(json);
+      if (json.incomplete) {
+        setErrorMsg(
+          lang === "hi"
+            ? "कुछ जानकारी नहीं खुली। पेज फिर से खोलें। आपका डेटा सुरक्षित है।"
+            : "Some of your data could not be loaded. Please reload the page. Your data is safe."
+        );
+      }
     } catch {
       setErrorMsg(
         lang === "hi"
@@ -142,18 +152,23 @@ export default function AccountPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ everywhere: true }),
     });
-    router.push("/login");
-    router.refresh();
+    window.location.assign("/login");
   };
 
   const handleDeleteAccount = async () => {
-    const res = await fetch("/api/account", { method: "DELETE" });
-    if (res.ok) {
-      router.push("/");
-      router.refresh();
-    } else {
-      setErrorMsg("Unable to delete account right now.");
+    setDeleting(true);
+    const res = await fetch("/api/account", { method: "DELETE" }).catch(() => null);
+    if (res?.ok) {
+      window.location.assign("/");
+      return;
     }
+    setDeleting(false);
+    setErrorMsg(
+      lang === "hi"
+        ? "खाता पूरा नहीं हट सका। कृपया फिर से कोशिश करें।"
+        : "The account could not be fully deleted. Please try again."
+    );
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   if (loading) {
@@ -193,8 +208,14 @@ export default function AccountPage() {
               </h1>
               <p className="text-xs text-slate-600">
                 {data.user.email} ·{" "}
-                <span className="font-bold uppercase text-brand-700">
-                  {data.user.role}
+                <span className="font-bold text-brand-700">
+                  {
+                    {
+                      patient: lang === "hi" ? "मरीज़" : "Patient",
+                      hospital_staff: lang === "hi" ? "अस्पताल स्टाफ़" : "Hospital staff",
+                      admin: lang === "hi" ? "एडमिन" : "Admin",
+                    }[data.user.role]
+                  }
                 </span>
                 {data.user.facilityName ? ` · ${data.user.facilityName}` : ""}
               </p>
@@ -439,7 +460,8 @@ export default function AccountPage() {
             <button
               type="button"
               onClick={handleDeleteAccount}
-              className="min-h-[40px] rounded-xl bg-red-700 px-4 py-2 text-xs font-bold text-white"
+              disabled={deleting}
+              className="disabled:opacity-60 min-h-[40px] rounded-xl bg-red-700 px-4 py-2 text-xs font-bold text-white"
             >
               {lang === "hi" ? "हाँ, स्थायी रूप से हटाएं" : "Yes, permanently delete everything"}
             </button>

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import dotenv from "dotenv";
 import { Pool } from "pg";
+import { NextRequest } from "next/server";
 import { computeQualityScore } from "../qualityIndex";
 import { computeProcedurePrice } from "../procedurePrice";
 import { rankHospitals, DEFAULT_PREFERENCES } from "../recommend";
@@ -115,7 +116,7 @@ async function runTests() {
   const savedPool = g.__sehatPgPool;
   delete g.__sehatPgPool;
 
-  const fallbackRes = await getSnapshot();
+  const fallbackRes = await getSnapshot(new NextRequest("http://localhost/api/data/snapshot"));
   assert.equal(fallbackRes.status, 200);
   const fallbackJson = (await fallbackRes.json()) as {
     mode: string;
