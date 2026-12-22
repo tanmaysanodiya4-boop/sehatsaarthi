@@ -15,6 +15,17 @@ dotenv.config({ path: path.resolve(process.cwd(), ".env.local") });
 const DEMO_PASSWORD =
   process.env.DEMO_ACCOUNT_PASSWORD?.trim() || "SehatDemo#2026";
 
+/** The admin account has real power over the live data, so its password is never in the code. */
+const ADMIN_PASSWORD = process.env.ADMIN_ACCOUNT_PASSWORD?.trim() || "";
+
+function passwordFor(spec: DemoAccountSpec): string {
+  if (spec.role !== "admin") return DEMO_PASSWORD;
+  if (ADMIN_PASSWORD.length < 12 || ADMIN_PASSWORD === DEMO_PASSWORD) {
+    throw new Error("Set ADMIN_ACCOUNT_PASSWORD (12+ characters, not the demo password) in .env.local first.");
+  }
+  return ADMIN_PASSWORD;
+}
+
 interface DemoAccountSpec {
   email: string;
   role: "patient" | "hospital_staff" | "admin";
@@ -137,7 +148,7 @@ async function ensureAuthUser(
   const existingId = existingUsersMap.get(spec.email.toLowerCase());
   if (existingId) {
     const { error } = await supabaseAdmin.auth.admin.updateUserById(existingId, {
-      password: DEMO_PASSWORD,
+      password: passwordFor(spec),
       email_confirm: true,
       user_metadata: { full_name: spec.fullName, phone: spec.phone },
     });
@@ -149,7 +160,7 @@ async function ensureAuthUser(
 
   const { data, error } = await supabaseAdmin.auth.admin.createUser({
     email: spec.email,
-    password: DEMO_PASSWORD,
+    password: passwordFor(spec),
     email_confirm: true,
     user_metadata: { full_name: spec.fullName, phone: spec.phone },
   });

@@ -40,7 +40,7 @@ Optional, for live data and AI, in `.env.local`: `DATABASE_URL`, `SUPABASE_URL`,
 
 To send emails (signup codes, password reset, hospital requests), add `SMTP_USER` and `SMTP_PASS`. With Gmail, `SMTP_PASS` is a Google app password. Other providers also need `SMTP_HOST` and `SMTP_PORT`. Without these, accounts open at once without an email check and password reset is off.
 
-To set up the database: `npm run db:migrate`, then `npm run db:seed-demo` (creates demo patient, admin and hospital accounts). For a demo, use the production build: `npm run build && npm start`.
+To set up the database: `npm run db:migrate`, then `npm run db:seed-demo` (creates demo patient, admin and hospital accounts; set `ADMIN_ACCOUNT_PASSWORD` in `.env.local` first). For a demo, use the production build: `npm run build && npm start`.
 
 ## Honest limits
 

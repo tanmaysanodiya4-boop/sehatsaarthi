@@ -375,7 +375,7 @@ export default function DemoModePage() {
             <h2 className="mt-1.5 text-base font-bold text-slate-900">
               {lang === "hi"
                 ? "रोल-आधारित डेमो लॉगिन क्रेडेंशियल (`/login`)"
-                : "Role-Based Demo Credentials (Test /account, /portal, /admin)"}
+                : "Role-Based Demo Credentials (Test /account and /portal)"}
             </h2>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -393,10 +393,9 @@ export default function DemoModePage() {
             </Link>
           </div>
         </div>
-        <div className="grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
           {[
             { role: "Patient", email: "patient.demo@sehatsaarthi.in", dest: "/account" },
-            { role: "Admin", email: "admin.demo@sehatsaarthi.in", dest: "/admin" },
             { role: "Bhopal Staff", email: "staff.bhopal@sehatsaarthi.in", dest: "/portal" },
             { role: "Tier 2 Staff (Indore)", email: "staff.tier2@sehatsaarthi.in", dest: "/portal" },
             { role: "Tier 3 Staff (Vidisha)", email: "staff.tier3@sehatsaarthi.in", dest: "/portal" },
