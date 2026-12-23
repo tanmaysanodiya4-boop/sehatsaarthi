@@ -11,7 +11,7 @@ export interface HospitalFilterState {
   type: HospitalType | "All";
   districtId: string;
   careLevel: number | 0; // 0 = All levels
-  maxDistanceKm: number; // 25 = within 25km; 500 = Any
+  maxDistanceKm: number; // 500 = Any (the default)
   maxEstimatedCost: number; // 200000 = Any
   emergencyOnly: boolean;
   minRating: number;
@@ -24,7 +24,7 @@ export const DEFAULT_FILTERS: HospitalFilterState = {
   type: "All",
   districtId: "All",
   careLevel: 0,
-  maxDistanceKm: 25,
+  maxDistanceKm: 500,
   maxEstimatedCost: 200000,
   emergencyOnly: false,
   minRating: 0,

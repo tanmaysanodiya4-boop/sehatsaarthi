@@ -9,7 +9,7 @@ A healthcare guide for Tier 2 / Tier 3 India, in Hindi and English. It helps a p
 | Feature | What it does |
 |---|---|
 | **Saarthi AI** (`/assistant`, floating chat on every page) | Understands Hindi, English and Hinglish. Suggests the right specialist and how urgent it is. Does tasks too: "AIIMS Bhopal me diabetes ka ilaaj" opens that hospital, and it can open costs, comparisons and pages. A built-in safety check catches danger signs (chest pain, self-harm) before the AI answers. Guidance only, not a diagnosis. |
-| **Asli Kharcha** (`/cost`) | Shows the *real* cost of treatment: the hospital bill plus travel, stay, food and lost wages, and which government scheme can help. Change your choices, then press **Calculate**. |
+| **Asli Kharcha** (`/cost`) | Shows the *real* cost of treatment: the hospital bill plus travel, stay and food, and which government scheme can help. Change your choices, then press **Calculate**. |
 | **Find care** (`/find-care`) | 14,889 hospital and clinic locations from OpenStreetMap, sorted by distance, with filters, a map and doctors. |
 | **Compare** (`/compare`) | Compare up to **8 hospitals** side by side, with 4 charts: score, real cost vs distance, bill breakdown and a criteria radar. **Calculate Asli Kharcha** on any hospital opens its full real cost. |
 | **Emergency** (`/emergency`) | One tap alerts your saved hospitals (up to 3) and the nearest ones. Shows who accepted and a live ambulance ETA (distance ÷ 45 km/h). *Demo: hospitals are not connected yet. In a real emergency call 108.* |
@@ -20,7 +20,7 @@ A healthcare guide for Tier 2 / Tier 3 India, in Hindi and English. It helps a p
 | **Accounts** (`/signup`, `/login`) | Optional for patients. Separate paths for patients and hospital staff. A code sent by email confirms the address and resets a forgotten password. Hospitals get the portal only after our team approves them. |
 | **Honest data** (`/trust`) | Every number says where it came from: real, modeled or demo. The model card shows the cost model's real accuracy. |
 
-The app also works on phones, can be installed as an app (PWA), and falls back to built-in demo data when offline.
+The side menu has a light / dark mode switch. The app also works on phones, can be installed as an app (PWA), and falls back to built-in demo data when offline.
 
 ## Tech
 

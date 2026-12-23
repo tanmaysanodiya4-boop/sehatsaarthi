@@ -66,10 +66,12 @@ export default function RootLayout({
       className={`${sans.variable} ${display.variable} ${notoDevanagari.variable}`}
     >
       <head>
+        {/* The site has its own dark mode, so the Dark Reader extension should not recolour it. */}
+        <meta name="darkreader-lock" />
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{var l=localStorage.getItem('sehatsaarthi_lang');if(l==='hi'||l==='en'){document.documentElement.lang=l;}}catch(e){}",
+              "try{var l=localStorage.getItem('sehatsaarthi_lang');if(l==='hi'||l==='en'){document.documentElement.lang=l;}if(localStorage.getItem('sehatsaarthi_theme')==='dark'){document.documentElement.classList.add('dark');}}catch(e){}",
           }}
         />
       </head>

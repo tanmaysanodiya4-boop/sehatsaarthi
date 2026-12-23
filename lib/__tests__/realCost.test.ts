@@ -3,7 +3,7 @@
  * 1. Empanelled hospital + eligible patient
  * 2. Non-empanelled hospital + empanelled lever
  * 3. 70+ senior patient (₹5L + ₹5L separate senior top-up)
- * 4. Far village vs nearby town travel & wage impact
+ * 4. Far village vs nearby town travel impact
  */
 
 import { calculateRealCost } from "../realCost";
@@ -22,7 +22,6 @@ function main() {
     roomType: "general",
     homeTownId: "twn-sehore",
     attendants: 1,
-    dailyWageLost: 500,
     savings: 40000,
     eligibility: {
       hasAyushmanCard: "yes",
@@ -55,7 +54,6 @@ function main() {
     roomType: "semi-private",
     homeTownId: "twn-dewas",
     attendants: 2,
-    dailyWageLost: 600,
     savings: 50000,
     eligibility: {
       hasAyushmanCard: "yes",
@@ -84,7 +82,6 @@ function main() {
     roomType: "private",
     homeTownId: "twn-bhp-city",
     attendants: 1,
-    dailyWageLost: 0,
     savings: 100000,
     eligibility: {
       hasAyushmanCard: "not_sure",
@@ -115,7 +112,6 @@ function main() {
     roomType: "general",
     homeTownId: "twn-mandla",
     attendants: 2,
-    dailyWageLost: 500,
     savings: 15000,
     eligibility: {
       hasAyushmanCard: "no",
@@ -130,7 +126,6 @@ function main() {
     roomType: "general",
     homeTownId: "twn-jbp-city",
     attendants: 2,
-    dailyWageLost: 500,
     savings: 15000,
     eligibility: {
       hasAyushmanCard: "no",

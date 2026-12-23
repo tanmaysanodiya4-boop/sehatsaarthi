@@ -401,7 +401,7 @@ export const dictionaries = {
       badge: "Signature Feature · True Out-of-Pocket Engine",
       title: "Asli Kharcha (Real Cost)",
       subtitle:
-        "See past hospital sticker prices: factor in Ayushman PM-JAY, private insurance, Jan Aushadhi generics, travel, attendant stay, and lost daily wages.",
+        "See past hospital sticker prices: factor in Ayushman PM-JAY, private insurance, Jan Aushadhi generics, travel, and attendant food and stay.",
       steps: [
         "Treatment & Hospital",
         "Home Town & Family",
@@ -415,10 +415,9 @@ export const dictionaries = {
       hospitalLabel: "Hospital",
       empanelledBadge: "PM-JAY Empanelled (Synthetic)",
       notEmpanelledBadge: "Not PM-JAY Empanelled",
-      step2Title: "2. Home Town, Travel & Lost Wages",
+      step2Title: "2. Home Town & Travel",
       homeTownLabel: "Your Home Town / Village",
       attendantsLabel: "Family Attendants Travelling (0–3)",
-      dailyWageLabel: "Daily Wage Lost (₹ / day)",
       savingsLabel: "Available Savings (₹, Optional)",
       step3Title: "3. Ayushman PM-JAY Self-Check & Insurance",
       ayushmanCardLabel: "Do you have an Ayushman Bharat (PM-JAY) card?",
@@ -442,13 +441,12 @@ export const dictionaries = {
         scheme: "− PM-JAY Cover",
         insurance: "− Insurance",
         generics: "− Jan Aushadhi",
-        indirect: "+ Travel/Stay/Wages",
+        indirect: "+ Travel/Food/Stay",
         real: "= Asli Kharcha",
       },
       indirectBreakdownTitle: "Hidden Indirect Costs Included",
       travelLabel: "Travel",
       lodgingLabel: "Attendant Food & Stay",
-      wagesLabel: "Lost Wages",
       tripsUnit: "trips",
       affordabilityTitle: "Family Affordability Check",
       affordabilityStatuses: {
@@ -465,7 +463,7 @@ export const dictionaries = {
       savedToPlanNotice: "Saved real-cost budget to pending plan!",
       compactTitle: "Check Your Asli Kharcha (Real Out-of-Pocket)",
       compactSub:
-        "Factor in Ayushman PM-JAY, Jan Aushadhi generics, village travel, attendant stay & lost wages.",
+        "Factor in Ayushman PM-JAY, Jan Aushadhi generics, village travel & attendant stay.",
       compactCta: "Calculate Asli Kharcha",
       disclaimers: [
         "Hospital prices are modeled estimates and PM-JAY empanelment / coverage flags are illustrative unless verified — not real quotes.",
@@ -1096,7 +1094,7 @@ export const dictionaries = {
       badge: "प्रमुख सुविधा · वास्तविक जेब खर्च इंजन",
       title: "असली खर्च (Real Cost)",
       subtitle:
-        "अस्पताल के स्टीकर मूल्य से आगे देखें: आयुष्मान PM-JAY, निजी बीमा, जन औषधि जेनेरिक दवाइयां, यात्रा, ठहरने और दिहाड़ी नुकसान को जोड़ें।",
+        "अस्पताल के स्टीकर मूल्य से आगे देखें: आयुष्मान PM-JAY, निजी बीमा, जन औषधि जेनेरिक दवाइयां, यात्रा और ठहरने का खर्च जोड़ें।",
       steps: [
         "उपचार और अस्पताल",
         "शहर/गांव और परिवार",
@@ -1110,10 +1108,9 @@ export const dictionaries = {
       hospitalLabel: "अस्पताल",
       empanelledBadge: "PM-JAY सूचीबद्ध (सिंथेटिक)",
       notEmpanelledBadge: "PM-JAY सूचीबद्ध नहीं",
-      step2Title: "2. गृह नगर/गांव, यात्रा और मजदूरी नुकसान",
+      step2Title: "2. गृह नगर/गांव और यात्रा",
       homeTownLabel: "आपका शहर / कस्बा / गांव",
       attendantsLabel: "साथ जाने वाले परिजन (0–3)",
-      dailyWageLabel: "दैनिक मजदूरी नुकसान (₹ / दिन)",
       savingsLabel: "उपलब्ध बचत (₹, वैकल्पिक)",
       step3Title: "3. आयुष्मान PM-JAY स्व-जांच और बीमा",
       ayushmanCardLabel: "क्या आपके पास आयुष्मान भारत (PM-JAY) कार्ड है?",
@@ -1137,13 +1134,12 @@ export const dictionaries = {
         scheme: "− आयुष्मान कवर",
         insurance: "− बीमा",
         generics: "− जन औषधि",
-        indirect: "+ यात्रा/ठहरना/मजदूरी",
+        indirect: "+ यात्रा/खाना/ठहरना",
         real: "= असली खर्च",
       },
       indirectBreakdownTitle: "जुड़े हुए अप्रत्यक्ष खर्च",
       travelLabel: "यात्रा खर्च",
       lodgingLabel: "परिजन भोजन व ठहराव",
-      wagesLabel: "मजदूरी नुकसान",
       tripsUnit: "फेरे",
       affordabilityTitle: "परिवार की आर्थिक क्षमता जांच",
       affordabilityStatuses: {
@@ -1160,7 +1156,7 @@ export const dictionaries = {
       savedToPlanNotice: "असली खर्च बजट प्रारंभिक प्लान में सहेजा गया!",
       compactTitle: "अपना असली खर्च (Real Out-of-Pocket) जानें",
       compactSub:
-        "आयुष्मान PM-JAY, जन औषधि जेनेरिक, गांव से यात्रा और दिहाड़ी नुकसान जोड़कर सही बजट देखें।",
+        "आयुष्मान PM-JAY, जन औषधि जेनेरिक, गांव से यात्रा और ठहरने का खर्च जोड़कर सही बजट देखें।",
       compactCta: "असली खर्च देखें",
       disclaimers: [
         "अस्पताल कीमतें मॉडल अनुमान हैं और PM-JAY सूचीबद्धता/कवरेज फ्लैग सत्यापन तक सांकेतिक हैं — असली कोटेशन नहीं।",

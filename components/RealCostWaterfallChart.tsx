@@ -112,7 +112,7 @@ function CostCandleShape({
 
 /**
  * Stock-market-style real-cost progression chart showing how deductions (PM-JAY,
- * insurance, Jan Aushadhi generics) and indirect costs (travel, stay, wages)
+ * insurance, Jan Aushadhi generics) and indirect costs (travel, food, stay)
  * move the bill from Sticker Price to Real Out-of-Pocket Cost.
  */
 export function RealCostWaterfallChart({

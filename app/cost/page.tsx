@@ -281,7 +281,6 @@ function MergedCostContent() {
     situation.ageBand,
     situation.age70Plus,
     situation.attendants,
-    situation.dailyWageLost,
     situation.savings,
     situation.hasAyushmanCard,
     situation.incomeBand,
@@ -308,7 +307,10 @@ function MergedCostContent() {
   // Auto-calculate while the page (and any URL overrides) settle, then hand control to the button.
   useEffect(() => {
     if (!hydrated || !selectedTreatment) return;
-    if (autoCalcOpen || calcOnNextChange.current) {
+    // Live hospital data can arrive late and swap the hospital: that is not the user's edit.
+    const onlyDataChanged =
+      calc !== null && JSON.stringify(calc.situation) === JSON.stringify(situation);
+    if (autoCalcOpen || calcOnNextChange.current || onlyDataChanged) {
       calcOnNextChange.current = false;
       runCalculation();
     }
@@ -359,7 +361,6 @@ function MergedCostContent() {
       roomType: situation.roomType,
       homeTownId: selectedHomeTown?.id ?? situation.homeTownId,
       attendants: situation.attendants,
-      dailyWageLost: situation.dailyWageLost,
       savings: situation.savings,
       eligibility: {
         hasAyushmanCard: situation.hasAyushmanCard,
@@ -464,8 +465,8 @@ function MergedCostContent() {
         </h1>
         <p className="mt-1.5 max-w-3xl text-xs leading-relaxed text-slate-600 sm:text-sm">
           {lang === "hi"
-            ? "एक ही फॉर्म से अस्पताल का अनुमानित बिल (Sticker Price), आयुष्मान/जन औषधि कटौती, यात्रा व मज़दूरी नुकसान के बाद असली खर्च देखें।"
-            : "One unified calculator for ML hospital sticker estimates, PM-JAY & Jan Aushadhi reductions, and indirect travel, lodging, and wage impact."}
+            ? "एक ही फॉर्म से अस्पताल का अनुमानित बिल (Sticker Price), आयुष्मान/जन औषधि कटौती, यात्रा, ठहरने व खाने के खर्च के बाद असली खर्च देखें।"
+            : "One unified calculator for ML hospital sticker estimates, PM-JAY & Jan Aushadhi reductions, and travel, food and lodging costs."}
         </p>
       </div>
 
@@ -545,7 +546,9 @@ function MergedCostContent() {
       {/* Main Grid: Progressive 3-Step Form + Segmented Output */}
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left: Progressive Form */}
-        <section className="min-w-0 space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-4 h-fit lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto xl:col-span-3">
+        <section className="min-w-0 space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-4 h-fit lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100vh-6rem)] lg:flex-col 2xl:col-span-3">
+          {/* Only the fields scroll on desktop; the Calculate button stays below them. */}
+          <div className="space-y-5 lg:-mr-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3 lg:[scrollbar-width:thin]">
           {/* Step 1: Treatment & Place */}
           <div className="space-y-3 border-b border-slate-100 pb-4">
             <div className="text-xs font-extrabold uppercase tracking-wider text-brand-700">
@@ -817,7 +820,7 @@ function MergedCostContent() {
                       className="min-h-[38px] w-full rounded-xl border border-slate-200 px-2.5 font-semibold"
                     />
                   </div>
-                  <div>
+                  <div className="col-span-2">
                     <label className="mb-1 block font-semibold text-slate-700">
                       {ak.attendantsLabel}
                     </label>
@@ -837,32 +840,15 @@ function MergedCostContent() {
                       className="min-h-[38px] w-full rounded-xl border border-slate-200 px-2.5 font-semibold"
                     />
                   </div>
-                  <div>
-                    <label className="mb-1 block font-semibold text-slate-700">
-                      {ak.dailyWageLabel}
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      value={situation.dailyWageLost}
-                      onChange={(e) =>
-                        updateSituation({
-                          dailyWageLost: Math.max(
-                            0,
-                            Number(e.target.value) || 0
-                          ),
-                        })
-                      }
-                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-2.5 font-semibold"
-                    />
-                  </div>
                 </div>
               </div>
             )}
           </div>
 
+          </div>
+
           {/* Calculate (results only change when pressed) */}
-          <div className="sticky bottom-20 z-10 -mx-1 rounded-2xl bg-white/95 p-1 backdrop-blur md:bottom-4">
+          <div className="shrink-0 border-t border-slate-100 pt-4">
             <button
               type="button"
               onClick={handleCalculate}
@@ -885,7 +871,7 @@ function MergedCostContent() {
         </section>
 
         {/* Right: Segmented Control + Active View */}
-        <div id="cost-results" className="relative min-w-0 scroll-mt-20 space-y-5 lg:col-span-8 xl:col-span-9">
+        <div id="cost-results" className="relative min-w-0 scroll-mt-20 space-y-5 lg:col-span-8 2xl:col-span-9">
           {fromCompare && calcHospital && urlHospitalApplied.current === calcHospital.id && (
             <div
               role="status"
@@ -1179,12 +1165,6 @@ function MergedCostContent() {
                         <span className="text-slate-600">Food & lodging</span>
                         <span className="font-bold">
                           {formatInr(realResult.indirectCosts.lodgingAndFood)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-600">Lost daily wages</span>
-                        <span className="font-bold">
-                          {formatInr(realResult.indirectCosts.lostWages)}
                         </span>
                       </div>
                     </div>

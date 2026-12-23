@@ -143,10 +143,10 @@ export const APP_GUIDE: GuideTopic[] = [
   {
     id: "asli_kharcha",
     match: /\b(asli\s+kharcha|asli\s+kharch|real\s+cost|out[\s-]of[\s-]pocket|sticker\s+price)\b|असली\s*खर्च/i,
-    en: "Asli Kharcha shows what you are likely to actually pay, not just the hospital's sticker price. It takes off Ayushman / PM-JAY or insurance cover and adds travel, the attendant's stay and lost daily wages. Open Cost and choose the Real cost view.",
+    en: "Asli Kharcha shows what you are likely to actually pay, not just the hospital's sticker price. It takes off Ayushman / PM-JAY or insurance cover and adds travel and the attendant's food and stay. Open Cost and choose the Real cost view.",
     hinglish:
-      "Asli Kharcha batata hai ki aapko asal mein kitna dena padega, sirf hospital ka sticker price nahi. Ayushman / PM-JAY ya insurance cover kam karta hai, aur travel, saath rehne wale ka kharcha aur roz ki kamai ka nuksaan jodta hai. Cost page par Real cost view chuniye.",
-    hi: "असली खर्च बताता है कि आपको असल में कितना देना पड़ेगा, सिर्फ अस्पताल की स्टिकर कीमत नहीं। आयुष्मान / PM-JAY या बीमा कवर घटाता है और यात्रा, साथ रहने वाले का खर्च और रोज़ की कमाई का नुकसान जोड़ता है। Cost पेज पर Real cost व्यू चुनें।",
+      "Asli Kharcha batata hai ki aapko asal mein kitna dena padega, sirf hospital ka sticker price nahi. Ayushman / PM-JAY ya insurance cover kam karta hai, aur travel aur saath rehne wale ke khane-rehne ka kharcha jodta hai. Cost page par Real cost view chuniye.",
+    hi: "असली खर्च बताता है कि आपको असल में कितना देना पड़ेगा, सिर्फ अस्पताल की स्टिकर कीमत नहीं। आयुष्मान / PM-JAY या बीमा कवर घटाता है और यात्रा और साथ रहने वाले के खाने-रहने का खर्च जोड़ता है। Cost पेज पर Real cost व्यू चुनें।",
     links: [{ href: "/cost?view=real", labelEn: "Open Asli Kharcha", labelHi: "असली खर्च खोलें" }],
   },
   {

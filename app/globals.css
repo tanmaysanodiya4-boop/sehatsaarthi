@@ -4,6 +4,7 @@
 
 @layer base {
   html {
+    color-scheme: only light;
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
     overflow-x: hidden;
@@ -31,7 +32,7 @@
 
   body {
     background-color: rgb(var(--cream));
-    color: #0f172a;
+    color: rgb(var(--tx-slate-900));
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     overflow-x: hidden;
   }
@@ -297,4 +298,68 @@ details > :not(summary) {
 .saarthi-fill {
   transform-origin: left;
   animation: saarthi-fill linear forwards;
+}
+
+
+/* ---------- Dark mode ----------
+   Class colours come from theme.palette.ts. This part covers charts, maps and native controls. */
+@media screen {
+  html.dark {
+    color-scheme: dark;
+  }
+  .dark :is(a, button, input, select, textarea):focus-visible {
+    outline-color: rgb(var(--brand-300));
+  }
+  .dark .animate-pulse[class*="rounded-xl"],
+  .dark .animate-pulse[class*="rounded-2xl"] {
+    background-image: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.07) 50%, transparent 100%);
+  }
+
+  /* Charts: axis text, grid lines, tooltips and the dark green series */
+  .dark .recharts-text,
+  .dark .recharts-label {
+    fill: rgb(var(--tx-slate-600)) !important;
+  }
+  .dark .recharts-wrapper :is([stroke="#E2E8F0"], [stroke="#CBD5E1"]) {
+    stroke: rgb(var(--bd-slate-200));
+  }
+  .dark .recharts-wrapper [stroke="#0F172A"] {
+    stroke: rgb(var(--tx-slate-900));
+  }
+  .dark .recharts-wrapper [fill="#275636"] {
+    fill: rgb(var(--brand-400));
+  }
+  .dark .recharts-wrapper [stroke="#275636"] {
+    stroke: rgb(var(--brand-400));
+  }
+  .dark .recharts-wrapper [fill="#475569"] {
+    fill: #8fa3b8;
+  }
+  .dark .recharts-tooltip-cursor {
+    fill-opacity: 0.08;
+  }
+  .dark .recharts-default-tooltip {
+    background-color: rgb(var(--bg-slate-50)) !important;
+    border-color: rgb(var(--bd-slate-300)) !important;
+  }
+  .dark .recharts-default-tooltip :is(.recharts-tooltip-label, .recharts-tooltip-item) {
+    color: rgb(var(--tx-slate-900)) !important;
+  }
+
+  .dark .recharts-legend-item-text {
+    color: rgb(var(--tx-slate-700)) !important;
+  }
+
+  /* Maps */
+  .dark .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88);
+  }
+  .dark .leaflet-container {
+    background: rgb(var(--bg-slate-100));
+  }
+  .dark :is(.leaflet-popup-content-wrapper, .leaflet-popup-tip, .leaflet-bar a, .leaflet-control-attribution, .leaflet-tooltip) {
+    background-color: rgb(var(--card)) !important;
+    border-color: rgb(var(--line)) !important;
+    color: rgb(var(--tx-slate-800)) !important;
+  }
 }

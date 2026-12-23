@@ -22,7 +22,7 @@ import type { AyushmanCardStatus, IncomeBand } from "@/lib/realCost";
 
 /**
  * Compact shared situation bar + slide-over drawer so the patient answers
- * their treatment, town, room, Ayushman, age 70+, wage & savings ONCE
+ * their treatment, town, room, Ayushman, age 70+ & savings ONCE
  * across Cost, Compare, Find Care, Scan & Assistant.
  */
 export function SituationBar({
@@ -272,7 +272,7 @@ export function SituationBar({
                 />
               </label>
 
-              {/* Savings, Insurance, Attendants, Wage */}
+              {/* Savings, Insurance, Attendants */}
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block font-bold text-slate-700">
@@ -311,7 +311,7 @@ export function SituationBar({
                     className="min-h-[42px] w-full rounded-xl border border-slate-200 px-3 font-semibold"
                   />
                 </div>
-                <div>
+                <div className="sm:col-span-2">
                   <label className="mb-1 block font-bold text-slate-700">
                     {lang === "hi" ? "साथ जाने वाले परिजन (0–3)" : "Attendants (0–3)"}
                   </label>
@@ -326,24 +326,6 @@ export function SituationBar({
                           3,
                           Math.max(0, Number(e.target.value) || 0)
                         ),
-                      })
-                    }
-                    className="min-h-[42px] w-full rounded-xl border border-slate-200 px-3 font-semibold"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-bold text-slate-700">
-                    {lang === "hi"
-                      ? "दैनिक मज़दूरी नुकसान (INR/दिन)"
-                      : "Daily Wage Lost (INR/day)"}
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={situation.dailyWageLost}
-                    onChange={(e) =>
-                      updateSituation({
-                        dailyWageLost: Math.max(0, Number(e.target.value) || 0),
                       })
                     }
                     className="min-h-[42px] w-full rounded-xl border border-slate-200 px-3 font-semibold"

@@ -9,6 +9,7 @@ import React, {
   type ReactNode,
 } from "react";
 import Link from "next/link";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Activity,
@@ -167,8 +168,8 @@ const TOP_NAV_GROUPS: TopNavGroup[] = [
         href: "/cost?view=real",
         titleEn: "Real Cost Calculator",
         titleHi: "असली जेब खर्च",
-        descEn: "Sticker bill minus PM-JAY & generics, plus travel and wages",
-        descHi: "आयुष्मान, जन औषधि, यात्रा व दिहाड़ी सहित वास्तविक खर्च",
+        descEn: "Sticker bill minus PM-JAY & generics, plus travel and stay",
+        descHi: "आयुष्मान, जन औषधि, यात्रा व ठहरने सहित वास्तविक खर्च",
         badgeEn: "Signature",
         badgeHi: "प्रमुख",
         icon: Sparkles,
@@ -1111,6 +1112,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </button>
               </div>
             )}
+          </div>
+
+          {/* Light / dark mode */}
+          <div className="border-b border-white/10 px-4 py-3">
+            <ThemeSwitch lang={lang} />
           </div>
 
           {/* Drawer Navigation Sections */}

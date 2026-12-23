@@ -64,6 +64,7 @@ const FIRST_VISIT: Record<string, string> = {
   Gastroenterology: "General Medicine",
   Dermatology: "General Medicine",
   Psychiatry: "General Medicine",
+  "Clinical Psychology/Counselling": "General Medicine",
   Pathology: "General Medicine",
   Neurology: "General Medicine",
   Oncology: "General Surgery",

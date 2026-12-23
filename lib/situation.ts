@@ -31,7 +31,6 @@ export interface PatientSituation {
   savings: number;
   privateInsuranceCover: number;
   attendants: number; // 0-3
-  dailyWageLost: number; // INR/day
 }
 
 export const DEFAULT_SITUATION: PatientSituation = {
@@ -48,7 +47,6 @@ export const DEFAULT_SITUATION: PatientSituation = {
   savings: 45000,
   privateInsuranceCover: 0,
   attendants: 2,
-  dailyWageLost: 600,
 };
 
 export function inferHubCityFromTownName(name?: string | null): City {
@@ -110,10 +108,6 @@ export function loadSituation(storage?: Storage): PatientSituation {
       attendants: Math.min(
         3,
         Math.max(0, Number(parsed.attendants ?? DEFAULT_SITUATION.attendants))
-      ),
-      dailyWageLost: Math.max(
-        0,
-        Number(parsed.dailyWageLost ?? DEFAULT_SITUATION.dailyWageLost)
       ),
     };
   } catch {

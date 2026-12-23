@@ -68,7 +68,7 @@ export function HomeHero({ lang }: { lang: "en" | "hi" }) {
   const typed = useTypingPlaceholder(hi ? PROMPTS_HI : PROMPTS_EN);
 
   return (
-    <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-cream via-brand-50 to-[#FFF7EC] px-5 py-10 ring-1 ring-brand-900/5 sm:px-10 sm:py-12 lg:px-14 lg:py-14">
+    <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-cream via-brand-50 to-amber-50 px-5 py-10 ring-1 ring-brand-900/5 sm:px-10 sm:py-12 lg:px-14 lg:py-14">
       {/* soft background shapes */}
       <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-brand-200/40 blur-3xl" />
       <div aria-hidden className="pointer-events-none absolute -bottom-32 right-10 h-96 w-96 rounded-full bg-amber-100/70 blur-3xl" />

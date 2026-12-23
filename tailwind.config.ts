@@ -1,4 +1,6 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
+import { themeColors, themeVariables } from "./theme.palette";
 
 const config: Config = {
   content: [
@@ -8,6 +10,7 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      ...themeColors,
       colors: {
         brand: {
           50: "rgb(var(--brand-50) / <alpha-value>)",
@@ -56,7 +59,7 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  plugins: [plugin(({ addBase }) => addBase(themeVariables))],
 };
 
 export default config;

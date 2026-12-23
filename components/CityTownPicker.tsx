@@ -123,7 +123,7 @@ export function CityTownPicker({
         <button
           type="button"
           onClick={() => setOpen((p) => !p)}
-          className="flex min-h-[46px] flex-1 items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-left text-sm font-medium text-slate-900 hover:border-brand-700"
+          className="flex min-h-[46px] min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-left text-sm font-medium text-slate-900 hover:border-brand-700"
         >
           <div className="flex min-w-0 items-center gap-2">
             <MapPin className="h-4 w-4 shrink-0 text-brand-700" />

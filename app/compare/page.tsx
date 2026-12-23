@@ -282,7 +282,6 @@ function CompareContent() {
         roomType,
         homeTownId,
         attendants: situation.attendants,
-        dailyWageLost: situation.dailyWageLost,
         savings: situation.savings,
         privateInsuranceCover: situation.privateInsuranceCover,
         eligibility: {
@@ -326,7 +325,6 @@ function CompareContent() {
     situation.age70Plus,
     situation.ageBand,
     situation.attendants,
-    situation.dailyWageLost,
     situation.savings,
     situation.privateInsuranceCover,
     situation.hasAyushmanCard,

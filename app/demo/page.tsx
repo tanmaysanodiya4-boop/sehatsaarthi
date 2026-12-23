@@ -58,7 +58,6 @@ export default function DemoModePage() {
       roomType: "general",
       homeTownId: "twn-sehore",
       attendants: 2,
-      dailyWageLost: 600,
       savings: 45000,
       eligibility: {
         hasAyushmanCard: "yes",
@@ -74,7 +73,6 @@ export default function DemoModePage() {
       roomType: "semi-private",
       homeTownId: "twn-sehore",
       attendants: 2,
-      dailyWageLost: 600,
       savings: 45000,
       eligibility: {
         hasAyushmanCard: "yes",
@@ -198,10 +196,10 @@ export default function DemoModePage() {
       badge: lang === "hi" ? "प्रमुख सुविधा" : "Signature Feature",
       summary:
         lang === "hi"
-          ? "स्टीकर कीमत वास्तविक बिल नहीं होती। सिहोर से आने वाले परिवार के लिए PM-JAY सूचीबद्ध ट्रस्ट अस्पताल vs गैर-सूचीबद्ध निजी अस्पताल, जन औषधि बचत, यात्रा व दिहाड़ी नुकसान देखें।"
-          : "Sticker price hides real life costs. Compare PM-JAY Trust Care vs Non-Empanelled Private for a Sehore family including Jan Aushadhi generics, travel, stay, and lost daily wages.",
+          ? "स्टीकर कीमत वास्तविक बिल नहीं होती। सिहोर से आने वाले परिवार के लिए PM-JAY सूचीबद्ध ट्रस्ट अस्पताल vs गैर-सूचीबद्ध निजी अस्पताल, जन औषधि बचत, यात्रा व ठहरने का खर्च देखें।"
+          : "Sticker price hides real life costs. Compare PM-JAY Trust Care vs Non-Empanelled Private for a Sehore family including Jan Aushadhi generics, travel, food and stay.",
       sampleInput:
-        "Sehore Village · 2 Attendants · ₹600/day Wage Lost · Ayushman Card: Yes",
+        "Sehore Village · 2 Attendants · Ayushman Card: Yes",
       metrics: [
         {
           label: lang === "hi" ? "सूचीबद्ध ट्रस्ट (असली खर्च)" : "PM-JAY Trust Real Cost",
@@ -216,7 +214,7 @@ export default function DemoModePage() {
             : "—",
         },
         {
-          label: lang === "hi" ? "यात्रा+ठहरना+मजदूरी" : "Indirect Costs Included",
+          label: lang === "hi" ? "यात्रा+ठहरना+खाना" : "Indirect Costs Included",
           value: demoData.realCostEmpanelled
             ? formatInr(demoData.realCostEmpanelled.indirectCosts.total)
             : "—",

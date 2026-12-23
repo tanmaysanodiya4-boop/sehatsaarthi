@@ -46,6 +46,7 @@ import {
   searchableSpecialty,
 } from "@/lib/data";
 import { useDataTrust } from "@/lib/dataProvider";
+import { useDoctorSpecialties } from "@/lib/useDoctorSpecialties";
 import { estimateForHospital } from "@/lib/costEstimator";
 import {
   CITY_CENTERS,
@@ -186,6 +187,12 @@ function FindCareContent() {
     }
     return [...base].sort();
   }, [allHospitals]);
+  // Only offer specialties that really have doctors.
+  const doctorSpecialties = useDoctorSpecialties();
+  const offeredSpecialties = useMemo(
+    () => allSpecialties.filter((s) => doctorSpecialties.some((d) => matchesSpecialty(d, s))),
+    [allSpecialties, doctorSpecialties]
+  );
 
   const [emergencyMode, setEmergencyMode] = useState<boolean>(urlEmergency);
   const [selectedCity, setSelectedCity] = useState<City>(situation.city);
@@ -434,6 +441,15 @@ function FindCareContent() {
   const [doctorsLoading, setDoctorsLoading] = useState(false);
   const [doctorsLoadingMore, setDoctorsLoadingMore] = useState(false);
   const [doctorsAnnouncement, setDoctorsAnnouncement] = useState<string>("");
+
+  // A link or treatment can ask for a specialty with no doctors: show the usual first visit and say so.
+  const [docSwitchedFrom, setDocSwitchedFrom] = useState<string | null>(null);
+  useEffect(() => {
+    if (docSpecialty === "All" || doctorSpecialties.some((d) => matchesSpecialty(d, docSpecialty))) return;
+    const next = searchableSpecialty(docSpecialty, [{ specialties: doctorSpecialties }]);
+    setDocSwitchedFrom(docSpecialty);
+    setDocSpecialty(next === docSpecialty ? "All" : next);
+  }, [docSpecialty, doctorSpecialties]);
 
   const doctorsAbortRef = useRef<AbortController | null>(null);
   const doctorCardRefs = useRef<Array<HTMLDivElement | null>>([]);
@@ -875,7 +891,7 @@ function FindCareContent() {
                   filters={filters}
                   onChange={setFilters}
                   onReset={resetAllFilters}
-                  allSpecialties={allSpecialties}
+                  allSpecialties={offeredSpecialties}
                   districts={districts}
                   hasActiveTreatment={Boolean(activeTreatment)}
                   maxCostCeiling={maxCostCeiling}
@@ -892,7 +908,6 @@ function FindCareContent() {
                 aria-label={lang === "hi" ? "अस्पतालों की तुलना" : "Compare hospitals"}
                 className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-700 to-brand-900 p-4 text-white shadow-md sm:p-5"
               >
-                <div aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/10" />
                 <div className="relative flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                   <div className="min-w-0">
                     <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-brand-200">
@@ -1232,12 +1247,13 @@ function FindCareContent() {
                 value={docSpecialty}
                 onChange={(e) => {
                   setDocSpecialty(e.target.value);
+                  setDocSwitchedFrom(null);
                   setDocConditionSlug("");
                 }}
                 className="min-h-[42px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold"
               >
                 <option value="All">All Specialties</option>
-                {allSpecialties.map((s) => (
+                {offeredSpecialties.map((s) => (
                   <option key={s} value={s}>
                     {s}
                   </option>
@@ -1322,6 +1338,14 @@ function FindCareContent() {
               </div>
             </div>
           </section>
+
+          {docSwitchedFrom && (
+            <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-900">
+              {lang === "hi"
+                ? `हमारी सूची में अभी ${docSwitchedFrom} का कोई डॉक्टर नहीं है। ${docSpecialty === "All" ? "सभी डॉक्टर" : docSpecialty + " के डॉक्टर"} दिखा रहे हैं।`
+                : `We have no ${docSwitchedFrom} doctors listed yet. Showing ${docSpecialty === "All" ? "all doctors" : docSpecialty + " doctors"} instead.`}
+            </p>
+          )}
 
           {doctorsLoading && doctors.length === 0 ? (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -1427,7 +1451,7 @@ function FindCareContent() {
               filters={filters}
               onChange={setFilters}
               onReset={resetAllFilters}
-              allSpecialties={allSpecialties}
+              allSpecialties={offeredSpecialties}
               districts={districts}
               hasActiveTreatment={Boolean(activeTreatment)}
               maxCostCeiling={maxCostCeiling}

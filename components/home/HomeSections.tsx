@@ -17,6 +17,7 @@ import {
   Clock3,
   CloudDrizzle,
   Crown,
+  Droplet,
   Droplets,
   Ear,
   Eye,
@@ -32,6 +33,7 @@ import {
   Ribbon,
   ScanLine,
   Scale,
+  Scissors,
   ShieldCheck,
   Siren,
   Smile,
@@ -42,6 +44,7 @@ import {
 } from "lucide-react";
 import { CountUp, Reveal, useInView } from "@/components/home/HomeMotion";
 import { useDataTrust } from "@/lib/dataProvider";
+import { useDoctorSpecialties } from "@/lib/useDoctorSpecialties";
 import { FREE_CONSULT_MINUTES, PREMIUM_CONSULT_MINUTES, PREMIUM_PRICE_INR } from "@/lib/business";
 
 type L = { lang: "en" | "hi" };
@@ -123,6 +126,8 @@ const SPECIALITIES = [
   { s: "Dental", icon: Smile, en: "Teeth", hi: "दाँत" },
   { s: "Oncology", icon: Ribbon, en: "Cancer care", hi: "कैंसर" },
   { s: "Clinical Psychology/Counselling", icon: MessageCircleHeart, en: "Mind & mood", hi: "मन व भावनाएँ" },
+  { s: "General Surgery", icon: Scissors, en: "Operations", hi: "ऑपरेशन" },
+  { s: "Nephrology", icon: Droplet, en: "Kidney", hi: "गुर्दे" },
   { s: "Pulmonology", icon: Wind, en: "Lungs & breathing", hi: "फेफड़े व साँस" },
 ];
 
@@ -137,6 +142,7 @@ const SYMPTOMS = [
 
 export function SpecialitiesAndSymptoms({ lang }: L) {
   const hi = lang === "hi";
+  const withDoctors = useDoctorSpecialties();
   return (
     <section>
       <SectionHead
@@ -145,7 +151,7 @@ export function SpecialitiesAndSymptoms({ lang }: L) {
         action={{ href: "/find-care?tab=doctors", label: hi ? "सभी डॉक्टर" : "All doctors" }}
       />
       <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-12">
-        {SPECIALITIES.map((x, i) => (
+        {SPECIALITIES.filter((x) => withDoctors.includes(x.s)).map((x, i) => (
           <Reveal key={x.s} delay={(i % 6) * 50}>
             <Link
               href={`/find-care?tab=hospitals&specialty=${encodeURIComponent(x.s)}`}
@@ -189,7 +195,7 @@ export function SymptomChips({ lang }: L) {
 const STEPS = [
   { icon: MessageCircleHeart, en: ["Tell us what you feel", "Type or speak in Hindi or English. Saarthi listens calmly and asks simple questions."], hi: ["बताइए क्या तकलीफ़ है", "हिंदी या English में लिखिए या बोलिए। सारथी आराम से सुनता है और आसान सवाल पूछता है।"] },
   { icon: Stethoscope, en: ["Understand the right care", "Get the right speciality and urgency level, with clear red-flag warnings when it matters."], hi: ["सही इलाज समझिए", "सही विशेषज्ञ और कितना ज़रूरी है, यह जानिए। ख़तरे के संकेत हों तो साफ़ चेतावनी।"] },
-  { icon: IndianRupee, en: ["See the real cost", "Hospital bill plus travel, stay, food and lost wages, and which scheme can cover it."], hi: ["असली खर्च देखिए", "अस्पताल का बिल, साथ में सफ़र, रुकना, खाना, छुट्टी का नुकसान, और कौन-सी योजना मदद करेगी।"] },
+  { icon: IndianRupee, en: ["See the real cost", "Hospital bill plus travel, stay and food, and which scheme can cover it."], hi: ["असली खर्च देखिए", "अस्पताल का बिल, साथ में सफ़र, रुकना और खाना, और कौन-सी योजना मदद करेगी।"] },
   { icon: Building2, en: ["Choose your hospital", "Compare nearby hospitals honestly and request an appointment at a partner hospital."], hi: ["अपना अस्पताल चुनिए", "पास के अस्पतालों की ईमानदार तुलना करें और पार्टनर अस्पताल में अपॉइंटमेंट माँगें।"] },
 ];
 const STEP_MS = 5000;
@@ -233,7 +239,7 @@ export function HowItWorks({ lang }: L) {
                     : "bg-white text-slate-800 ring-1 ring-slate-200/70 hover:ring-brand-200"
                 }`}
               >
-                <span aria-hidden className={`absolute -right-1 -top-3 text-6xl font-black leading-none ${on ? "text-white/10" : "text-slate-100"}`}>
+                <span aria-hidden className={`absolute right-4 top-4 text-4xl font-black leading-none ${on ? "text-white/45" : "text-brand-300"}`}>
                   0{i + 1}
                 </span>
                 <span className={`relative flex h-10 w-10 items-center justify-center rounded-xl ${on ? "bg-white text-brand-700" : "bg-brand-50 text-brand-700"}`}>
@@ -265,10 +271,9 @@ export function HowItWorks({ lang }: L) {
 function CostVisual({ hi }: { hi: boolean }) {
   const { ref, inView } = useInView<HTMLDivElement>();
   const rows = [
-    { en: "Hospital bill", hi: "अस्पताल बिल", v: 62, c: "bg-brand-500" },
-    { en: "Travel & stay", hi: "सफ़र व रुकना", v: 18, c: "bg-sky-400" },
-    { en: "Food & medicines", hi: "खाना व दवाइयाँ", v: 12, c: "bg-amber-400" },
-    { en: "Lost wages", hi: "कमाई का नुकसान", v: 8, c: "bg-rose-400" },
+    { en: "Hospital bill", hi: "अस्पताल बिल", v: 66, c: "bg-brand-500" },
+    { en: "Travel & stay", hi: "सफ़र व रुकना", v: 20, c: "bg-sky-400" },
+    { en: "Food & medicines", hi: "खाना व दवाइयाँ", v: 14, c: "bg-amber-400" },
   ];
   return (
     <div ref={ref} className="mb-4 space-y-2.5 rounded-2xl bg-white/95 p-4 text-slate-800 shadow-xl">
@@ -380,8 +385,8 @@ const FEATURES = [
     icon: IndianRupee,
     title: { en: "Know the full cost before you go", hi: "जाने से पहले पूरा खर्च जानिए" },
     body: {
-      en: "The hospital bill is only part of it. We add travel, stay, food and lost wages, then show which government scheme can help.",
-      hi: "अस्पताल का बिल सिर्फ़ एक हिस्सा है। हम सफ़र, रुकना, खाना और कमाई का नुकसान जोड़ते हैं, और बताते हैं कौन-सी सरकारी योजना मदद करेगी।",
+      en: "The hospital bill is only part of it. We add travel, stay and food, then show which government scheme can help.",
+      hi: "अस्पताल का बिल सिर्फ़ एक हिस्सा है। हम सफ़र, रुकना और खाना जोड़ते हैं, और बताते हैं कौन-सी सरकारी योजना मदद करेगी।",
     },
     points: { en: ["Machine-learning estimate with a clear range", "PM-JAY and state scheme check", "Ways to save, ranked"], hi: ["ML अनुमान, साफ़ रेंज के साथ", "PM-JAY और राज्य योजना जाँच", "बचत के तरीके"] },
     href: "/cost?view=real",
@@ -449,7 +454,6 @@ export function FeatureShowcase({ lang }: L) {
         {FEATURES.map((f, i) => (
           <Reveal key={f.key} delay={i * 90}>
             <article className={`group relative flex h-full flex-col overflow-hidden rounded-3xl bg-gradient-to-br ${f.bg} p-5 text-white shadow-lg transition duration-300 hover:-translate-y-1 hover:shadow-2xl`}>
-              <div aria-hidden className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-white/10 blur-xl" />
               <span className="relative inline-flex w-fit items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold backdrop-blur-sm">
                 <f.icon className="h-3.5 w-3.5" /> {hi ? f.tag.hi : f.tag.en}
               </span>
@@ -568,8 +572,7 @@ export function PlansSection({ lang }: L) {
         </Reveal>
         <Reveal delay={100}>
           <div className="relative flex h-full flex-col overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 to-[#063B36] p-6 text-white shadow-xl shadow-brand-900/20">
-            <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10" />
-            <span className="inline-flex w-fit rounded-full bg-amber-300 px-3 py-1 text-[11px] font-extrabold text-amber-950">{hi ? "लोकप्रिय" : "POPULAR"}</span>
+            <span className="inline-flex w-fit rounded-full bg-amber-300 px-3 py-1 text-[11px] font-extrabold text-slate-950">{hi ? "लोकप्रिय" : "POPULAR"}</span>
             <p className="mt-3 flex items-center gap-2 text-lg font-bold text-amber-200"><Crown className="h-5 w-5" /> Premium</p>
             <p className="mt-1 text-3xl font-extrabold">₹{PREMIUM_PRICE_INR}<span className="text-base font-medium text-brand-100">{hi ? "/महीना" : "/month"}</span></p>
             <ul className="mt-4 flex-1 space-y-2 text-sm text-brand-50">
@@ -586,7 +589,7 @@ export function PlansSection({ lang }: L) {
           </div>
         </Reveal>
         <Reveal delay={200}>
-          <div className="flex h-full flex-col rounded-3xl bg-[#FFF8EE] p-6 ring-1 ring-amber-200/70">
+          <div className="flex h-full flex-col rounded-3xl bg-amber-50 p-6 ring-1 ring-amber-200/70">
             <p className="flex items-center gap-2 text-lg font-bold text-amber-800"><Handshake className="h-5 w-5" /> {hi ? "अस्पतालों के लिए" : "For hospitals"}</p>
             <p className="mt-1 text-sm text-slate-700">
               {hi ? "पार्टनर बनिए और ऐप से सीधे मरीज़ों के अपॉइंटमेंट पाइए, उनकी सहमति के साथ।" : "Become a partner and receive appointment requests directly, always with the patient's consent."}

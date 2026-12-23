@@ -17,7 +17,6 @@ import {
   Languages,
   MessageCircleQuestion,
   Mic,
-  MicOff,
   PhoneCall,
   Send,
   ShieldAlert,
@@ -906,15 +905,17 @@ function AssistantContent() {
               title={listening ? ap.micListening : ap.micStart}
               className={`inline-flex min-h-[48px] min-w-[48px] shrink-0 items-center justify-center rounded-xl border transition-colors ${
                 listening
-                  ? "border-red-500 bg-red-50 text-red-600 animate-pulse"
+                  ? "relative border-brand-700 bg-brand-700 text-white"
                   : "border-slate-200 bg-white text-slate-700 hover:bg-brand-50 hover:text-brand-700"
               }`}
             >
-              {listening ? (
-                <MicOff className="h-5 w-5" />
-              ) : (
-                <Mic className="h-5 w-5" />
+              {listening && (
+                <span
+                  aria-hidden
+                  className="sehat-ring pointer-events-none absolute inset-1 rounded-xl bg-brand-500"
+                />
               )}
+              <Mic className="relative h-5 w-5" />
             </button>
           )}
 

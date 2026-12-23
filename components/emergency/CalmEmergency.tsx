@@ -184,7 +184,7 @@ export function CalmEmergency({
             <button
               type="button"
               onClick={onUseGps}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-[#0F766E] ring-1 ring-teal-200 hover:bg-teal-50"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-teal-700 ring-1 ring-teal-200 hover:bg-teal-50"
             >
               <LocateFixed className="h-3.5 w-3.5" />
               <span>{hi ? "लाइव GPS अपडेट करें" : "Track Live GPS"}</span>

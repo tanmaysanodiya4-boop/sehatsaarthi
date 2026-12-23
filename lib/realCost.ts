@@ -29,11 +29,9 @@ export interface RealCostInput {
   roomType: RoomType;
   homeTownId: string;
   attendants: number; // 0-3
-  dailyWageLost: number; // INR/day
   savings?: number;
   eligibility: EligibilitySelfCheck;
   privateInsuranceCover?: number;
-  earnersCount?: number; // default 1
   /** Optional live Supabase entities when estimating beyond /data/*.json. */
   treatmentOverride?: Treatment;
   hospitalOverride?: Hospital;
@@ -97,7 +95,6 @@ export interface RealCostResult {
     trips: number;
     travel: number;
     lodgingAndFood: number;
-    lostWages: number;
     total: number;
   };
   realOutOfPocket: CostBand;
@@ -138,7 +135,7 @@ type CoreResult = Omit<RealCostResult, "levers">;
 
 /**
  * Pure core computation of sticker price, PM-JAY scheme cover, private insurance,
- * Jan Aushadhi generic discount, indirect travel/lodging/wage costs, and affordability.
+ * Jan Aushadhi generic discount, indirect travel/food/lodging costs, and affordability.
  */
 export function computeRealCostCore(input: RealCostInput): CoreResult | null {
   const treatment = input.treatmentOverride ?? getTreatmentById(input.treatmentId);
@@ -268,7 +265,7 @@ export function computeRealCostCore(input: RealCostInput): CoreResult | null {
     Math.max(0, expected - schemeExpected - insExpected)
   );
 
-  // Indirect out-of-pocket costs: travel + attendant lodging/food + lost wages
+  // Indirect out-of-pocket costs: travel + attendant lodging/food
   const distanceKm = haversineDistanceKm(
     homeTown.lat,
     homeTown.lng,
@@ -286,12 +283,7 @@ export function computeRealCostCore(input: RealCostInput): CoreResult | null {
       ? stayDays * FOOD_LODGING_PER_ATTENDANT_DAY * attendants
       : OUTPATIENT_FOOD_PER_ATTENDANT * attendants;
 
-  const effectiveWageDays = Math.max(1, stayDays);
-  const earnersCount = clamp(Math.round(input.earnersCount ?? 1), 1, 3);
-  const dailyWage = Math.max(0, Math.round(input.dailyWageLost));
-  const lostWages = effectiveWageDays * dailyWage * earnersCount;
-
-  const indirectTotal = travel + lodgingAndFood + lostWages;
+  const indirectTotal = travel + lodgingAndFood;
 
   const calcReal = (
     sticker: number,
@@ -360,7 +352,6 @@ export function computeRealCostCore(input: RealCostInput): CoreResult | null {
       trips,
       travel,
       lodgingAndFood,
-      lostWages,
       total: indirectTotal,
     },
     realOutOfPocket: {
