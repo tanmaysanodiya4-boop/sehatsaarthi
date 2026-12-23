@@ -399,14 +399,14 @@ function InsightsContent() {
             <p className="mt-1.5 text-sm text-brand-100">
               {lang === "hi"
                 ? "भोपाल, प्रमुख शहर (Y) और जिला कस्बों (Z) में अस्पताल, आपातकालीन तैयारी व डेटा गुणवत्ता की पारदर्शी तुलना।"
-                : "Compare up to 6 cities across major regional hubs and district towns using precomputed PostGIS & HBP metrics."}
+                : "Compare up to 6 cities across major regional hubs and district towns by hospitals, emergency services, specialists and estimated cost."}
             </p>
           </div>
           <div className="flex flex-col items-end gap-2">
             <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
-              {data?.mode === "live"
-                ? "PostgreSQL Materialized Views (Live)"
-                : "Offline JSON Snapshot"}
+              {data?.exportedAt
+                ? `${lang === "hi" ? "अपडेट" : "Updated"} ${new Date(data.exportedAt).toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" })}`
+                : lang === "hi" ? "मध्य प्रदेश" : "Madhya Pradesh"}
             </span>
             <div className="flex gap-2">
               <button

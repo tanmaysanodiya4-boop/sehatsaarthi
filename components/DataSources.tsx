@@ -56,6 +56,7 @@ export function DataSources({ variant = "compact", className = "" }: { variant?:
   const { lang } = useLang();
   const L = lang === "hi" ? "hi" : "en";
   const p = useProvenance();
+  const { savedAt } = useDataTrust();
 
   if (variant === "footer") {
     return <p className={className}>{footerStatement(p, L)}</p>;
@@ -125,7 +126,9 @@ export function DataSources({ variant = "compact", className = "" }: { variant?:
       </table>
       <p className="mt-2 text-[11px] text-slate-500">
         {p.mode === "live"
-          ? "Counts are live from the database snapshot."
+          ? savedAt
+            ? `Counts are from our saved copy of ${new Date(savedAt).toLocaleDateString("en-IN")}, because the database is slow right now.`
+            : "Counts are live from the database."
           : "Counts are from the offline JSON fallback (database not reachable)."}
       </p>
     </div>

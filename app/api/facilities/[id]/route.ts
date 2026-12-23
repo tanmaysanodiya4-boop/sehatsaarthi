@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getHospitalById } from "@/lib/data";
+import { savedHospital } from "@/lib/savedCopy";
 import { getServerFlags, queryDb } from "@/lib/db";
 
 /**
@@ -61,7 +62,7 @@ export async function GET(
   );
 
   if (!facRes.ok || facRes.rows.length === 0) {
-    const fallback = getHospitalById(id);
+    const fallback = getHospitalById(id) ?? savedHospital(id);
     if (!fallback) {
       return NextResponse.json({ error: "Facility not found" }, { status: 404 });
     }

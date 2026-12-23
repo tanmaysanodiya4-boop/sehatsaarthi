@@ -367,7 +367,7 @@ export default function HospitalPortalPage() {
         {(
           [
             ["overview", "Overview & Beds", Activity],
-            ["partner", "Patient Leads & Partner", Handshake],
+            ["partner", "Appointment requests", Handshake],
             ["inbox", `Emergency Inbox (${pendingAlerts.length})`, Ambulance],
             ["profile", "Profile & Doctors", Building2],
             ["prices", "Price Editor", IndianRupee],

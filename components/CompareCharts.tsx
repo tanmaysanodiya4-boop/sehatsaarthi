@@ -22,7 +22,7 @@ import {
   YAxis,
 } from "recharts";
 import type { RankedHospital } from "@/lib/recommend";
-import { formatInr } from "./CostCharts";
+import { formatInr, formatInrAxis } from "./CostCharts";
 
 export const HOSPITAL_COLORS = ["#275636", "#0284C7", "#EA580C", "#7C3AED", "#DB2777", "#CA8A04", "#475569", "#16A34A"];
 
@@ -64,7 +64,7 @@ export function CompareCostBarChart({
           />
           <YAxis
             tickFormatter={(v) =>
-              v >= 1000 ? `₹${Math.round(v / 1000)}k` : `₹${v}`
+              formatInrAxis(v)
             }
             tick={{ fontSize: 11, fill: "#64748B" }}
             axisLine={false}
@@ -247,7 +247,7 @@ export function CompareCostDistanceChart({
             dataKey="cost"
             name={costLabel}
             width={56}
-            tickFormatter={(v) => (v >= 1000 ? `₹${Math.round(v / 1000)}k` : `₹${v}`)}
+            tickFormatter={formatInrAxis}
             tick={{ fontSize: 11, fill: "#64748B" }}
           />
           <ZAxis type="number" dataKey="z" range={[90, 260]} />
@@ -307,7 +307,7 @@ export function CompareBreakdownChart({
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ top: 4, right: 12, left: 4, bottom: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={false} />
-          <XAxis type="number" tickFormatter={(v) => (v >= 1000 ? `₹${Math.round(v / 1000)}k` : `₹${v}`)} tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false} />
+          <XAxis type="number" tickFormatter={formatInrAxis} tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false} />
           <YAxis type="category" dataKey="name" width={140} tick={{ fontSize: 11, fill: "#334155", fontWeight: 600 }} axisLine={false} tickLine={false} />
           <Tooltip formatter={(v, n) => [formatInr(Number(v ?? 0)), n]} labelFormatter={(_, p) => p?.[0]?.payload?.fullName ?? ""} contentStyle={tooltipStyle} />
           <Legend wrapperStyle={{ fontSize: "11px" }} />

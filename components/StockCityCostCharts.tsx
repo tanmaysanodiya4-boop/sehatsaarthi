@@ -12,6 +12,8 @@ import {
   Tooltip,
   XAxis,
   YAxis,
+  usePlotArea,
+  useYAxisScale,
 } from "recharts";
 import {
   BarChart2,
@@ -35,7 +37,7 @@ import { haversineDistanceKm } from "@/lib/geo";
 import { useLocation } from "@/lib/locationProvider";
 import type { AgeBand } from "@/lib/costModel";
 import type { HospitalType, RoomType, Treatment } from "@/lib/types";
-import { formatInr } from "@/components/CostCharts";
+import { formatInr, formatInrAxis } from "@/components/CostCharts";
 
 const SERIES_PALETTE = [
   "#275636", // Base city - Deep Teal
@@ -168,6 +170,47 @@ function CandlestickBarShape(props: {
   );
 }
 
+const LABEL_HEIGHT = 20;
+const LABEL_GAP = 3;
+
+/** Price labels at the right end of each line, moved apart so none covers another. */
+function EndLabels({ items }: { items: Array<{ slug: string; value: number; text: string; color: string }> }) {
+  const plot = usePlotArea();
+  const yScale = useYAxisScale();
+  if (!plot || !yScale) return null;
+  const step = LABEL_HEIGHT + LABEL_GAP;
+  const x = plot.x + plot.width;
+  const placed = items
+    .map((it) => {
+      const y = Number(yScale(it.value));
+      return { ...it, y, labelY: y };
+    })
+    .sort((a, b) => a.y - b.y);
+  for (let i = 1; i < placed.length; i++) {
+    placed[i].labelY = Math.max(placed[i].labelY, placed[i - 1].labelY + step);
+  }
+  // If the stack runs past the bottom, push it back up.
+  let limit = plot.y + plot.height;
+  for (let i = placed.length - 1; i >= 0; i--) {
+    placed[i].labelY = Math.min(placed[i].labelY, limit);
+    limit = placed[i].labelY - step;
+  }
+  return (
+    <g>
+      {placed.map((p) => (
+        <g key={p.slug}>
+          <line x1={x} y1={p.y} x2={x + 10} y2={p.labelY} stroke={p.color} strokeWidth={1.5} />
+          <circle cx={x} cy={p.y} r={4} fill={p.color} stroke="#FFFFFF" strokeWidth={1.5} />
+          <rect x={x + 10} y={p.labelY - LABEL_HEIGHT / 2} width={74} height={LABEL_HEIGHT} rx={6} fill={p.color} />
+          <text x={x + 16} y={p.labelY + 4} fontSize={10} fontWeight={700} fill="#FFFFFF">
+            {p.text}
+          </text>
+        </g>
+      ))}
+    </g>
+  );
+}
+
 /**
  * Full-width stock-market-style Multi-City Cost Chart card for /cost ("Across cities"):
  * - Multi-select city picker (all MP cities/towns, max 8, presets Tier 2/Tier 3/Nearby, URL synced)
@@ -288,7 +331,8 @@ export function StockCityCostCharts({
     );
     for (const o of allOptions) {
       if (defaults.length >= 5) break;
-      if (!defaults.includes(o.slug)) defaults.push(o.slug);
+      // "Bhopal City" is the same place as Bhopal.
+      if (!defaults.includes(o.slug) && !o.slug.endsWith("-city")) defaults.push(o.slug);
     }
     setSelectedSlugs(defaults);
   }, [allOptions, urlCmpCities, baseSlug]);
@@ -296,7 +340,9 @@ export function StockCityCostCharts({
   // Fetch optional DB price_history series cleanly
   useEffect(() => {
     let active = true;
-    fetch(`/api/cost-trends?procedureId=${encodeURIComponent(treatment.id)}`)
+    setLiveOverrides({});
+    const qs = new URLSearchParams({ procedureId: treatment.id, hospitalType, roomType });
+    fetch(`/api/cost-trends?${qs.toString()}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => {
         if (active && json?.overrides) {
@@ -307,7 +353,7 @@ export function StockCityCostCharts({
     return () => {
       active = false;
     };
-  }, [treatment.id]);
+  }, [treatment.id, hospitalType, roomType]);
 
   const updateSelectedCities = (next: string[]) => {
     const deduped = Array.from(new Set(next)).slice(0, 8);
@@ -841,9 +887,7 @@ export function StockCityCostCharts({
                     tickFormatter={(v) =>
                       metricMode === "pct"
                         ? `${v > 0 ? "+" : ""}${v}%`
-                        : v >= 1000
-                        ? `₹${Math.round(Number(v) / 1000)}k`
-                        : `₹${v}`
+                        : formatInrAxis(v)
                     }
                   />
                   <Tooltip
@@ -918,7 +962,6 @@ export function StockCityCostCharts({
 
                   {activeSeries.map((c) => {
                     const key = metricMode === "pct" ? `${c.slug}_pct` : c.slug;
-                    const lastIdx = trendData.length - 1;
                     return (
                       <Line
                         key={c.slug}
@@ -928,51 +971,23 @@ export function StockCityCostCharts({
                         stroke={c.color}
                         strokeWidth={c.isBase ? 3 : 2}
                         isAnimationActive={false}
-                        dot={(dotProps) => {
-                          if (dotProps.index !== lastIdx) {
-                            return <g key={`empty-${c.slug}-${dotProps.index}`} />;
-                          }
-                          const valNum = Number(
-                            trendData[lastIdx]?.[key] ?? 0
-                          );
-                          const badgeTxt =
-                            metricMode === "pct"
-                              ? `${valNum > 0 ? "+" : ""}${valNum}%`
-                              : formatInr(valNum);
-                          return (
-                            <g key={`end-${c.slug}`}>
-                              <circle
-                                cx={dotProps.cx}
-                                cy={dotProps.cy}
-                                r={4}
-                                fill={c.color}
-                                stroke="#FFFFFF"
-                                strokeWidth={1.5}
-                              />
-                              <rect
-                                x={(dotProps.cx ?? 0) + 7}
-                                y={(dotProps.cy ?? 0) - 10}
-                                width={76}
-                                height={20}
-                                rx={6}
-                                fill={c.color}
-                              />
-                              <text
-                                x={(dotProps.cx ?? 0) + 12}
-                                y={(dotProps.cy ?? 0) + 4}
-                                fontSize={10}
-                                fontWeight={700}
-                                fill="#FFFFFF"
-                              >
-                                {badgeTxt}
-                              </text>
-                            </g>
-                          );
-                        }}
+                        dot={false}
                         activeDot={{ r: 5 }}
                       />
                     );
                   })}
+                  <EndLabels
+                    items={activeSeries.map((c) => {
+                      const last = trendData[trendData.length - 1];
+                      const value = Number(last?.[metricMode === "pct" ? `${c.slug}_pct` : c.slug] ?? 0);
+                      return {
+                        slug: c.slug,
+                        value,
+                        color: c.color,
+                        text: metricMode === "pct" ? `${value > 0 ? "+" : ""}${value}%` : formatInr(value),
+                      };
+                    })}
+                  />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
@@ -1020,7 +1035,7 @@ export function StockCityCostCharts({
                     tickLine={false}
                     width={62}
                     tickFormatter={(v) =>
-                      v >= 1000 ? `₹${Math.round(Number(v) / 1000)}k` : `₹${v}`
+                      formatInrAxis(v)
                     }
                   />
                   <Tooltip

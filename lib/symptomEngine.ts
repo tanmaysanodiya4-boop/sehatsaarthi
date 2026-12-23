@@ -1,3 +1,5 @@
+import { detectCompanionLang } from "./assistant/companion";
+import { detectUrgentHelp, type UrgentHelp } from "./assistant/urgentHelp";
 import { getAllSpecialties, getAllTreatments } from "./data";
 import type { Lang } from "./i18n";
 import {
@@ -38,6 +40,9 @@ export interface SymptomAnalysis {
 }
 
 export interface ConversationSafetyAnalysis extends SymptomAnalysis {
+  /** First-aid situation found by the safety net (poison, bite, burn and so on). */
+  urgentHelp?: UrgentHelp;
+  urgentHelpLang?: AssistantLang;
   currentNormalized: NormalizedMessage;
   currentTurnFacts: ExtractedFacts;
   cumulativeFacts: ExtractedFacts;
@@ -1444,6 +1449,18 @@ export function analyzeConversation(
     emergencyKeywords.add("chest pain");
   }
 
+  // First-aid safety net. The previous message counts too: "I feel fine" does not undo an overdose.
+  const lastUserMessage = priorUserMessages[priorUserMessages.length - 1] ?? "";
+  const urgentNow = detectUrgentHelp(cleanCurrent);
+  const urgentBefore = urgentNow ? null : detectUrgentHelp(lastUserMessage);
+  const urgentHelp = urgentNow ?? (urgentBefore?.level === "emergency" ? urgentBefore : null) ?? undefined;
+  const urgentHelpLang = urgentHelp ? detectCompanionLang(urgentNow ? cleanCurrent : lastUserMessage, effectiveReplyLang) : undefined;
+  if (urgentHelp?.level === "emergency") {
+    redFlagSet.add(urgentHelp.label[urgentHelpLang ?? effectiveReplyLang]);
+    emergencySpecialties.add(urgentHelp.specialty);
+    emergencyKeywords.add(urgentHelp.label.en.toLowerCase());
+  }
+
   for (const rule of EMERGENCY_RULES) {
     const hits: string[] = [];
     for (const pat of rule.patterns) {
@@ -1657,6 +1674,7 @@ export function analyzeConversation(
     hasAcuteSevereCue ||
     (currentNormalized.intentSignals.isWorsening &&
       cumulativeFacts.symptoms.length > 0)
+    || urgentHelp
   ) {
     urgency = "urgent";
   }
@@ -1685,6 +1703,8 @@ export function analyzeConversation(
       primarySpecialty
     ),
     isSelfHarm: false,
+    urgentHelp,
+    urgentHelpLang,
     currentNormalized,
     currentTurnFacts,
     cumulativeFacts,

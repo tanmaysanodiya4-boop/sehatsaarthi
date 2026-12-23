@@ -321,7 +321,7 @@ export function planTask(input: TaskInput): TaskPlan | null {
     const answer = answerFromHealthBook(named.problem, text, lang);
     const care = { href: query("/find-care", { tab: "hospitals", specialty: named.problem.specialty, treatment: named.treatmentId }), labelEn: "Find a doctor for this", labelHi: "इसके डॉक्टर खोजें" };
     if (answer) {
-      const personal = guess.intent !== "health_info";
+      const personal = guess.intent !== "health_info" && !/neend|sleep|नींद/i.test(text) && !/\b(kya|do\s+i)\b|क्या/i.test(text);
       const intro = personal ? say("Sorry you are dealing with this. ", "Pareshani samajh sakta hoon. ", "परेशानी समझ सकता हूं। ") : "";
       return make({ reply: intro + answer.reply, links: [...answer.links, care] });
     }

@@ -8,6 +8,7 @@
  * It never names medicines or doses, never diagnoses, and only mentions helplines when the
  * safety engine says so or the user clearly asks for them.
  */
+import { findAboutAnswer } from "./aboutAnswers";
 import type { AssistantLang } from "./types";
 
 export type CompanionKind =
@@ -27,6 +28,7 @@ export type CompanionKind =
   | "out_of_scope"
   | "acknowledge"
   | "medicine_question"
+  | "medicine_stop"
   | "app_guide"
   | "help_menu";
 
@@ -102,10 +104,10 @@ export const APP_GUIDE: GuideTopic[] = [
   {
     id: "premium",
     match: /\b(premium|subscription|subscribe|plan|instant\s+(doctor|consult\w*|appointment)|online\s+doctor|video\s+(call|consult\w*)|doctor\s+se\s+(baat|call))\b|प्रीमियम/i,
-    en: "SehatSaarthi Premium lets you talk to a doctor online right away with no waiting. Free users can also request an online consult, but get a short call (about 5 minutes) and are queued after Premium requests. Premium here is a demo plan, so no real payment is taken.",
+    en: "SehatSaarthi Premium gives you one instant online call with a doctor every month. After that, calls join the queue. Free users can also request an online consult, but get a short call (about 5 minutes) and are queued after Premium requests. Premium here is a demo plan, so no real payment is taken.",
     hinglish:
-      "SehatSaarthi Premium se aap turant online doctor se baat kar sakte hain, bina wait ke. Free users bhi online consult request kar sakte hain, par unhe chhota call (lagbhag 5 minute) milta hai aur woh Premium requests ke baad queue mein aate hain. Abhi Premium demo plan hai, koi asli payment nahi liya jata.",
-    hi: "SehatSaarthi Premium से आप तुरंत ऑनलाइन डॉक्टर से बिना इंतज़ार बात कर सकते हैं। फ्री उपयोगकर्ता भी ऑनलाइन परामर्श माँग सकते हैं, पर उन्हें छोटा कॉल (लगभग 5 मिनट) मिलता है और वे Premium के बाद कतार में आते हैं। अभी Premium डेमो प्लान है, कोई असली भुगतान नहीं लिया जाता।",
+      "SehatSaarthi Premium mein har mahine ek baar aap turant online doctor se baat kar sakte hain. Uske baad ki call queue mein aati hai. Free users bhi online consult request kar sakte hain, par unhe chhota call (lagbhag 5 minute) milta hai aur woh Premium requests ke baad queue mein aate hain. Abhi Premium demo plan hai, koi asli payment nahi liya jata.",
+    hi: "SehatSaarthi Premium में हर महीने एक बार आप तुरंत ऑनलाइन डॉक्टर से बात कर सकते हैं। उसके बाद की कॉल कतार में आती है। फ्री उपयोगकर्ता भी ऑनलाइन परामर्श माँग सकते हैं, पर उन्हें छोटा कॉल (लगभग 5 मिनट) मिलता है और वे Premium के बाद कतार में आते हैं। अभी Premium डेमो प्लान है, कोई असली भुगतान नहीं लिया जाता।",
     links: [{ href: "/premium", labelEn: "See Premium", labelHi: "Premium देखें" }],
   },
   {
@@ -337,7 +339,7 @@ function smallTalk(kind: CompanionKind, lang: L, seed: string, opts: { strongDis
         pick(
           [
             tr(lang, "I'm doing well, thanks for asking! 😊 How about you, how's your day going?", "Main badhiya hoon, poochne ke liye shukriya! 😊 Aap batao, aapka din kaisa ja raha hai?", "मैं बढ़िया हूँ, पूछने के लिए शुक्रिया! 😊 आप बताइए, आपका दिन कैसा जा रहा है?"),
-            tr(lang, "All good on my side, always happy to chat! How are you feeling today?", "Mere taraf sab badhiya, baat karke hamesha accha lagta hai! Aap aaj kaisa feel kar rahe ho?", "मेरी तरफ़ सब बढ़िया, बात करके हमेशा अच्छा लगता है! आप आज कैसा महसूस कर रहे हैं?"),
+            tr(lang, "All good on my side, always happy to chat! How are you feeling today?", "Meri taraf sab badhiya, baat karke hamesha accha lagta hai! Aap aaj kaisa feel kar rahe ho?", "मेरी तरफ़ सब बढ़िया, बात करके हमेशा अच्छा लगता है! आप आज कैसा महसूस कर रहे हैं?"),
           ],
           seed
         )
@@ -437,10 +439,18 @@ function smallTalk(kind: CompanionKind, lang: L, seed: string, opts: { strongDis
           seed
         )
       );
+    case "medicine_stop":
+      return {
+        kind: "medicine_question",
+        reply: tr(lang, "Please don't stop, skip or change it on your own, even if you feel better. Some conditions, like BP, sugar or fits, can suddenly get worse. Call the doctor who gave it and tell them why you want to stop. If it is causing swelling, a rash or trouble breathing, get help today.", "Khud se dawai band ya kam-zyada mat kijiye, chahe theek lag raha ho. BP, sugar ya mirgi jaisi bimari achanak badh sakti hai. Jis doctor ne di hai unhe call karke bataiye ki aap kyun band karna chahte hain. Sujan, daane ya saans ki dikkat ho rahi ho to aaj hi dikhaiye.", "खुद से दवा बंद या कम-ज़्यादा मत कीजिए, चाहे ठीक लग रहा हो। बीपी, शुगर या मिर्गी जैसी बीमारी अचानक बढ़ सकती है। जिस डॉक्टर ने दी है उन्हें कॉल करके बताइए कि आप क्यों बंद करना चाहते हैं। सूजन, दाने या सांस की दिक्कत हो रही हो तो आज ही दिखाइए।"),
+        links: [{ href: "/find-care?tab=doctors", labelEn: "Find a doctor", labelHi: "डॉक्टर खोजें" }],
+        suggestions: [],
+        geminiMayRephrase: false,
+      };
     case "medicine_question":
       return {
         kind,
-        reply: tr(lang, "I can't recommend medicines or doses, only a doctor or pharmacist who knows your history should do that. What I can do is help you work out which doctor to see and how urgent it is. Want to tell me your symptoms?", "Main dawai ya dose suggest nahi kar sakta, yeh sirf doctor ya pharmacist aapki history dekh kar bata sakte hain. Main yeh bata sakta hoon ki kaunse doctor ko dikhana hai aur kitni jaldi. Apne lakshan batayenge?", "मैं दवा या खुराक नहीं बता सकता, यह सिर्फ़ डॉक्टर या फ़ार्मासिस्ट आपकी हिस्ट्री देखकर बता सकते हैं। मैं यह बता सकता हूँ कि किस डॉक्टर को दिखाना है और कितनी जल्दी। अपने लक्षण बताएँगे?"),
+        reply: tr(lang, "I can't suggest a medicine or dose, because the wrong one can harm you. A doctor or pharmacist can tell you after asking your age, allergies and other medicines. If you have already taken too much, tell me now or call 108. What is troubling you, and since when? I'll tell you which doctor to see and how soon.", "Main dawai ya dose nahi bata sakta, kyunki galat dawai nuksaan kar sakti hai. Doctor ya pharmacist aapki umar, allergy aur baaki dawaiyan poochh kar bata sakte hain. Agar zyada dawai le li hai to abhi bataiye ya 108 par call kijiye. Kya takleef hai aur kab se? Main bata dunga kaunse doctor ko aur kitni jaldi dikhana hai.", "मैं दवा या खुराक नहीं बता सकता, क्योंकि गलत दवा नुकसान कर सकती है। डॉक्टर या फ़ार्मासिस्ट आपकी उम्र, एलर्जी और बाकी दवाइयाँ पूछकर बता सकते हैं। अगर ज़्यादा दवा ले ली है तो अभी बताइए या 108 पर कॉल कीजिए। क्या तकलीफ़ है और कब से? मैं बता दूँगा किस डॉक्टर को और कितनी जल्दी दिखाना है।"),
         links: [{ href: "/assistant", labelEn: "Start Health Check", labelHi: "स्वास्थ्य जांच" }],
         suggestions: [],
         geminiMayRephrase: false,
@@ -454,7 +464,7 @@ const HINGLISH_MARKERS =
   /\b(hai|hain|ho|hoon|hun|hu|kya|kyu|kyun|kaise|kaisa|kaisi|mujhe|mujhse|mera|meri|mere|tum|tumhe|tumhara|aap|aapka|bhai|yaar|nahi|nahin|kar|karo|karna|batao|bataiye|sunao|lu|loon|kaun|kaunsa|kaunsi|dawai|bukhar|khush|accha|acha|theek|thik|kal|paas|mein|wala|wali|chahiye|raha|rahi|gaya|gayi|bahut|bohot|haal|shukriya|dhanyavad|chalo|haan|matlab)\b/gi;
 
 const HINGLISH_SMALL =
-  /\b(ka|ki|ke|ko|se|pe|mai|mei|hota|hoti|kitna|kitne|kitni|kharcha|ilaaj|ilaj|lagega|dikhao|kholo|konsa|kon|kaha|kahan|karana|krana|karwana|dard|aur|meko|muje|mujhay|batado|jhad|rahe|hogi|hoga)\b/gi;
+  /\b(ka|ki|ke|ko|se|pe|mai|mei|hota|hoti|kitna|kitne|kitni|kharcha|ilaaj|ilaj|lagega|dikhao|kholo|konsa|kon|kaha|kahan|karana|krana|karwana|dard|aur|meko|muje|mujhay|maine|kha|liya|saanp|kutte|kutta|bachhe|bachche|bacche|haath|batado|jhad|rahe|hogi|hoga)\b/gi;
 
 /** Picks the reply language from the message itself; falls back to the engine's choice. */
 export function detectCompanionLang(text: string, fallback: L): L {
@@ -488,9 +498,16 @@ export function companionReply(message: string, ctx: CompanionContext): Companio
   const lang = detectCompanionLang(text, ctx.lang);
   const seed = `${text.toLowerCase()}#${ctx.turnCount ?? 0}`;
 
+  // Questions about SehatSaarthi itself: data, AI, money, trust.
+  const about = ctx.hasSymptoms ? undefined : findAboutAnswer(text);
+  if (about) {
+    return { kind: "app_guide", topic: about.id, reply: about.answer[lang], links: [about.link], suggestions: [], geminiMayRephrase: false };
+  }
+
   // Medicine / dose questions: always refuse politely, even if a symptom is mentioned.
   if (has(text, RE.medicineAsk) && !has(text, /\b(bill|billing|cost|price|kharcha)\b/i)) {
-    return smallTalk("medicine_question", lang, seed, {});
+    const stopping = has(text, /\b(stop|skip|quit|band|chhod\w*|chod\w*|miss(ed)?|bhool)\b|बंद|छोड़|भूल/i);
+    return smallTalk(stopping ? "medicine_stop" : "medicine_question", lang, seed, {});
   }
 
   // Mid-triage short answers ("ok", "2 days", "haan") belong to the clinical flow.

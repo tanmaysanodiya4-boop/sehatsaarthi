@@ -61,6 +61,30 @@ export function problemName(p: CareProblem, lang: AssistantLang): string {
 
 /** Answers "what is X / symptoms / diet / causes ..." from the Health Book. */
 export function answerFromHealthBook(problem: CareProblem, text: string, lang: AssistantLang): HealthAnswer | null {
+  const base = healthBookAnswer(problem, text, lang);
+  if (!base) return null;
+  // "Do I have cancer?" must first hear that a chat cannot tell.
+  if (DO_I_HAVE.test(text)) {
+    const name = problemName(problem, lang).replace(/\s+(care|problems?|treatment)$/i, "");
+    return { ...base, reply: `${{
+      en: `I can't tell whether you have ${name}, and no app can. Only a doctor and the right tests can. If something is worrying you, tell me what you are noticing and since when.`,
+      hinglish: `Aapko ${name} hai ya nahi, ye main nahi bata sakta, koi app nahi bata sakti. Ye sirf doctor aur sahi jaanch se pata chalta hai. Kya mehsoos ho raha hai aur kab se, mujhe bataiye.`,
+      hi: `आपको ${name} है या नहीं, यह मैं नहीं बता सकता, कोई ऐप नहीं बता सकता। यह सिर्फ डॉक्टर और सही जांच से पता चलता है। क्या महसूस हो रहा है और कब से, मुझे बताइए।`,
+    }[lang]}\n\n${base.reply}` };
+  }
+  if (problem.slug === "sleep-disorders" && SLEEPLESS.test(text)) return { ...base, reply: SLEEP_HELP[lang] };
+  return base;
+}
+
+const DO_I_HAVE = /\b(do\s+i\s+have|have\s+i\s+got|could\s+i\s+have)\b|\b(kya\s+mujhe\b.*\bhai|(mujhe|mujhko|meko)\b.*\b(hai\s+kya|to\s+nahi|ho\s+gaya\s+kya))\s*[?.!]*$|मुझे.*(है क्या|तो नहीं)\s*[?।]*$|क्या मुझे.*है/i;
+const SLEEPLESS = /\b((can'?t|cannot|unable\s+to|not\s+able\s+to)\s+(fall\s+a?)?sleep|not\s+sleeping|no\s+sleep|neend\s+.{0,12}(nahi|nahin|nhi|ni)|insomnia)\b|नींद.{0,10}नहीं/i;
+const SLEEP_HELP: Text = {
+  en: "That is tiring, I'm sorry. A few things that often help tonight:\n• Keep the phone away for an hour before bed.\n• No tea or coffee after 4 pm.\n• If you lie awake for 20 minutes, get up, sit in dim light, and come back when sleepy.\n• Wake at the same time every day.\n\nSee a doctor if it goes on for 2 weeks, or if you snore loudly or feel very low. Is something on your mind, or is it pain or breathing that keeps you awake?",
+  hinglish: "Neend na aana sach mein thaka deta hai. Aaj raat ye karke dekhiye:\n• Sone se ek ghanta pehle phone door rakhiye.\n• Shaam 4 baje ke baad chai-coffee nahi.\n• 20 minute mein neend na aaye to uth jaiye, halki roshni mein baithiye, neend aane par wapas jaiye.\n• Roz ek hi samay par uthiye.\n\n2 hafte se zyada ho, zor ke kharrate aate hon, ya mann bahut udaas ho to doctor ko dikhaiye. Koi baat pareshan kar rahi hai, ya dard ya saans ki wajah se neend nahi aati?",
+  hi: "नींद न आना सच में थका देता है। आज रात यह करके देखिए:\n• सोने से एक घंटा पहले फ़ोन दूर रखिए।\n• शाम 4 बजे के बाद चाय-कॉफी नहीं।\n• 20 मिनट में नींद न आए तो उठ जाइए, हल्की रोशनी में बैठिए, नींद आने पर वापस जाइए।\n• रोज़ एक ही समय पर उठिए।\n\n2 हफ्ते से ज़्यादा हो, ज़ोर के खर्राटे आते हों, या मन बहुत उदास हो तो डॉक्टर को दिखाइए। कोई बात परेशान कर रही है, या दर्द या सांस की वजह से नींद नहीं आती?",
+};
+
+function healthBookAnswer(problem: CareProblem, text: string, lang: AssistantLang): HealthAnswer | null {
   const cond = problem.slug ? getConditionBySlug(problem.slug) : undefined;
   if (!cond) return null;
   const list = lang === "hi" ? "hi" : "en";

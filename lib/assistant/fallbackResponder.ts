@@ -396,16 +396,17 @@ export function buildRuleFallbackResponse(params: {
 
   // 2. Emergency bypass (never delayed by conversational follow-ups)
   if (safety.urgency === "emergency") {
-    const emergencyReply =
-      lang === "hi"
+    const firstAid = safety.urgentHelp?.level === "emergency" ? safety.urgentHelp.reply[safety.urgentHelpLang ?? lang] : undefined;
+    const emergencyReply = firstAid ??
+      (lang === "hi"
         ? `यह लक्षण तुरंत ध्यान देने वाले हैं (${safety.redFlags[0] ?? "आपातकालीन संकेत"})। कृपया देर किए बिना 108 या 112 पर कॉल करें और नज़दीकी 24x7 आपातकालीन अस्पताल (${specialty} सुविधा) पहुंचें। खुद गाड़ी न चलाएं।`
         : lang === "hinglish"
         ? `Yeh lakshan turant emergency care maangte hain (${safety.redFlags[0] ?? "gambhir sanket"}). Kripya bina deri 108 ya 112 par call karein aur nazdeeki 24x7 emergency hospital (${specialty} facility) jayein. Khud gaadi bilkul na chalayein.`
-        : `These symptoms need urgent emergency care (${safety.redFlags[0] ?? "warning signs"}). Please call 108 or 112 right away and go to the nearest 24x7 emergency hospital equipped for ${specialty}. Do not drive yourself.`;
+        : `These symptoms need urgent emergency care (${safety.redFlags[0] ?? "warning signs"}). Please call 108 or 112 right away and go to the nearest 24x7 emergency hospital equipped for ${specialty}. Do not drive yourself.`);
 
     return {
       reply: emergencyReply,
-      replyLang: lang,
+      replyLang: firstAid ? safety.urgentHelpLang ?? lang : lang,
       intent: plan.intent,
       assistantAction: "emergency_bypass",
       showClinicalCards: true,

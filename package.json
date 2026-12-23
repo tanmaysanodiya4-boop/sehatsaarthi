@@ -14,6 +14,8 @@
     "db:import-hbp": "tsx db/import-hbp.ts",
     "db:export-names": "tsx db/export-hospital-names.ts",
     "db:export-snapshot": "tsx db/export-snapshot.ts",
+    "db:mp-list": "tsx db/build-mp-list.ts",
+    "db:export-live": "tsx db/export-live-snapshot.ts",
     "db:stage-b": "tsx db/run-stage-b.ts",
     "db:stage-c": "tsx db/seed-stage-c.ts",
     "test:trust": "tsx lib/__tests__/trustLayer.test.ts",

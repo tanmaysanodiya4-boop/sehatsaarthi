@@ -51,13 +51,13 @@ export default function PartnersPage() {
     ? [
         { icon: Handshake, t: "टाई-अप करें", d: "तय मासिक शुल्क पर पार्टनर बनें। ऐप में अपॉइंटमेंट सिर्फ़ पार्टनर अस्पतालों में होते हैं।" },
         { icon: Users, t: "मरीज़ आपसे जुड़ते हैं", d: "मरीज़ Find care पर “Request appointment” दबाता है। सहमति देने पर ही उसका नाम और फ़ोन आपको मिलता है।" },
-        { icon: LayoutDashboard, t: "अपना डैशबोर्ड", d: "Hospital Portal में सारी लीड, स्टेटस, कीमतें और इमरजेंसी अलर्ट एक जगह।" },
+        { icon: LayoutDashboard, t: "अपना डैशबोर्ड", d: "Hospital Portal में सारे अपॉइंटमेंट अनुरोध, स्टेटस, कीमतें और इमरजेंसी अलर्ट एक जगह।" },
         { icon: MessageSquare, t: "हमसे सीधे बात", d: "डैशबोर्ड से सेहतसारथी टीम को कभी भी मैसेज करें।" },
       ]
     : [
         { icon: Handshake, t: "Tie up with us", d: "Become a partner for a fixed monthly fee. In the app, appointments go only to partner hospitals." },
         { icon: Users, t: "Patients reach you", d: "A patient taps “Request appointment” on Find care. You get their name and phone only after they tick consent." },
-        { icon: LayoutDashboard, t: "Your own dashboard", d: "The Hospital Portal shows your leads, their status, your prices and emergency alerts in one place." },
+        { icon: LayoutDashboard, t: "Your own dashboard", d: "The Hospital Portal shows your appointment requests, their status, your prices and emergency alerts in one place." },
         { icon: MessageSquare, t: "Talk to us directly", d: "Message the SehatSaarthi team from your dashboard at any time." },
       ];
 
@@ -117,7 +117,7 @@ export default function PartnersPage() {
         <p>
           {hi
             ? "मरीज़ की जानकारी: अस्पताल को सिर्फ़ वही मिलता है जो मरीज़ ने ख़ुद भेजा (नाम, फ़ोन, अनुरोध), और सिर्फ़ तब जब मरीज़ ने सहमति दी हो। सहमति का वाक्य हर अनुरोध के साथ सेव होता है। पैसा देकर रैंकिंग नहीं बदलती।"
-            : "Patient data: a hospital receives only what the patient chose to send (name, phone, request), and only after the patient ticks consent. The exact consent sentence is stored with every request. Paying never changes search ranking."}
+            : "Patient data: a hospital receives only what the patient chose to send (name, phone, request), and only after the patient ticks consent. The exact consent sentence is stored with every request. The fee is fixed: there is no commission per patient, and paying never changes search ranking."}
         </p>
       </section>
 
@@ -194,7 +194,7 @@ export default function PartnersPage() {
         </section>
 
         <aside className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-bold text-slate-900">{hi ? "मौजूदा पार्टनर" : "Current partners"}</h2>
+          <h2 className="text-sm font-bold text-slate-900">{hi ? "डेमो पार्टनर (असली नहीं)" : "Demo partners (not real tie-ups)"}</h2>
           {!loaded ? (
             <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
           ) : partners.length === 0 ? (
@@ -203,7 +203,7 @@ export default function PartnersPage() {
             <ul className="space-y-2 text-xs">
               {partners.map((p) => (
                 <li key={p.facility_id} className="rounded-xl bg-slate-50 px-3 py-2">
-                  <p className="font-semibold text-slate-900">{p.display_name}</p>
+                  <p className="font-semibold text-slate-900">{p.display_name} <span className="text-xs font-semibold text-amber-800">({hi ? "डेमो" : "demo"})</span></p>
                   <p className="text-slate-500">
                     {p.city ?? ""} {p.is_demo ? (hi ? "· डेमो पार्टनर" : "· demo partner") : ""}
                   </p>

@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { queryDb } from "@/lib/db";
 import { getServerAuthUser } from "@/lib/supabase/server";
 import { checkActionRateLimit, extractClientIp } from "@/lib/authSecurity";
-import { cleanText, consentText, consultTerms, normalizeIndianMobile } from "@/lib/business";
-import { loadActivePartner, loadPremium } from "@/lib/businessServer";
+import { cleanText, consentText, consultTerms, PREMIUM_CONSULTS_PER_MONTH, normalizeIndianMobile } from "@/lib/business";
+import { loadActivePartner, loadPremium, premiumConsultsUsed } from "@/lib/businessServer";
 
 /**
  * POST /api/business/leads
@@ -61,7 +61,9 @@ export async function POST(req: NextRequest) {
   const treatmentId = cleanText(body.treatmentId, 40);
   const reason = cleanText(body.reason, 400);
 
-  const terms = kind === "online_consult" ? consultTerms(user ? (await loadPremium(user.id)).active : false) : null;
+  const premium = kind === "online_consult" && user ? (await loadPremium(user.id)).active : false;
+  const premiumUsed = premium && user ? (await premiumConsultsUsed(user.id)) >= PREMIUM_CONSULTS_PER_MONTH : false;
+  const terms = kind === "online_consult" ? consultTerms(premium && !premiumUsed) : null;
 
   const res = await queryDb<{ id: string; created_at: string }>(
     `INSERT INTO public.hospital_leads
@@ -107,6 +109,7 @@ export async function POST(req: NextRequest) {
     hospitalName: partner.display_name,
     kind,
     consult: terms,
+    premiumUsed,
     queuePosition,
   });
 }

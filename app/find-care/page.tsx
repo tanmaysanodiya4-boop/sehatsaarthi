@@ -418,7 +418,8 @@ function FindCareContent() {
 
     return rawTiers.filter(
       (x): x is { key: string; label: string; hospital: MapHospitalItem; color: string } =>
-        Boolean(x.hospital)
+        // Further than 60 km is not "near": say nothing rather than mislead.
+        Boolean(x.hospital) && x.hospital!.distanceKm <= 60
     );
   }, [enrichedHospitals, filters.specialties, activeTreatment]);
 
@@ -1134,7 +1135,7 @@ function FindCareContent() {
                                   title="SehatSaarthi partner (demo): takes appointment requests in the app"
                                   className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-700 ring-1 ring-brand-200"
                                 >
-                                  <Handshake className="h-3 w-3" /> Partner
+                                  <Handshake className="h-3 w-3" /> {lang === "hi" ? "डेमो पार्टनर" : "Demo partner"}
                                 </span>
                               )}
                             </div>

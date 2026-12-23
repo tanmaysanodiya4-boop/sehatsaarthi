@@ -1,3 +1,4 @@
+import { inMpSql } from "@/lib/mpFilter";
 import { NextRequest, NextResponse } from "next/server";
 import { queryDb } from "@/lib/db";
 import { CITY_CENTERS, haversineDistanceKm } from "@/lib/geo";
@@ -56,7 +57,7 @@ export async function GET(req: NextRequest) {
      JOIN public.facilities f ON f.id = da.facility_id
      LEFT JOIN public.cities c ON c.id = f.city_id
      LEFT JOIN public.districts dist ON dist.id = f.district_id
-     WHERE LOWER(d.specialty) = LOWER($1) OR LOWER(d.specialty) = 'general medicine'
+     WHERE (LOWER(d.specialty) = LOWER($1) OR LOWER(d.specialty) = 'general medicine') AND ${inMpSql("f")}
      ORDER BY
        CASE WHEN LOWER(d.specialty) = LOWER($1) THEN 0 ELSE 1 END,
        CASE WHEN EXISTS (SELECT 1 FROM public.profiles p WHERE p.facility_id = f.id AND p.role = 'hospital_staff') THEN 0 ELSE 1 END,

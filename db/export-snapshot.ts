@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Pool } from "pg";
+import { inMpSql } from "../lib/mpFilter";
 
 function loadEnvLocal(): void {
   const envPath = path.join(process.cwd(), ".env.local");
@@ -46,24 +47,26 @@ async function main() {
   });
 
   try {
-    console.log("Refreshing materialized views via refresh_insights_views()...");
-    await pool.query("SELECT public.refresh_insights_views()");
-
-    const [
-      cityStatsRes,
-      specialtyCovRes,
-      serviceDistRes,
-      priceIndexRes,
-      completenessRes,
-      districtCovRes,
-    ] = await Promise.all([
-      pool.query("SELECT * FROM public.city_stats ORDER BY total_facilities DESC, city_name ASC"),
-      pool.query("SELECT * FROM public.city_specialty_coverage ORDER BY city_name ASC, facility_count DESC"),
-      pool.query("SELECT * FROM public.city_service_distances ORDER BY city_name ASC"),
-      pool.query("SELECT * FROM public.city_price_index ORDER BY city_name ASC, procedure_name ASC"),
-      pool.query("SELECT * FROM public.city_data_completeness ORDER BY total_facilities DESC, city_name ASC"),
-      pool.query("SELECT * FROM public.specialty_coverage_by_district()").catch(() => ({ rows: [] })),
-    ]);
+    // Same view definitions as db/migrations/insights_views.sql, but run on a temporary table that
+    // holds only hospitals inside Madhya Pradesh. Nothing in the database is changed.
+    const client = await pool.connect();
+    await client.query(`CREATE TEMP TABLE mp_facilities AS SELECT f.* FROM public.facilities f WHERE ${inMpSql("f")}`);
+    await client.query("CREATE INDEX ON mp_facilities (id); CREATE INDEX ON mp_facilities (district_id); CREATE INDEX ON mp_facilities USING gist (geom); ANALYZE mp_facilities");
+    const onlyMp = (sql: string) => sql.replace(/\b(FROM|JOIN)\s+(public\.)?facilities\b/gi, "$1 mp_facilities");
+    const migration = fs.readFileSync(path.join(process.cwd(), "db", "migrations", "insights_views.sql"), "utf8");
+    const view = (name: string, order: string) => {
+      const body = migration.match(new RegExp(`CREATE MATERIALIZED VIEW public\\.${name} AS\\s([\\s\\S]*?);`))?.[1];
+      if (!body) throw new Error(`View ${name} not found in the migration`);
+      return client.query(`SELECT * FROM (${onlyMp(body)}) v ORDER BY ${order}`);
+    };
+    const cityStatsRes = await view("city_stats", "total_facilities DESC, city_name ASC");
+    const specialtyCovRes = await view("city_specialty_coverage", "city_name ASC, facility_count DESC");
+    const serviceDistRes = await view("city_service_distances", "city_name ASC");
+    const priceIndexRes = await view("city_price_index", "city_name ASC, procedure_name ASC");
+    const completenessRes = await view("city_data_completeness", "total_facilities DESC, city_name ASC");
+    const districtSql = (await client.query("SELECT prosrc FROM pg_proc WHERE proname = 'specialty_coverage_by_district'")).rows[0].prosrc as string;
+    const districtCovRes = await client.query(onlyMp(districtSql));
+    client.release();
 
     const snapshot = {
       exportedAt: new Date().toISOString(),
@@ -87,7 +90,7 @@ async function main() {
 
     const outPath = path.join(process.cwd(), "data", "insights_snapshot.json");
     fs.mkdirSync(path.dirname(outPath), { recursive: true });
-    fs.writeFileSync(outPath, JSON.stringify(snapshot, null, 2), "utf8");
+    fs.writeFileSync(outPath, JSON.stringify(snapshot), "utf8");
 
     console.log("Exported snapshot successfully:", snapshot.counts);
     console.log("Saved to:", outPath);

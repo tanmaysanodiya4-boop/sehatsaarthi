@@ -8,6 +8,7 @@ import * as dotenv from "dotenv";
 dotenv.config({ path: ".env.local" });
 import { queryDb } from "../lib/db";
 import { treatsPeopleSql } from "../lib/facilityFilter";
+import { inMpSql } from "../lib/mpFilter";
 
 (async () => {
   const res = await queryDb<{ id: string; name: string; city: string; care: number; phone: boolean; sp: string[] | null }>(
@@ -17,7 +18,7 @@ import { treatsPeopleSql } from "../lib/facilityFilter";
        JOIN districts d ON d.id = f.district_id
        LEFT JOIN cities c ON c.id = f.city_id
        LEFT JOIN (SELECT facility_id, array_agg(specialty ORDER BY specialty) AS sp FROM departments GROUP BY 1) s ON s.facility_id = f.id
-      WHERE ${treatsPeopleSql("f.name_display")}
+      WHERE ${treatsPeopleSql("f.name_display")} AND ${inMpSql("f")}
       ORDER BY f.id;`
   );
   if (!res.ok || res.rows.length === 0) throw new Error(res.ok ? "No hospitals found" : res.error);

@@ -10,12 +10,12 @@ A healthcare guide for Tier 2 / Tier 3 India, in Hindi and English. It helps a p
 |---|---|
 | **Saarthi AI** (`/assistant`, floating chat on every page) | Understands Hindi, English and Hinglish. Suggests the right specialist and how urgent it is. Does tasks too: "AIIMS Bhopal me diabetes ka ilaaj" opens that hospital, and it can open costs, comparisons and pages. A built-in safety check catches danger signs (chest pain, self-harm) before the AI answers. Guidance only, not a diagnosis. |
 | **Asli Kharcha** (`/cost`) | Shows the *real* cost of treatment: the hospital bill plus travel, stay and food, and which government scheme can help. Change your choices, then press **Calculate**. |
-| **Find care** (`/find-care`) | 14,889 hospital and clinic locations from OpenStreetMap, sorted by distance, with filters, a map and doctors. |
+| **Find care** (`/find-care`) | 5,340 hospital and clinic locations in Madhya Pradesh from OpenStreetMap, sorted by distance, with filters, a map and doctors. |
 | **Compare** (`/compare`) | Compare up to **8 hospitals** side by side, with 4 charts: score, real cost vs distance, bill breakdown and a criteria radar. **Calculate Asli Kharcha** on any hospital opens its full real cost. |
 | **Emergency** (`/emergency`) | One tap alerts your saved hospitals (up to 3) and the nearest ones. Shows who accepted and a live ambulance ETA (distance ÷ 45 km/h). *Demo: hospitals are not connected yet. In a real emergency call 108.* |
 | **Scan** (`/scan`) | Upload a lab report or hospital bill. Values are explained simply, and charges that look high are flagged. |
 | **Health Book** (`/health`) | Short health guides in simple language. |
-| **Plans** (`/premium`, `/partners`) | Free for patients. Premium (₹49/month, demo) gives an instant online doctor and longer calls. Hospitals can become partners for a fixed monthly fee to receive appointment requests. Patient details are shared only with consent. |
+| **Plans** (`/premium`, `/partners`) | Free for patients. Premium (₹49/month, demo) gives one instant online doctor call a month. Hospitals can become partners for a fixed monthly fee to receive appointment requests. Patient details are shared only with consent. |
 | **Hospital portal** (`/portal`) | Partner hospitals see patient requests, update prices and beds, and accept emergency alerts. |
 | **Accounts** (`/signup`, `/login`) | Optional for patients. Separate paths for patients and hospital staff. A code sent by email confirms the address and resets a forgotten password. Hospitals get the portal only after our team approves them. |
 | **Honest data** (`/trust`) | Every number says where it came from: real, modeled or demo. The model card shows the cost model's real accuracy. |

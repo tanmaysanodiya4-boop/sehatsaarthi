@@ -1,5 +1,6 @@
 /**
- * SehatSaarthi business model (demo): partner hospitals pay a fixed monthly fee, only partners
+ * SehatSaarthi business model (demo): partner hospitals pay a fixed monthly fee for software, never a
+ * fee or commission per patient, and paying never changes search ranking. Only partners
  * take appointment requests in the app, and a patient's details reach a hospital only after the
  * patient ticks an explicit consent box. Premium users get an instant online consult; free users
  * are queued for a short consult. No real payment is taken anywhere.
@@ -13,13 +14,13 @@ export const PARTNER_PLANS = [
     monthlyFeeInr: 4999,
     featuresEn: [
       "Appointment requests from SehatSaarthi patients",
-      "Own hospital dashboard with patient leads",
+      "Appointment desk: see, confirm and close every request",
       "Partner badge on Find care",
       "Direct line to the SehatSaarthi team",
     ],
     featuresHi: [
       "सेहतसारथी मरीज़ों से अपॉइंटमेंट अनुरोध",
-      "मरीज़ लीड के साथ अपना हॉस्पिटल डैशबोर्ड",
+      "अपॉइंटमेंट डेस्क: हर अनुरोध देखें, पक्का करें और बंद करें",
       "Find care पर पार्टनर बैज",
       "सेहतसारथी टीम से सीधा संपर्क",
     ],
@@ -49,6 +50,8 @@ export type PartnerPlanId = (typeof PARTNER_PLANS)[number]["id"];
 export const PREMIUM_PRICE_INR = 49; // per month, demo only
 export const FREE_CONSULT_MINUTES = 5;
 export const PREMIUM_CONSULT_MINUTES = 20;
+/** Instant calls included each month; a doctor's time costs more than ₹49 can cover without a limit. */
+export const PREMIUM_CONSULTS_PER_MONTH = 1;
 
 export type ConsultTier = "premium" | "free";
 
@@ -77,7 +80,7 @@ export function consultTerms(isPremium: boolean): {
       };
 }
 
-/** The exact sentence the patient agrees to; stored with every lead. */
+/** The exact sentence the patient agrees to; stored with every request. */
 export function consentText(hospitalName: string): string {
   return `I agree to share my name, phone number and this request with ${hospitalName} so they can contact me about it. SehatSaarthi shares nothing else.`;
 }

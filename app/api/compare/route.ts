@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getHospitalById, getTreatmentById } from "@/lib/data";
+import { savedHospital } from "@/lib/savedCopy";
 import { getServerFlags, queryDb } from "@/lib/db";
 import { haversineDistanceKm } from "@/lib/geo";
 import { computeProcedurePrice } from "@/lib/procedurePrice";
@@ -66,7 +67,7 @@ export async function POST(request: NextRequest) {
     if (!rpcRes.ok || rpcRes.rows.length === 0) {
       // Fallback for offline mode or legacy JSON IDs
       const fallbackRows = ids
-        .map((id) => getHospitalById(id))
+        .map((id) => getHospitalById(id) ?? savedHospital(id))
         .filter((h): h is NonNullable<typeof h> => Boolean(h))
         .map((h) => {
           const dist = Math.round(haversineDistanceKm(originLat, originLng, h.lat, h.lng) * 100) / 100;
@@ -76,7 +77,7 @@ export async function POST(request: NextRequest) {
             name_display: h.name,
             facility_type: h.type,
             care_level: 3,
-            city_name: h.city,
+            city_name: h.cityName ?? h.city,
             tier_label: h.tier === "Tier 2" ? "Y" : "Z",
             district_name: h.city,
             distance_km: dist,

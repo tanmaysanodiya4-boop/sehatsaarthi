@@ -15,7 +15,7 @@ import {
 } from "recharts";
 import { BarChart2, TrendingDown, TrendingUp } from "lucide-react";
 import type { RealCostResult } from "@/lib/realCost";
-import { formatInr } from "./CostCharts";
+import { formatInr, formatInrAxis } from "./CostCharts";
 
 interface WaterfallLabels {
   sticker: string;
@@ -337,7 +337,7 @@ export function RealCostWaterfallChart({
               <YAxis
                 domain={[yMin, yMax]}
                 tickFormatter={(v) =>
-                  v >= 1000 ? `₹${Math.round(v / 1000)}k` : `₹${v}`
+                  formatInrAxis(v)
                 }
                 tick={{ fontSize: 10.5, fill: "#64748B" }}
                 axisLine={false}
@@ -450,7 +450,7 @@ export function RealCostWaterfallChart({
               <YAxis
                 domain={[yMin, yMax]}
                 tickFormatter={(v) =>
-                  v >= 1000 ? `₹${Math.round(v / 1000)}k` : `₹${v}`
+                  formatInrAxis(v)
                 }
                 tick={{ fontSize: 10.5, fill: "#64748B" }}
                 axisLine={false}

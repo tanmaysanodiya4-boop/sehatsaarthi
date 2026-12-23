@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Keep configuration clean and Vercel-ready
   reactStrictMode: true,
+  // The saved hospital and city data must travel with the server code when it is deployed.
+  outputFileTracingIncludes: { "/api/**": ["./data/*.json"], "/insights/**": ["./data/insights_snapshot.json"] },
   async redirects() {
     return [
       {

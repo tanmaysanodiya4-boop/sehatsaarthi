@@ -27,6 +27,14 @@ export function formatInr(amount: number): string {
   }).format(amount);
 }
 
+/** Short axis label that keeps the half thousands: 1500 is "₹1.5k", not "₹2k". */
+export function formatInrAxis(value: number): string {
+  const v = Number(value);
+  if (Math.abs(v) >= 100_000) return `₹${Number((v / 100_000).toFixed(2))}L`;
+  if (Math.abs(v) >= 1000) return `₹${Number((v / 1000).toFixed(1))}k`;
+  return `₹${Math.round(v)}`;
+}
+
 export interface BreakdownDatum {
   key?: string;
   name: string;

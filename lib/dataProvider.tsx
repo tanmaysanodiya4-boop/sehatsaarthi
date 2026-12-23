@@ -73,6 +73,8 @@ export interface TrustCounts {
 
 interface DataContextValue {
   mode: "live" | "offline";
+  /** Set when the database was slow and the saved copy is shown. */
+  savedAt?: string;
   loading: boolean;
   showDemoRatings: boolean;
   facilities: Hospital[];
@@ -139,6 +141,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const data = await res.json();
       setState({
         mode: data.mode === "live" ? "live" : "offline",
+        savedAt: data.savedAt,
         loading: false,
         showDemoRatings: data.showDemoRatings !== false,
         facilities:

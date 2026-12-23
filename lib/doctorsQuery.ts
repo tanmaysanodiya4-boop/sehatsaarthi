@@ -1,3 +1,4 @@
+import { inMpSql } from "@/lib/mpFilter";
 import { getAllHospitals, getConditionBySlug, matchesSpecialty } from "@/lib/data";
 import { queryDb } from "@/lib/db";
 import { CITY_CENTERS, computeDistanceMetrics } from "@/lib/geo";
@@ -419,7 +420,10 @@ export async function queryDoctorsPaginated(
       JOIN public.facilities f ON f.id = da.facility_id
       LEFT JOIN public.cities c ON c.id = f.city_id
       LEFT JOIN public.districts dist ON dist.id = f.district_id
-      WHERE ($3::text[] = '{}'::text[] OR LOWER(d.specialty) = ANY($3::text[]))
+      WHERE ${inMpSql("f")}
+        -- Village sub-centres are run by health workers, not specialists.
+        AND f.name_display !~* '\\ysub[ -]?cent(re|er)'
+        AND ($3::text[] = '{}'::text[] OR LOWER(d.specialty) = ANY($3::text[]))
         AND ($5 = 'All' OR LOWER(d.gender) = LOWER($5))
         AND d.consultation_fee BETWEEN $6 AND $7
         AND ($8 = 'All' OR EXISTS (

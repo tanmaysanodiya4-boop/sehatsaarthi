@@ -92,6 +92,25 @@ const octRow = withLive.find((r) => r.monthKey === "2026-10");
 assert.ok(octRow, "Oct 2026 row must exist in 6M window");
 assert.equal(octRow.bhopal, 42000, "Live override must replace modeled Oct point");
 
+// 5. No city line may jump in the final month, for any treatment, hospital type or room
+let checked = 0;
+for (const treatment of getAllTreatments()) {
+  for (const hospitalType of ["government", "trust", "private"] as const) {
+    for (const roomType of ["general", "semi-private", "private"] as const) {
+      for (const [cityName, tierLabel] of [["Bhopal", "Y"], ["Indore", "Y"], ["Jabalpur", "Y"], ["Gwalior", "Y"], ["Sagar", "Z"]]) {
+        const est = estimateForCityCatalog({ cityName, tierLabel, treatmentId: treatment.id, hospitalType, roomType, treatmentOverride: treatment });
+        assert.ok(est, `${cityName} ${treatment.id} should resolve`);
+        const rows = buildCityMonthlyTrend({ cities: [{ slug: "c", cityName, expectedInr: est.expected }], treatmentId: treatment.id, hospitalType, roomType, window: "1Y" });
+        const before = Number(rows[rows.length - 2].c);
+        const last = Number(rows[rows.length - 1].c);
+        assert.ok(Math.abs(last - before) <= Math.max(before * 0.06, 100), `${cityName} ${treatment.id} ${hospitalType}/${roomType}: ${before} -> ${last}`);
+        checked++;
+      }
+    }
+  }
+}
+console.log(`No final-month jump in ${checked} city lines.`);
+
 console.log(
   `[PASS] costCharts tests passed (${sampleTreatment.id}: Bhopal ₹${bhopalEst.expected}, Sehore ₹${sehoreEst.expected}, windows 3M/6M/1Y/2Y & live overrides verified).`
 );

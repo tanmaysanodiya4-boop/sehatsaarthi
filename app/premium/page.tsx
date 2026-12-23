@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, Clock, Crown, Loader2, Stethoscope, Video, X, Zap } from "lucide-react";
 import { useLang } from "@/lib/i18n";
-import { FREE_CONSULT_MINUTES, PREMIUM_CONSULT_MINUTES, PREMIUM_PRICE_INR } from "@/lib/business";
+import { FREE_CONSULT_MINUTES, PREMIUM_CONSULT_MINUTES, PREMIUM_CONSULTS_PER_MONTH, PREMIUM_PRICE_INR } from "@/lib/business";
 import { PartnerRequestDialog, usePartners } from "@/components/PartnerRequestDialog";
 
 interface PremiumState {
@@ -61,14 +61,14 @@ export default function PremiumPage() {
 
   const rows: Array<[string, string, string]> = hi
     ? [
-        ["ऑनलाइन डॉक्टर से बात", `कतार में, ${FREE_CONSULT_MINUTES} मिनट`, `तुरंत (~5 मिनट में), ${PREMIUM_CONSULT_MINUTES} मिनट`],
-        ["पार्टनर अस्पताल में अपॉइंटमेंट अनुरोध", "हाँ", "हाँ, प्राथमिकता के साथ"],
+        ["ऑनलाइन डॉक्टर से बात", `कतार में, ${FREE_CONSULT_MINUTES} मिनट`, `महीने में ${PREMIUM_CONSULTS_PER_MONTH} तुरंत कॉल, ${PREMIUM_CONSULT_MINUTES} मिनट`],
+        ["पार्टनर अस्पताल में अपॉइंटमेंट अनुरोध", "हाँ", "हाँ"],
         ["Health Check, Asli Kharcha, बिल जाँच", "हाँ", "हाँ"],
         ["आपातकालीन मदद (108/112)", "हमेशा मुफ़्त", "हमेशा मुफ़्त"],
       ]
     : [
-        ["Talk to a doctor online", `Queued, ${FREE_CONSULT_MINUTES} min call`, `Instant (~5 min), ${PREMIUM_CONSULT_MINUTES} min call`],
-        ["Appointment requests at partner hospitals", "Yes", "Yes, marked priority"],
+        ["Talk to a doctor online", `Queued, ${FREE_CONSULT_MINUTES} min call`, `${PREMIUM_CONSULTS_PER_MONTH} instant call a month, ${PREMIUM_CONSULT_MINUTES} min`],
+        ["Appointment requests at partner hospitals", "Yes", "Yes"],
         ["Health Check, Asli Kharcha, bill check", "Yes", "Yes"],
         ["Emergency help (108/112)", "Always free", "Always free"],
       ];
@@ -87,8 +87,8 @@ export default function PremiumPage() {
         </h1>
         <p className="max-w-2xl text-sm text-slate-600">
           {hi
-            ? "Premium में आप तुरंत किसी पार्टनर अस्पताल के डॉक्टर से ऑनलाइन बात कर सकते हैं। मुफ़्त में भी डॉक्टर से बात होती है, बस कतार में और कम समय के लिए।"
-            : "Premium connects you to a partner-hospital doctor online, instantly. Free users can talk to a doctor too, just in a queue and for a shorter call."}
+            ? "Premium में हर महीने एक बार आप तुरंत किसी पार्टनर अस्पताल के डॉक्टर से ऑनलाइन बात कर सकते हैं। मुफ़्त में भी डॉक्टर से बात होती है, बस कतार में और कम समय के लिए।"
+            : "Premium gives you one instant online call with a partner-hospital doctor every month. Free users can talk to a doctor too, just in a queue and for a shorter call."}
         </p>
       </header>
 
@@ -120,7 +120,7 @@ export default function PremiumPage() {
             <span className="text-sm font-semibold text-slate-500"> / {hi ? "महीना (डेमो)" : "month (demo)"}</span>
           </p>
           <ul className="space-y-1.5 text-sm text-slate-700">
-            <li className="flex gap-2"><Zap className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />{hi ? "तुरंत डॉक्टर से ऑनलाइन बात" : "Instant online doctor consult"}</li>
+            <li className="flex gap-2"><Zap className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />{hi ? `महीने में ${PREMIUM_CONSULTS_PER_MONTH} बार तुरंत डॉक्टर से ऑनलाइन बात` : `${PREMIUM_CONSULTS_PER_MONTH} instant online doctor call every month`}</li>
             <li className="flex gap-2"><Video className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />{hi ? `${PREMIUM_CONSULT_MINUTES} मिनट तक की कॉल` : `Calls up to ${PREMIUM_CONSULT_MINUTES} minutes`}</li>
             <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />{hi ? "मुफ़्त प्लान की सभी सुविधाएँ" : "Everything in Free"}</li>
           </ul>
@@ -177,8 +177,8 @@ export default function PremiumPage() {
         <p className="text-xs text-slate-600">
           {active
             ? hi
-              ? "आप Premium पर हैं: पार्टनर डॉक्टर लगभग 5 मिनट में कॉल करेंगे।"
-              : "You're on Premium: a partner doctor calls you in about 5 minutes."
+              ? "आप Premium पर हैं: महीने की एक कॉल तुरंत, लगभग 5 मिनट में। उसके बाद की कॉल कतार में।"
+              : "You're on Premium: one call a month comes in about 5 minutes. After that, calls join the queue."
             : hi
               ? `मुफ़्त प्लान: आप कतार में होंगे और ${FREE_CONSULT_MINUTES} मिनट की कॉल मिलेगी।`
               : `Free plan: you join the queue and get a ${FREE_CONSULT_MINUTES}-minute call.`}
@@ -199,7 +199,7 @@ export default function PremiumPage() {
             >
               {consultPartners.map((p) => (
                 <option key={p.facility_id} value={p.facility_id}>
-                  {p.display_name}
+                  {p.display_name} ({hi ? "डेमो" : "demo"})
                   {p.city ? ` · ${p.city}` : ""}
                 </option>
               ))}

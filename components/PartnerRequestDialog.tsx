@@ -47,6 +47,7 @@ interface Result {
   hospitalName: string;
   kind: string;
   consult: { tier: string; minutes: number; waitEn: string; waitHi: string } | null;
+  premiumUsed?: boolean;
   queuePosition: number | null;
 }
 
@@ -165,7 +166,8 @@ export function PartnerRequestDialog({ hospital, kind, department, treatmentId, 
               >
                 {hi ? done.consult.waitHi : done.consult.waitEn}
                 {done.queuePosition ? ` · ${hi ? "कतार में स्थान" : "Queue position"} ${done.queuePosition}` : ""}
-                {done.consult.tier === "free" && (
+                {done.premiumUsed && (hi ? " · इस महीने की तुरंत कॉल इस्तेमाल हो चुकी है।" : " · You have used this month's instant call.")}
+                {done.consult.tier === "free" && !done.premiumUsed && (
                   <>
                     {" · "}
                     <Link href="/premium" className="underline">

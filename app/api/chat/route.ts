@@ -168,6 +168,35 @@ export async function POST(req: NextRequest) {
     return finalize(emergencyPayload);
   }
 
+  // 3a. First aid that needs a doctor today, not an ambulance (animal bite, burn, extra dose)
+  if (safety.urgentHelp) {
+    const lang = safety.urgentHelpLang ?? plan.updatedState.preferredReplyLang;
+    return NextResponse.json({
+      turnId,
+      reply: safety.urgentHelp.reply[lang],
+      replyLang: lang,
+      intent: "symptom_triage",
+      assistantAction: "conversational_reply",
+      showClinicalCards: false,
+      reportedSummary: [],
+      unknownsAndAssumptions: [],
+      specialty: safety.urgentHelp.specialty,
+      specialtyReasoning: "",
+      urgency: "urgent",
+      nextSteps: [],
+      redFlags: [],
+      source: "rules",
+      matchedKeywords: [],
+      isSelfHarm: false,
+      links: [
+        { href: `/find-care?tab=hospitals&specialty=${encodeURIComponent(safety.urgentHelp.specialty)}`, labelEn: "Hospitals near you", labelHi: "पास के अस्पताल" },
+        { href: "/emergency", labelEn: "Emergency help", labelHi: "आपातकालीन मदद" },
+      ],
+      suggestions: [],
+      state: { ...plan.updatedState, stage: "casual", lastQuestionTopic: undefined, openPromptKind: undefined },
+    } satisfies StructuredAssistantResponse);
+  }
+
   // 3b. Companion layer: small talk + app guide (local, always available; Gemini may rephrase with consent)
   const replyLang = plan.updatedState.preferredReplyLang;
   const hasSymptoms = safety.currentTurnFacts.symptoms.length > 0;
@@ -182,7 +211,7 @@ export async function POST(req: NextRequest) {
   });
 
   // 3c. Tasks: open a hospital, cost, comparison or page, or answer from the Health Book (local, no cloud AI)
-  if (companion?.kind !== "medicine_question") {
+  if (companion?.kind !== "medicine_question" && !companion?.topic?.startsWith("about_")) {
     const task = planTask({
       text: rawMessage,
       lang: replyLang,

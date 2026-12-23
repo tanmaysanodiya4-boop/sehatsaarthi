@@ -124,7 +124,7 @@ export function PortalPartnerPanel() {
         <div className="flex gap-3 text-center">
           <div className="rounded-xl bg-brand-50 px-4 py-2">
             <p className="text-xl font-extrabold text-brand-700">{open.length}</p>
-            <p className="text-[10px] font-semibold text-slate-600">Open leads</p>
+            <p className="text-[10px] font-semibold text-slate-600">Open requests</p>
           </div>
           <div className="rounded-xl bg-slate-50 px-4 py-2">
             <p className="text-xl font-extrabold text-slate-800">{data.leads.length}</p>

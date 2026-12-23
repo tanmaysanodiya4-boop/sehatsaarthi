@@ -1,8 +1,8 @@
 /**
  * Server-side data loader for City Insights (/insights and /insights/city/[slug]).
- * Queries precomputed Postgres materialized views first, with seamless offline
- * fallback to /data/insights_snapshot.json and /lib/data.ts.
+ * Figures come from /data/insights_snapshot.json; hospital and doctor lists come from the database.
  */
+import { inMpSql } from "@/lib/mpFilter";
 import fs from "node:fs";
 import path from "node:path";
 import { queryDb } from "@/lib/db";
@@ -95,42 +95,11 @@ export interface CityInsightsDirectory {
   completeness: CityCompletenessRow[];
 }
 
-export async function loadCityInsightsDirectory(): Promise<CityInsightsDirectory> {
-  const [statsRes, specRes, distRes, priceRes, compRes] = await Promise.all([
-    queryDb<CityStatsRow>(
-      "SELECT * FROM public.city_stats ORDER BY total_facilities DESC, city_name ASC"
-    ),
-    queryDb<CitySpecialtyRow>(
-      "SELECT * FROM public.city_specialty_coverage ORDER BY city_name ASC, facility_count DESC"
-    ),
-    queryDb<CityServiceDistanceRow>(
-      "SELECT * FROM public.city_service_distances ORDER BY city_name ASC"
-    ),
-    queryDb<CityPriceIndexRow>(
-      "SELECT * FROM public.city_price_index ORDER BY city_name ASC, procedure_name ASC"
-    ),
-    queryDb<CityCompletenessRow>(
-      "SELECT * FROM public.city_data_completeness ORDER BY total_facilities DESC, city_name ASC"
-    ),
-  ]);
-
-  if (
-    statsRes.ok &&
-    statsRes.rows.length > 0 &&
-    distRes.ok &&
-    compRes.ok
-  ) {
-    return {
-      mode: "postgres",
-      exportedAt: null,
-      cityStats: statsRes.rows,
-      specialtyCoverage: specRes.ok ? specRes.rows : [],
-      serviceDistances: distRes.rows,
-      priceIndex: priceRes.ok ? priceRes.rows : [],
-      completeness: compRes.rows,
-    };
-  }
-
+/**
+ * City Insights figures. They are worked out ahead of time (npm run db:export-snapshot) because
+ * counting services for every hospital takes the database about 10 seconds.
+ */
+export function snapshotDirectory(): CityInsightsDirectory {
   const snap = loadInsightsSnapshot();
   return {
     mode: "snapshot",
@@ -200,7 +169,7 @@ export interface CityDeepReportPayload {
 export async function loadCityDeepReport(
   slug: string
 ): Promise<CityDeepReportPayload | null> {
-  const dir = await loadCityInsightsDirectory();
+  const dir = snapshotDirectory();
   const normalized = slug.trim().toLowerCase();
   const city = dir.cityStats.find(
     (c) => c.slug === normalized || c.city_id.toLowerCase() === normalized
@@ -219,7 +188,7 @@ export async function loadCityDeepReport(
   let facilities: CityDeepFacilityRow[] = [];
   let doctors: CityDeepDoctorRow[] = [];
 
-  if (dir.mode === "postgres") {
+  {
     const [facRes, docRes] = await Promise.all([
       queryDb<{
         id: string;
@@ -260,7 +229,7 @@ export async function loadCityDeepReport(
           ) AS services
         FROM public.facilities f
         LEFT JOIN public.quality_scores qs ON qs.facility_id = f.id
-        WHERE f.city_id = $1 OR (f.city_id IS NULL AND f.district_id = $2 AND $3 IS TRUE)
+        WHERE (f.city_id = $1 OR (f.city_id IS NULL AND f.district_id = $2 AND $3 IS TRUE)) AND ${inMpSql("f")}
         ORDER BY qs.quality_index DESC NULLS LAST, f.care_level DESC, f.name ASC
         LIMIT 250;
       `,
@@ -281,7 +250,7 @@ export async function loadCityDeepReport(
         FROM public.doctors d
         JOIN public.doctor_affiliations da ON da.doctor_id = d.id
         JOIN public.facilities f ON f.id = da.facility_id
-        WHERE f.city_id = $1 OR (f.city_id IS NULL AND f.district_id = $2 AND $3 IS TRUE)
+        WHERE (f.city_id = $1 OR (f.city_id IS NULL AND f.district_id = $2 AND $3 IS TRUE)) AND ${inMpSql("f")}
         ORDER BY d.id, d.specialty ASC
         LIMIT 120;
       `,

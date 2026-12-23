@@ -7,6 +7,7 @@ import {
   BarChart3,
   BrainCircuit,
   CheckCircle2,
+  ChevronDown,
   Cpu,
   Database,
   FileWarning,
@@ -20,6 +21,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
+import { ABOUT_ANSWERS } from "@/lib/assistant/aboutAnswers";
 import { useDataTrust } from "@/lib/dataProvider";
 import { DataSources } from "@/components/DataSources";
 import { clearAllLocalUserData } from "@/lib/appointments";
@@ -134,6 +136,36 @@ export default function TrustPage() {
         </p>
       </div>
 
+      <section aria-labelledby="trust-questions" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <h2 id="trust-questions" className="text-lg font-bold text-slate-900">
+          {lang === "hi" ? "लोग हमसे क्या पूछते हैं" : "Questions people ask us"}
+        </h2>
+        <p className="mt-1 text-sm text-slate-600">
+          {lang === "hi" ? "सारथी से भी यही पूछिए, जवाब यही मिलेगा।" : "Ask Saarthi the same thing and you get the same answer."}
+        </p>
+        <div className="mt-3 divide-y divide-slate-100">
+          {ABOUT_ANSWERS.map((a) => (
+            <details key={a.id} className="group py-1">
+              <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
+                {a.question[lang === "hi" ? "hi" : "en"]}
+                <ChevronDown className="h-4 w-4 shrink-0 text-slate-500 transition group-open:rotate-180" aria-hidden />
+              </summary>
+              <p className="max-w-3xl pb-3 text-sm leading-relaxed text-slate-700">
+                {a.answer[lang === "hi" ? "hi" : "en"]}
+                {!a.link.href.startsWith("/trust") && (
+                  <>
+                    {" "}
+                    <Link href={a.link.href} className="font-semibold text-brand-700 underline">
+                      {lang === "hi" ? a.link.labelHi : a.link.labelEn}
+                    </Link>
+                  </>
+                )}
+              </p>
+            </details>
+          ))}
+        </div>
+      </section>
+
       {/* Prominent Emergency Callout */}
       <section
         aria-labelledby="trust-emergency-heading"
@@ -243,7 +275,7 @@ export default function TrustPage() {
             </span>{" "}
             {lang === "hi"
               ? "हम केवल सही विशेषज्ञ विभाग, तात्कालिकता स्तर, सामान्य जांच और नजदीकी अस्पताल व पारदर्शी खर्च बताते हैं।"
-              : "We surface the likely specialty department, urgency level, red flags, fair cost ranges, and verified hospitals — never disease diagnoses or medication doses."}
+              : "We surface the likely specialty department, urgency level, red flags, estimated cost ranges and nearby hospitals, never disease diagnoses or medication doses."}
           </div>
         </section>
 
@@ -262,8 +294,8 @@ export default function TrustPage() {
               <HardDrive className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
               <span>
                 {lang === "hi"
-                  ? "सहमति-आधारित लोकल स्टोरेज, कोई लॉगिन नहीं: अपॉइंटमेंट्स, बजट और AI सहायक चैट मेमोरी (डिफ़ॉल्ट रूप से बंद) केवल आपके ब्राउज़र (localStorage) में सहेजी जाती है और एक क्लिक में हटाई जा सकती है।"
-                  : "Consent-gated local storage & zero login: Appointments, planned budgets, and Assistant memory (off by default, inspectable & wipeable anytime) live solely in browser localStorage."}
+                  ? "मुख्य टूल के लिए लॉगिन ज़रूरी नहीं: बजट और AI सहायक चैट मेमोरी (डिफ़ॉल्ट रूप से बंद) आपके ब्राउज़र में रहती है और एक क्लिक में हटाई जा सकती है। साइन इन करने पर अपॉइंटमेंट और अनुरोध आपके खाते में रहते हैं, जहाँ से आप उन्हें हटा सकते हैं।"
+                  : "No login needed for the main tools: planned budgets, and Assistant memory (off by default, inspectable & wipeable anytime) stay in your browser. If you sign in, your appointments and requests are kept in your account and you can delete them there."}
               </span>
             </li>
             <li className="flex items-start gap-2">
@@ -703,7 +735,7 @@ export default function TrustPage() {
             </div>
           </div>
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-            <div className="text-slate-500 font-semibold">OSM Verified Map</div>
+            <div className="text-slate-500 font-semibold">From OpenStreetMap</div>
             <div className="mt-1 text-lg font-black text-brand-700">
               {(trustCounts.osmFacilities ?? 0).toLocaleString("en-IN")}
             </div>

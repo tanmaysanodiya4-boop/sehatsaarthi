@@ -481,7 +481,7 @@ export function FeatureShowcase({ lang }: L) {
 /* ------------------------------------------------------------------ */
 export function TrustSection({ lang }: L) {
   const hi = lang === "hi";
-  const { mode, trustCounts: c } = useDataTrust();
+  const { mode, savedAt, trustCounts: c } = useDataTrust();
   const p = { mode };
   // Only real counts here: doctor listings are demo data, so they are not shown as a trust number.
   const stats = [
@@ -518,7 +518,9 @@ export function TrustSection({ lang }: L) {
       </div>
       <p className="mt-3 text-xs text-slate-400">
         {p.mode === "live"
-          ? hi ? "लाइव डेटाबेस से गिनती" : "Counts from the live database"
+          ? savedAt
+            ? hi ? "हमारी सहेजी गई कॉपी से गिनती" : "Counts from our saved copy"
+            : hi ? "लाइव डेटाबेस से गिनती" : "Counts from the live database"
           : hi ? "ऑफ़लाइन डेमो डेटा से गिनती" : "Counts from the offline demo data"}
       </p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -577,8 +579,8 @@ export function PlansSection({ lang }: L) {
             <p className="mt-1 text-3xl font-extrabold">₹{PREMIUM_PRICE_INR}<span className="text-base font-medium text-brand-100">{hi ? "/महीना" : "/month"}</span></p>
             <ul className="mt-4 flex-1 space-y-2 text-sm text-brand-50">
               {(hi
-                ? ["तुरंत ऑनलाइन डॉक्टर अपॉइंटमेंट", `डॉक्टर से ${PREMIUM_CONSULT_MINUTES} मिनट तक बात`, "मुफ़्त की सारी सुविधाएँ"]
-                : ["Instant online doctor appointment", `Up to ${PREMIUM_CONSULT_MINUTES} minutes with a doctor`, "Everything in Free"]
+                ? ["हर महीने एक तुरंत डॉक्टर कॉल", `डॉक्टर से ${PREMIUM_CONSULT_MINUTES} मिनट तक बात`, "मुफ़्त की सारी सुविधाएँ"]
+                : ["One instant doctor call every month", `Up to ${PREMIUM_CONSULT_MINUTES} minutes with a doctor`, "Everything in Free"]
               ).map((t) => (
                 <li key={t} className="flex gap-2.5"><CircleCheck className="h-5 w-5 shrink-0 text-amber-200" />{t}</li>
               ))}
