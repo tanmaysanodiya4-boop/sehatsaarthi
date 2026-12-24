@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { queryDoctorsPaginated } from "@/lib/doctorsQuery";
+import { isSharedDoctorQuery } from "@/lib/doctorsCache";
 import type { HospitalType } from "@/lib/types";
 
 /**
@@ -8,7 +9,8 @@ import type { HospitalType } from "@/lib/types";
  * with automatic bundled JSON fallback when DB is offline.
  * Query params: limit, offset, lat, lng, specialty, condition, maxDistanceKm,
  *               feeMin, feeMax, language, gender, availableDay (or day), hospitalType, city, search.
- * Coordinates are request-scoped only and never stored or logged.
+ * Coordinates are request-scoped only and never stored or logged. Only the answer for a city centre, which is
+ * the same for everybody, may be kept for a few minutes near the visitor.
  */
 export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
@@ -36,5 +38,8 @@ export async function GET(request: NextRequest) {
     search: sp.get("search") ?? "",
   });
 
-  return NextResponse.json(result);
+  const shared = result.mode === "live" && isSharedDoctorQuery(sp);
+  return NextResponse.json(result, {
+    headers: { "Cache-Control": shared ? "public, max-age=60, s-maxage=300, stale-while-revalidate=3600" : "private, no-store" },
+  });
 }
