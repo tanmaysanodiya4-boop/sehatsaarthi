@@ -5,10 +5,12 @@ import Link from "next/link";
 import { Check, Clock, Crown, Loader2, Stethoscope, Video, X, Zap } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { FREE_CONSULT_MINUTES, PREMIUM_CONSULT_MINUTES, PREMIUM_CONSULTS_PER_MONTH, PREMIUM_PRICE_INR } from "@/lib/business";
+import { TeamNoPlans } from "@/components/TeamNoPlans";
 import { PartnerRequestDialog, usePartners } from "@/components/PartnerRequestDialog";
 
 interface PremiumState {
   signedIn: boolean;
+  role?: string;
   active: boolean;
   expiresAt: string | null;
 }
@@ -74,6 +76,7 @@ export default function PremiumPage() {
       ];
 
   const active = Boolean(state?.active);
+  if (state?.role === "admin") return <TeamNoPlans hi={hi} />;
 
   return (
     <div className="space-y-6">

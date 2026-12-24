@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AdminBusinessPanel } from "@/components/AdminBusinessPanel";
 import {
   CheckCircle2,
   ClipboardCheck,
@@ -18,6 +19,8 @@ import {
 } from "lucide-react";
 
 type AdminTab =
+  | "hospitals"
+  | "messages"
   | "claims"
   | "facilities"
   | "users"
@@ -91,7 +94,7 @@ interface AuditRow {
 }
 
 export default function AdminDashboardClient({
-  initialTab = "claims",
+  initialTab = "hospitals",
 }: {
   initialTab?: AdminTab;
 }) {
@@ -210,7 +213,7 @@ export default function AdminDashboardClient({
             <ShieldCheck className="h-3.5 w-3.5" /> Admin Session ({adminEmail || "role: admin"})
           </span>
           <h1 className="mt-2 text-2xl font-bold text-slate-900">
-            Data Trust, Claims &amp; Audit Console
+            SehatSaarthi admin
           </h1>
         </div>
 
@@ -261,8 +264,10 @@ export default function AdminDashboardClient({
       <div className="flex flex-wrap gap-2">
         {(
           [
-            ["claims", `Claims Queue (${pendingClaimsCount} pending)`],
-            ["facilities", `Facilities (${facilities.length})`],
+            ["hospitals", "Hospitals & income"],
+            ["claims", `Approvals (${pendingClaimsCount})`],
+            ["messages", "Messages"],
+            ["facilities", "All facilities"],
             ["users", `Users & Roles (${users.length})`],
             ["audit", `Audit Log (${auditLog.length})`],
             ["reports", `Data Reports (${reports.length})`],
@@ -285,20 +290,16 @@ export default function AdminDashboardClient({
         ))}
       </div>
 
+      {(tab === "hospitals" || tab === "messages") && <AdminBusinessPanel key={tab} view={tab} />}
+
       {/* Claims Queue Tab */}
       {tab === "claims" && (
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
               <ClipboardCheck className="h-4 w-4 text-brand-700" />
-              <span>Hospital Listing Claims Queue</span>
+              <span>Hospitals waiting for approval</span>
             </h2>
-            <Link
-              href="/hospital/register"
-              className="text-xs font-semibold text-brand-700 hover:underline"
-            >
-              Open Claim Form →
-            </Link>
           </div>
 
           {claims.length === 0 ? (
@@ -331,6 +332,14 @@ export default function AdminDashboardClient({
                       Applicant: <strong>{c.applicant_name || c.user_id.slice(0, 8)}</strong> · Reg:{" "}
                       <span className="font-mono">{c.registration_no}</span> · Phone: {c.contact_phone}
                     </p>
+                    {c.note?.includes("Interested in") && (
+                      <p className="font-semibold text-brand-700">{c.note.slice(c.note.indexOf("Interested in"))}</p>
+                    )}
+                    {c.status === "approved" && (
+                      <Link href={`/portal?facilityId=${encodeURIComponent(c.facility_id)}`} className="font-bold text-brand-700 underline">
+                        Open dashboard
+                      </Link>
+                    )}
                   </div>
 
                   {c.status === "pending" && (
@@ -340,7 +349,7 @@ export default function AdminDashboardClient({
                         onClick={() =>
                           runAction(
                             { action: "review_claim", claimId: c.id, decision: "approved" },
-                            `Approved claim #${c.id}: user promoted to hospital_staff and facility marked hospital_verified.`
+                            `Approved. ${c.facility_name ?? "The hospital"} now has its own dashboard.`
                           )
                         }
                         className="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-emerald-600 px-3.5 py-1.5 font-bold text-white hover:bg-emerald-700"
@@ -433,6 +442,12 @@ export default function AdminDashboardClient({
                         : "NULL (unknown)"}
                     </td>
                     <td className="px-3 py-2.5 text-right space-x-1.5">
+                      <Link
+                        href={`/portal?facilityId=${encodeURIComponent(f.id)}`}
+                        className="inline-block rounded-lg bg-brand-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-brand-800"
+                      >
+                        Open dashboard
+                      </Link>
                       <button
                         type="button"
                         onClick={() =>

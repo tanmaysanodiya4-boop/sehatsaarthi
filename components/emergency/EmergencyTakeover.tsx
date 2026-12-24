@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Ambulance, HeartHandshake, PhoneCall, ShieldAlert } from "lucide-react";
 import { guessEmergencyCondition } from "@/lib/emergencyCondition";
@@ -45,7 +46,8 @@ export function EmergencyTakeover({ open, lang, userText, selfHarm, onClose }: P
   const bigBtn =
     "flex min-h-[80px] w-full items-center justify-center gap-4 rounded-3xl px-6 text-left transition active:scale-[0.99]";
 
-  return (
+  // On the body, so no animated or scrolled parent can hide or move it.
+  return createPortal(
     <div
       role="alertdialog"
       aria-modal="true"
@@ -130,6 +132,7 @@ export function EmergencyTakeover({ open, lang, userText, selfHarm, onClose }: P
           {hi ? "मैं ठीक हूँ, बात जारी रखें" : "I'm safe, continue the chat"}
         </button>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
+import { countFacilityEvent } from "@/lib/facilityEvents";
 import { formatInr } from "@/components/CostCharts";
 
 interface QualityComponent {
@@ -115,6 +116,7 @@ export function FacilityDetailModal({
   useEffect(() => {
     let active = true;
     setLoading(true);
+    countFacilityEvent("profile_view", [facilityId]);
     fetch(`/api/facilities/${encodeURIComponent(facilityId)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((json: DetailResponse | null) => {

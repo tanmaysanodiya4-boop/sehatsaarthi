@@ -232,7 +232,7 @@ export default function AccountPage() {
                 <span>Admin Panel</span>
               </Link>
             )}
-            {(data.user.role === "hospital_staff" || data.user.role === "admin") && (
+            {data.user.role === "hospital_staff" && (
               <Link
                 href="/portal"
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-bold text-white"

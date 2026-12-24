@@ -6,12 +6,13 @@
  * Helplines: 108 ambulance; 1800 116 117 National Poisons Information Centre, AIIMS New Delhi
  * (aiims.edu, 24x7); 15400 snakebite helpline, piloted in Madhya Pradesh (Health Ministry, 2024).
  */
+import { detectEmergencyNow, EMERGENCY_NOW_HELP, type EmergencyNowKind } from "./emergencyNow";
 import type { AssistantLang } from "./types";
 
 type Text = Record<AssistantLang, string>;
 
 export interface UrgentHelp {
-  kind: "snakebite" | "overdose" | "poison" | "pregnancy_bleeding" | "electric_shock" | "choking" | "animal_bite" | "burn" | "extra_dose";
+  kind: "snakebite" | "overdose" | "poison" | "pregnancy_bleeding" | "electric_shock" | "choking" | "animal_bite" | "burn" | "extra_dose" | EmergencyNowKind;
   /** "emergency" shows the red 108 card. "today" gives first aid and asks the person to see a doctor today. */
   level: "emergency" | "today";
   specialty: string;
@@ -52,6 +53,7 @@ const JUST_NOW = /\b(aaj|abhi|today|now|just)\b|आज|अभी/i;
 const NOT_HAPPENED = /\b(nahi|nahin|nhi|not|didn'?t|did\s+not|never|no)\s+(?:\S+\s+){0,2}(bit\w*|kaata|kata|liya|li|khaya|khayi|took|taken|swallow\w*|drank|bleed\w*|burn\w*)\b|(काटा|खाया|खाई|पिया|लिया|ली)\s+नहीं|\b(kaata|kata|khaya|khayi|piya)\s+(nahi|nahin|nhi)\b/i;
 
 const HELP: Record<UrgentHelp["kind"], Omit<UrgentHelp, "kind">> = {
+  ...EMERGENCY_NOW_HELP,
   snakebite: {
     level: "emergency",
     specialty: "General Medicine",
@@ -146,7 +148,18 @@ const HELP: Record<UrgentHelp["kind"], Omit<UrgentHelp, "kind">> = {
 
 const help = (kind: UrgentHelp["kind"]): UrgentHelp => ({ kind, ...HELP[kind] });
 
+/** Exact first aid (snake bite, poison) wins; then "happening now"; then things that need a doctor today. */
 export function detectUrgentHelp(raw: string): UrgentHelp | null {
+  const specific = detectSpecific(raw);
+  if (specific?.level === "emergency") return specific;
+  const now = detectEmergencyNow(raw);
+  return now ? help(now) : specific;
+}
+
+/** For the browser: open the 108 screen at once, without waiting for the network. */
+export const isDangerNow = (raw: string): boolean => detectUrgentHelp(raw)?.level === "emergency";
+
+function detectSpecific(raw: string): UrgentHelp | null {
   // Only the denied part is dropped: "khana nahi khaya aur saanp ne kaat liya" is still a snake bite.
   const text = raw.trim().replace(NOT_HAPPENED, " ").trim();
   if (!text || (PAST_OR_LEARNING.test(text) && !JUST_NOW.test(text))) return null;

@@ -52,6 +52,7 @@ import { DataSources, useProvenance } from "@/components/DataSources";
 import { infoStripFacts } from "@/lib/provenance";
 import { usePwa } from "@/components/PwaRegister";
 import { LanguageCapsule } from "@/components/LanguageCapsule";
+import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import { SmoothMotion } from "@/components/SmoothMotion";
 import { ChatWidget } from "@/components/ChatWidget";
 import { SignInPanel } from "@/components/auth/SignInPanel";
@@ -608,6 +609,28 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const MobileFactIcon = infoFacts[mobileFactIdx]?.icon ?? Building2;
 
+  // Hospitals and admins are not customers here: they never see patient plans, admins never see any plan.
+  const isTeam = authUser?.role === "hospital_staff" || authUser?.role === "admin";
+  const teamHome = authUser?.role === "admin" ? "/admin" : "/portal";
+
+  const workspace = pathname?.match(/^\/(portal|admin)(\/|$)/)?.[1];
+  if (workspace) {
+    return (
+      <div className="flex min-h-screen flex-col overflow-x-clip bg-cream text-slate-900">
+        <WorkspaceHeader
+          area={workspace === "admin" || authUser?.role === "admin" ? "admin" : "hospital"}
+          hi={lang === "hi"}
+          brand={t.brandName}
+          onSignOut={handleSignOut}
+        />
+        <main className="mx-auto w-full max-w-shell flex-1 px-3 py-5 sm:px-6 md:py-8 lg:px-8">
+          <SmoothMotion />
+          {children}
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col overflow-x-hidden bg-cream text-slate-900">
       {/* Offline Banner */}
@@ -777,7 +800,16 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="hidden sm:inline">{lang === "hi" ? "आपातकाल" : "Emergency"}</span>
             </Link>
 
-            {/* 2. Premium Pro Pill (links directly to /premium) */}
+            {/* 2. Patients see Premium; hospitals and admins see their own dashboard */}
+            {isTeam ? (
+              <Link
+                href={teamHome}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 text-xs font-bold text-white transition hover:bg-white/20"
+              >
+                <Building2 className="h-3.5 w-3.5 shrink-0" />
+                {authUser?.role === "admin" ? (lang === "hi" ? "एडमिन" : "Admin") : lang === "hi" ? "डैशबोर्ड" : "Dashboard"}
+              </Link>
+            ) : (
             <Link
               href="/premium"
               aria-label={lang === "hi" ? "सेहतसारथी प्रीमियम" : "SehatSaarthi Premium"}
@@ -797,6 +829,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </span>
               <span className="sm:hidden xl:inline 2xl:hidden">Pro</span>
             </Link>
+            )}
 
             {/* 3. Tactile 3D Capsule Language Toggle */}
             <LanguageCapsule
@@ -1128,8 +1161,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </div>
                 <div className="space-y-1">
                   {sec.items
-                    .filter((item) =>
-                      EXISTING_ROUTES.has(item.href.split("?")[0])
+                    .filter(
+                      (item) =>
+                        EXISTING_ROUTES.has(item.href.split("?")[0]) &&
+                        !(isTeam && (item.href === "/premium" || item.href === "/partners"))
                     )
                     .map((item) => {
                       const Icon = item.icon;
@@ -1177,7 +1212,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <span>{lang === "hi" ? "ऐप इंस्टॉल करें" : "Install App"}</span>
               </button>
             )}
-            <Link
+            {!isTeam && <Link
               href="/hospital/register"
               onClick={() => setDashboardOpen(false)}
               className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/10 px-3 py-2 text-[11px] font-semibold text-brand-200/80 hover:bg-white/5"
@@ -1188,7 +1223,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   ? "अस्पताल लिस्टिंग का दावा करें"
                   : "Claim Hospital Listing"}
               </span>
-            </Link>
+            </Link>}
           </div>
         </aside>
       </div>
@@ -1352,8 +1387,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link href="/account" className="hover:text-brand-700 hover:underline">
               {lang === "hi" ? "अकाउंट" : "Account"}
             </Link>
-            <Link href="/hospital/register" className="hover:text-brand-700 hover:underline">
-              {lang === "hi" ? "अस्पताल पोर्टल" : "Hospital Portal"}
+            <Link href={isTeam ? teamHome : "/partners"} className="hover:text-brand-700 hover:underline">
+              {lang === "hi" ? "अस्पतालों के लिए" : "For hospitals"}
             </Link>
             <Link href="/admin" className="hover:text-brand-700 hover:underline">
               {lang === "hi" ? "एडमिन" : "Admin"}

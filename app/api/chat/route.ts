@@ -264,7 +264,10 @@ export async function POST(req: NextRequest) {
   if (companion || isUnclear) {
     const companionLang = detectCompanionLang(rawMessage, replyLang);
     const local = companion ?? helpMenu(companionLang);
-    let links = local.links;
+    // Not understood? It may still be urgent, so emergency help is always the first button.
+    let links = companion
+      ? local.links
+      : [{ href: "/emergency", labelEn: "Emergency help (108)", labelHi: "आपातकालीन मदद (108)" }, ...local.links];
     const treatmentId = plan.conditionBrief?.treatmentId ?? safety.suggestedTreatmentId;
     if (local.topic === "cost_estimate" && treatmentId && safety.matchedKeywords.length > 0) {
       links = [
@@ -286,7 +289,7 @@ export async function POST(req: NextRequest) {
       if (cloud && !containsUnsafeMedicalContent(cloud)) {
         reply = cloud;
         source = "gemini";
-        if (!companion) links = [];
+        if (!companion) links = links.slice(0, 1);
       }
     } else if (!companion) {
       // Unclear message without cloud AI: be honest and offer concrete options instead of a dead-end question.

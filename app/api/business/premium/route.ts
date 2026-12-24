@@ -8,13 +8,16 @@ export async function GET() {
   const user = await getServerAuthUser();
   if (!user) return NextResponse.json({ signedIn: false, active: false, expiresAt: null });
   const p = await loadPremium(user.id);
-  return NextResponse.json({ signedIn: true, ...p });
+  return NextResponse.json({ signedIn: true, role: user.role, ...p });
 }
 
 /** POST /api/business/premium: activate the 30-day DEMO plan. No payment is taken. */
 export async function POST() {
   const user = await getServerAuthUser();
   if (!user) return NextResponse.json({ error: "Please sign in to start Premium." }, { status: 401 });
+  if (user.role === "admin") {
+    return NextResponse.json({ error: "Admin accounts do not buy plans." }, { status: 403 });
+  }
   const res = await queryDb(
     `INSERT INTO public.premium_subscriptions (user_id, plan, status, is_demo, started_at, expires_at)
      VALUES ($1::uuid, 'premium', 'active', TRUE, NOW(), NOW() + INTERVAL '30 days')

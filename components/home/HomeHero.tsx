@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { isDangerNow } from "@/lib/assistant/urgentHelp";
 import {
   Ambulance,
   ArrowRight,
@@ -54,6 +55,8 @@ function useTypingPlaceholder(words: string[]) {
 export function routeQuery(q: string): string {
   const s = q.trim();
   if (!s) return "/assistant";
+  // "urgent doctor, heart attack" must reach the 108 screen, not a hospital list.
+  if (isDangerNow(s)) return `/assistant?q=${encodeURIComponent(s)}`;
   if (/(cost|price|kharcha|kharch|खर्च|rupee|fee|estimate|kitna)/i.test(s)) return "/cost?view=real";
   if (/(bill|बिल)/i.test(s)) return "/scan?mode=bill";
   if (/(report|रिपोर्ट)/i.test(s)) return "/scan?mode=report";

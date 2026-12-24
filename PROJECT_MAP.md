@@ -4,7 +4,7 @@ Audited 2026-12-21 on branch `feat/cost-charts` (HEAD `33d7fb2 feat(consolidate)
 Uncommitted work in progress by someone else at audit time: `components/CostCharts.tsx`, `lib/costEstimator.ts`,
 `lib/i18n.ts`, new `app/api/cost-trends/`, `components/StockCityCostCharts.tsx`, `lib/cityTrendSeries.ts`.
 
-> **There is no `CLAUDE.md` and no `HANDOFF.md` in the repo.** "Expected" below is taken from the task spec
+> **There is no `HANDOFF.md` in the repo.** "Expected" below is taken from the task spec
 > (Prompt 18 header spec, design tokens, home layout, 8 demo screens) and `README.md`.
 
 Stack: Next.js 15 (App Router) · React 19 · Tailwind 3 · Supabase Auth + Postgres/PostGIS (`pg`) · Gemini (REST) ·

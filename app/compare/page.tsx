@@ -44,6 +44,7 @@ import { useSituation } from "@/lib/situation";
 import { SituationBar } from "@/components/SituationBar";
 import { useCompare } from "@/lib/compareStore";
 import { useLang } from "@/lib/i18n";
+import { countFacilityEvent } from "@/lib/facilityEvents";
 import {
   DEFAULT_PREFERENCES,
   pickExplanation,
@@ -189,6 +190,7 @@ function CompareContent() {
   useEffect(() => {
     if (activeIds.length < 2) return;
     let active = true;
+    countFacilityEvent("compare_select", activeIds);
     fetch("/api/compare", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

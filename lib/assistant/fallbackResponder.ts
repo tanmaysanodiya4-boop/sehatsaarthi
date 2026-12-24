@@ -396,7 +396,9 @@ export function buildRuleFallbackResponse(params: {
 
   // 2. Emergency bypass (never delayed by conversational follow-ups)
   if (safety.urgency === "emergency") {
-    const firstAid = safety.urgentHelp?.level === "emergency" ? safety.urgentHelp.reply[safety.urgentHelpLang ?? lang] : undefined;
+    const aid = safety.urgentHelp?.level === "emergency" ? safety.urgentHelp.reply[safety.urgentHelpLang ?? lang] : undefined;
+    const helpline = { en: "To talk to someone, Tele-MANAS 14416 is free, 24x7.", hinglish: "Kisi se baat karni ho to Tele-MANAS 14416 free hai, 24x7.", hi: "किसी से बात करनी हो तो टेली-मानस 14416 मुफ़्त है, 24x7।" };
+    const firstAid = aid && safety.selfHarmEarlier && !aid.includes("14416") ? `${aid}\n\n${helpline[safety.urgentHelpLang ?? lang]}` : aid;
     const emergencyReply = firstAid ??
       (lang === "hi"
         ? `यह लक्षण तुरंत ध्यान देने वाले हैं (${safety.redFlags[0] ?? "आपातकालीन संकेत"})। कृपया देर किए बिना 108 या 112 पर कॉल करें और नज़दीकी 24x7 आपातकालीन अस्पताल (${specialty} सुविधा) पहुंचें। खुद गाड़ी न चलाएं।`
@@ -420,8 +422,9 @@ export function buildRuleFallbackResponse(params: {
       source: "rules",
       fallbackReason: "emergency_bypass",
       matchedKeywords: safety.matchedKeywords,
-      suggestedTreatmentId: safety.suggestedTreatmentId,
-      relatedCondition: plan.relatedCondition,
+      // First aid is on screen: no treatment prices or health articles next to it.
+      suggestedTreatmentId: firstAid ? undefined : safety.suggestedTreatmentId,
+      relatedCondition: firstAid ? undefined : plan.relatedCondition,
       isSelfHarm: false,
       state: plan.updatedState,
     };

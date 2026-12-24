@@ -182,8 +182,8 @@ export function sendClaimDecision(to: string, hospital: string, approved: boolea
           subject: "Your hospital is approved | आपका अस्पताल मंज़ूर हो गया",
           heading: `Approved: ${hospital}`,
           lines: [
-            "You can now open the Hospital Portal. Sign in with this email and choose Hospital.",
-            "अब आप अस्पताल पोर्टल खोल सकते हैं। इसी ईमेल से साइन इन करें और 'अस्पताल' चुनें।",
+            "Your own hospital dashboard is ready and free. Sign in with this email and choose Hospital.",
+            "आपका अपना अस्पताल डैशबोर्ड तैयार है और मुफ़्त है। इसी ईमेल से साइन इन करें और 'अस्पताल' चुनें।",
           ],
           footer: "SehatSaarthi, hospital partners",
         }

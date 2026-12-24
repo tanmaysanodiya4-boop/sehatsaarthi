@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { queryDb } from "@/lib/db";
 import { getServerAuthUser } from "@/lib/supabase/server";
+import { maskPhone } from "@/lib/business";
 
 async function resolvePortalScope(req: NextRequest) {
   const user = await getServerAuthUser();
@@ -30,6 +31,7 @@ export async function GET(req: NextRequest) {
     );
   }
   const { user, facilityId } = scope;
+  const adminView = user.role === "admin";
 
   await queryDb("SELECT public.expire_stale_alerts();");
 
@@ -219,8 +221,13 @@ export async function GET(req: NextRequest) {
     user: { id: user.id, email: user.email, role: user.role },
     facility: facRes.ok ? facRes.rows[0] ?? null : null,
     availability: availRes.ok ? availRes.rows[0] ?? null : null,
-    alerts: alertsRes.ok ? alertsRes.rows : [],
-    appointments: apptsRes.ok ? apptsRes.rows : [],
+    adminView,
+    alerts: alertsRes.ok
+      ? alertsRes.rows.map((a) => (adminView ? { ...a, contact_phone: maskPhone(a.contact_phone) } : a))
+      : [],
+    appointments: apptsRes.ok
+      ? apptsRes.rows.map((a) => (adminView ? { ...a, phone: maskPhone(a.phone) } : a))
+      : [],
     services: servicesRes.ok ? servicesRes.rows : [],
     departments: deptsRes.ok ? deptsRes.rows : [],
     doctors: doctorsRes.ok ? doctorsRes.rows : [],
@@ -267,6 +274,11 @@ export async function POST(req: NextRequest) {
   }
 
   const action = String(body.action ?? "");
+
+  // An admin can correct a hospital's facts, but never answer a patient in the hospital's name.
+  if (user.role === "admin" && ["accept_alert", "decline_alert", "update_appointment"].includes(action)) {
+    return NextResponse.json({ error: "Only the hospital can answer its patients." }, { status: 403 });
+  }
 
   if (action === "accept_alert") {
     const alertId = String(body.alertId ?? "");

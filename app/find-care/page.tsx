@@ -70,6 +70,7 @@ import {
   type HospitalFilterState,
 } from "@/components/HospitalFilters";
 import { FacilityDetailModal } from "@/components/FacilityDetailModal";
+import { countFacilityEvent } from "@/lib/facilityEvents";
 import { LocationChip } from "@/components/LocationChip";
 import { SituationBar } from "@/components/SituationBar";
 import { SensitiveCareBanner } from "@/components/SensitiveCareBanner";
@@ -707,6 +708,14 @@ function FindCareContent() {
       pendingHospFocusIdxRef.current = null;
     }
   }, [visibleHospitals.length]);
+
+  // Tell hospitals they were shown, once the list has settled (not on every keystroke).
+  const shownKey = activeTab === "hospitals" ? visibleHospitals.map((h) => h.id).join(",") : "";
+  useEffect(() => {
+    if (!shownKey) return;
+    const id = window.setTimeout(() => countFacilityEvent("search_impression", shownKey.split(",")), 1500);
+    return () => window.clearTimeout(id);
+  }, [shownKey]);
 
   const handleShowMoreHospitals = () => {
     const prevCount = visibleHospitals.length;

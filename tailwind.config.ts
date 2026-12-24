@@ -43,7 +43,7 @@ const config: Config = {
         },
       },
       animation: {
-        "page-in": "page-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both",
+        "page-in": "page-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards",
       },
       maxWidth: {
         shell: "1440px",

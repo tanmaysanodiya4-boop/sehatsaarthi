@@ -12,10 +12,10 @@ export type EmergencyCondition =
 
 const RULES: Array<{ condition: EmergencyCondition; words: RegExp }> = [
   { condition: "pregnancy", words: /pregnan|labou?r pain|delivery|garbh|प्रसव|गर्भ|bleeding.*(pregnan|baby)/i },
-  { condition: "cardiac", words: /chest|heart|seene|seena|सीने|छाती|dil|दिल|cardiac/i },
+  { condition: "cardiac", words: /chest|heart|h[ea]a?rt\s*att|seene|seena|सीने|छाती|dil|दिल|cardiac/i },
   { condition: "stroke", words: /stroke|face (droop|tedha)|slurred|weakness on one|lakwa|लकवा|muh tedha|मुंह टेढ़ा|paralys/i },
   { condition: "breathing", words: /breath|saans|सांस|साँस|choking|dam ghut|asthma|दम/i },
-  { condition: "accident", words: /accident|injur|bleed|khoon|खून|fracture|fall|gir gay|chot|चोट|burn|jal gay|हादसा/i },
+  { condition: "accident", words: /accident|acc?id[ea]nt|ex?ident|takkar|hit by|stab|chaku|एक्सीडेंट|दुर्घटना|injur|bleed|khoon|खून|fracture|fall|gir gay|chot|चोट|burn|jal gay|हादसा/i },
 ];
 
 export function guessEmergencyCondition(text: string | null | undefined): EmergencyCondition {

@@ -12,17 +12,19 @@ export const PARTNER_PLANS = [
     nameEn: "Partner",
     nameHi: "पार्टनर",
     monthlyFeeInr: 4999,
+    pitchEn: "Patients who find you can ask for an appointment.",
+    pitchHi: "जो मरीज़ आपको देखते हैं, वे अपॉइंटमेंट माँग सकते हैं।",
     featuresEn: [
-      "Appointment requests from SehatSaarthi patients",
-      "Appointment desk: see, confirm and close every request",
-      "Partner badge on Find care",
-      "Direct line to the SehatSaarthi team",
+      "Appointment requests from the app",
+      "One list to call, book and close every request",
+      "Partner badge on your listing",
+      "Direct help from our team",
     ],
     featuresHi: [
-      "सेहतसारथी मरीज़ों से अपॉइंटमेंट अनुरोध",
-      "अपॉइंटमेंट डेस्क: हर अनुरोध देखें, पक्का करें और बंद करें",
-      "Find care पर पार्टनर बैज",
-      "सेहतसारथी टीम से सीधा संपर्क",
+      "ऐप से अपॉइंटमेंट अनुरोध",
+      "हर अनुरोध को कॉल, बुक और बंद करने की एक सूची",
+      "आपकी लिस्टिंग पर पार्टनर बैज",
+      "हमारी टीम से सीधी मदद",
     ],
   },
   {
@@ -30,22 +32,66 @@ export const PARTNER_PLANS = [
     nameEn: "Partner Plus",
     nameHi: "पार्टनर प्लस",
     monthlyFeeInr: 14999,
+    pitchEn: "Also see patients online and know what your city needs.",
+    pitchHi: "ऑनलाइन मरीज़ भी देखें और जानें कि आपके शहर को क्या चाहिए।",
     featuresEn: [
       "Everything in Partner",
-      "Online consults from Premium patients",
-      "Hospital-reported prices shown to patients",
-      "Monthly demand report for your city",
+      "Online consults with patients",
+      "City demand report: what patients ask for",
+      "Your prices next to similar hospitals",
     ],
     featuresHi: [
       "पार्टनर की सभी सुविधाएँ",
-      "प्रीमियम मरीज़ों से ऑनलाइन परामर्श",
-      "मरीज़ों को आपकी बताई कीमतें दिखेंगी",
-      "आपके शहर की मासिक मांग रिपोर्ट",
+      "मरीज़ों से ऑनलाइन परामर्श",
+      "शहर की मांग रिपोर्ट: मरीज़ क्या माँगते हैं",
+      "आपकी कीमतें, मिलते-जुलते अस्पतालों के साथ",
     ],
   },
 ];
 
+/** What every verified hospital keeps without paying. Emergency alerts and correct facts are never sold. */
+export const FREE_LISTING = {
+  nameEn: "Free listing",
+  nameHi: "मुफ़्त लिस्टिंग",
+  pitchEn: "Your own dashboard, free for as long as you want.",
+  pitchHi: "आपका अपना डैशबोर्ड, जब तक चाहें मुफ़्त।",
+  featuresEn: [
+    "Correct your phone, beds, services and prices",
+    "Emergency alerts from patients near you",
+    "See how many patients looked at you",
+  ],
+  featuresHi: [
+    "अपना फ़ोन, बेड, सेवाएँ और कीमतें सही करें",
+    "पास के मरीज़ों के इमरजेंसी अलर्ट",
+    "देखें कितने मरीज़ों ने आपको देखा",
+  ],
+};
+
 export type PartnerPlanId = (typeof PARTNER_PLANS)[number]["id"];
+
+export type PartnerRow = { plan: string; status: string } | null | undefined;
+
+/** The plan that counts right now: a paused, held or missing plan is the free listing. */
+export function activePlan(partner: PartnerRow): PartnerPlanId | null {
+  if (!partner || partner.status !== "active") return null;
+  return partner.plan === "plus" ? "plus" : "standard";
+}
+
+export function planById(id: string | null | undefined) {
+  return PARTNER_PLANS.find((p) => p.id === id) ?? null;
+}
+
+/** How many new patients in a month cover the fixed fee. Null when the value is not usable. */
+export function patientsToCover(monthlyFeeInr: number, valuePerPatientInr: number): number | null {
+  if (!Number.isFinite(valuePerPatientInr) || valuePerPatientInr <= 0) return null;
+  return Math.ceil(monthlyFeeInr / valuePerPatientInr);
+}
+
+/** Admins can open every dashboard, but a patient's number was shared with the hospital only. */
+export function maskPhone(phone: string | null | undefined): string {
+  const digits = String(phone ?? "").replace(/\D/g, "");
+  return digits.length < 6 ? "" : `${digits.slice(0, 2)}${"•".repeat(digits.length - 4)}${digits.slice(-2)}`;
+}
 
 export const PREMIUM_PRICE_INR = 49; // per month, demo only
 export const FREE_CONSULT_MINUTES = 5;

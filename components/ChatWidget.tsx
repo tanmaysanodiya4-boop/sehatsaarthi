@@ -8,6 +8,8 @@ import { Bot, ExternalLink, MessageCircle, PhoneCall, Send, Sparkles, X } from "
 import { SaarthiTaskCard } from "@/components/SaarthiTaskCard";
 import { useLang } from "@/lib/i18n";
 import { loadConsentPrefs, saveConsentPrefs } from "@/lib/assistant/memoryStore";
+import { isDangerNow } from "@/lib/assistant/urgentHelp";
+import { regexSelfHarmHit } from "@/lib/symptomEngine";
 import type { AssistantTask, ConversationState, StructuredAssistantResponse } from "@/lib/assistant/types";
 
 interface WidgetMessage {
@@ -110,6 +112,10 @@ export function ChatWidget() {
       setInput("");
       setLiveTaskId(null);
       setBusy(true);
+      // Danger is checked on the phone first, so 108 shows even with slow or no internet.
+      const selfHarm = Boolean(regexSelfHarmHit(message));
+      const openedNow = selfHarm || isDangerNow(message);
+      if (openedNow) setTakeover({ text: message, selfHarm });
       try {
         const prefs = loadConsentPrefs().prefs;
         const history = messages.slice(-8).map((m) => ({ role: m.role, text: m.text }));
@@ -149,7 +155,7 @@ export function ChatWidget() {
           },
         ]);
         setState(data.state);
-        if (data.urgency === "emergency") {
+        if (data.urgency === "emergency" && (!openedNow || Boolean(data.isSelfHarm) !== selfHarm)) {
           setTakeover({ text: message, selfHarm: Boolean(data.isSelfHarm) });
         }
       } catch (e) {

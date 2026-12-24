@@ -41,6 +41,8 @@ interface ClaimPayload {
   myClaims?: ClaimItem[];
 }
 
+const PLAN_KEY = "sehat_hospital_plan";
+
 const STATUS = {
   pending: { icon: Clock, en: "Being checked", hi: "जाँच चल रही है", style: "bg-amber-50 text-amber-900 ring-amber-200" },
   approved: { icon: CheckCircle2, en: "Approved", hi: "मंज़ूर", style: "bg-emerald-50 text-emerald-900 ring-emerald-200" },
@@ -89,6 +91,12 @@ export default function HospitalRegisterPage() {
     setSearching(false);
   }, []);
 
+  // The plan picked on /partners survives sign-up, so it can travel with the request.
+  useEffect(() => {
+    const plan = new URLSearchParams(window.location.search).get("plan");
+    if (plan) window.sessionStorage.setItem(PLAN_KEY, plan);
+  }, []);
+
   // Search as you type, after a short pause.
   useEffect(() => {
     const id = window.setTimeout(() => void load(query.trim()), query ? 350 : 0);
@@ -109,7 +117,12 @@ export default function HospitalRegisterPage() {
       const res = await fetch("/api/hospital/claim", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ facilityId: selected.id, registrationNo, contactPhone }),
+        body: JSON.stringify({
+          facilityId: selected.id,
+          registrationNo,
+          contactPhone,
+          plan: window.sessionStorage.getItem(PLAN_KEY) ?? undefined,
+        }),
       });
       if (res.ok) {
         setSent(true);
@@ -144,7 +157,7 @@ export default function HospitalRegisterPage() {
     { en: "Your account", hi: "आपका खाता" },
     { en: "Pick hospital", hi: "अस्पताल चुनें" },
     { en: "We check", hi: "हम जाँचते हैं" },
-    { en: "Portal opens", hi: "पोर्टल खुलेगा" },
+    { en: "Your dashboard", hi: "आपका डैशबोर्ड" },
   ];
 
   return (
@@ -155,8 +168,8 @@ export default function HospitalRegisterPage() {
         </h1>
         <p className="text-sm leading-relaxed text-slate-600">
           {hi
-            ? "मंज़ूरी के बाद आप मरीज़ों के अनुरोध, बेड और इमरजेंसी अलर्ट सँभाल सकेंगे।"
-            : "After approval you can manage patient requests, beds and emergency alerts."}
+            ? "मंज़ूरी के बाद आपका अपना डैशबोर्ड खुलता है। यह मुफ़्त है, प्लान बाद में भी ले सकते हैं।"
+            : "After approval your own dashboard opens. It is free, and you can take a plan later."}
         </p>
       </header>
 
@@ -194,12 +207,12 @@ export default function HospitalRegisterPage() {
         <>
           {me.staff && (
             <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-night p-6 text-white">
-              <p className="text-lg font-bold">{hi ? "आपका पोर्टल तैयार है।" : "Your portal is ready."}</p>
+              <p className="text-lg font-bold">{hi ? "आपका डैशबोर्ड तैयार है।" : "Your dashboard is ready."}</p>
               <Link
                 href="/portal"
                 className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-white px-5 text-sm font-extrabold text-brand-900"
               >
-                {hi ? "अस्पताल पोर्टल खोलें" : "Open Hospital Portal"} <ArrowRight className="h-4 w-4" />
+                {hi ? "डैशबोर्ड खोलें" : "Open dashboard"} <ArrowRight className="h-4 w-4" />
               </Link>
             </section>
           )}

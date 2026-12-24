@@ -27,7 +27,8 @@ import {
 } from "lucide-react";
 import { SaarthiTaskCard } from "@/components/SaarthiTaskCard";
 import { useLang } from "@/lib/i18n";
-import { analyzeConversation, type UrgencyLevel } from "@/lib/symptomEngine";
+import { analyzeConversation, regexSelfHarmHit, type UrgencyLevel } from "@/lib/symptomEngine";
+import { isDangerNow } from "@/lib/assistant/urgentHelp";
 import { planConversationTurn } from "@/lib/assistant/conversationManager";
 import { buildRuleFallbackResponse } from "@/lib/assistant/fallbackResponder";
 import { getAssistantExtraStrings } from "@/lib/assistant/assistantI18n";
@@ -138,6 +139,9 @@ function AssistantContent() {
   useEffect(() => {
     if (qParam) {
       setInput(qParam);
+      // Danger typed in the home search box: open the 108 screen without waiting for Send.
+      const selfHarm = Boolean(regexSelfHarmHit(qParam));
+      if (selfHarm || isDangerNow(qParam)) setTakeover({ text: qParam, selfHarm });
     }
   }, [qParam]);
 
@@ -265,6 +269,14 @@ function AssistantContent() {
     setMessages(optimisticMessages);
     setLoading(true);
 
+    // Danger is checked on the phone first, so 108 shows even with slow or no internet.
+    const selfHarm = Boolean(regexSelfHarmHit(text));
+    const openedNow = selfHarm || isDangerNow(text);
+    if (openedNow) setTakeover({ text, selfHarm });
+    const openIfNew = (data: { urgency?: string; isSelfHarm?: boolean }) => {
+      if (!openedNow || Boolean(data.isSelfHarm) !== selfHarm) openTakeoverIfDanger(data, text);
+    };
+
     const priorUserTexts = messages
       .filter((m) => m.role === "user")
       .map((m) => m.text);
@@ -314,7 +326,7 @@ function AssistantContent() {
       setLiveTaskId(data.task ? assistantMsg.id : null);
       setMessages(updatedMsgs);
       setConversationState(data.state);
-      openTakeoverIfDanger(data, text);
+      openIfNew(data);
       persistMessagesIfConsented(updatedMsgs, data.state, prefs);
     } catch {
       if (activeTurnIdRef.current !== turnId) return;
@@ -347,7 +359,7 @@ function AssistantContent() {
       const updatedMsgs = [...optimisticMessages, assistantMsg];
       setMessages(updatedMsgs);
       setConversationState(fallbackData.state);
-      openTakeoverIfDanger(fallbackData, text);
+      openIfNew(fallbackData);
       persistMessagesIfConsented(updatedMsgs, fallbackData.state, prefs);
     } finally {
       if (activeTurnIdRef.current === turnId) {
@@ -843,7 +855,7 @@ function AssistantContent() {
                         </a>
                         {!msg.data.isSelfHarm && (
                           <Link
-                            href="/hospitals?mode=emergency"
+                            href="/emergency?from=assistant"
                             className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/50 bg-red-800/70 px-4 py-2 text-xs font-bold text-white hover:bg-red-800"
                           >
                             <span>{ap.emergencyHospitalsBtn}</span>

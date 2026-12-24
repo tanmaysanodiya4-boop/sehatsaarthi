@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { queryDb } from "@/lib/db";
+import { checkActionRateLimit, extractClientIp } from "@/lib/authSecurity";
 
 const ALLOWED_EVENTS = new Set([
   "profile_view",
@@ -13,6 +14,10 @@ const ALLOWED_EVENTS = new Set([
  */
 export async function POST(req: NextRequest) {
   try {
+    // Hospitals read these numbers, so one visitor must not be able to pump them up.
+    if (!checkActionRateLimit(`events:${extractClientIp(req)}`, 60, 10 * 60_000)) {
+      return NextResponse.json({ ok: true, recorded: 0 });
+    }
     const body = (await req.json()) as {
       facilityIds?: string[];
       eventType?: string;

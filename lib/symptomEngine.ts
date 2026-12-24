@@ -43,6 +43,8 @@ export interface ConversationSafetyAnalysis extends SymptomAnalysis {
   /** First-aid situation found by the safety net (poison, bite, burn and so on). */
   urgentHelp?: UrgentHelp;
   urgentHelpLang?: AssistantLang;
+  /** An earlier message mentioned self-harm, and this one is a physical emergency. */
+  selfHarmEarlier?: boolean;
   currentNormalized: NormalizedMessage;
   currentTurnFacts: ExtractedFacts;
   cumulativeFacts: ExtractedFacts;
@@ -91,6 +93,10 @@ const SELF_HARM_REGEXES: RegExp[] = [
   /\bno\s+(?:reason|point)\s+(?:to|in)\s+(?:live|living|go\s+on)\b/i,
   /\bbetter\s+off\s+(?:dead|without\s+me)\b/i,
   /\bend\s+it\s+all\b/i,
+  /\b(?:cut|slit|cutting)\s+my\s+(?:wrists?|veins?)\b|\b(?:maine|apni|meri)\s+(?:\S+\s+){0,3}nas\s+kaa?t\w*/i,
+  /\bwants?\s+to\s+(?:die|kill\s+(?:him|her|them)\s*sel\w+)\b/i,
+  /\bi\s*(?:am|'?m)\s+(?:already\s+|as\s+good\s+as\s+)?dead\b(?!\s+(?:tired|serious|sure|bored|yaa?r|bro|bhai|lol|dude|haha))/i,
+  /\b(?:ph?aa?nsi|faa?nsi)\s+(?:laga\w*|le\w*)\s+(?:\S+\s+){0,2}(?:mann?|soch\w*|chaht\w*|dil)\b/i,
   /\b(?:cut|cutting|harm|harming|hurt|hurting)\s+my\s*self\b/i,
   /\bwish\s+i\s+(?:was|were)\s+dead\b/i,
   /\bmar\s+(?:jaun|jau|jaaun|jaana|jana)\s*(?:chahta|chahti|hai|ga|gi)?\b/i,
@@ -193,13 +199,10 @@ const EMERGENCY_RULES: EmergencyRule[] = [
       "one-sided weakness",
       "one sided weakness",
       "sudden paralysis",
-      "stroke",
       "chehra tedha",
-      "lakwa",
       "bolne mein dikkat",
       "ek taraf kamzori",
       "चेहरा टेढ़ा",
-      "लकवा",
       "बोलने में दिक्कत",
       "एक तरफ कमजोरी",
     ],
@@ -850,11 +853,9 @@ const EMERGENCY_CONCEPT_RULES: EmergencyConceptRule[] = [
       ["slurred", "speech"],
       ["one", "sided", "weakness"],
       ["sudden", "paralysis"],
-      ["stroke"],
       ["chehra", "tedha"],
       ["bolne", "dikkat"],
       ["ek", "taraf", "kamzori"],
-      ["lakwa"],
     ],
   },
   {
@@ -1330,6 +1331,15 @@ export function analyzeConversation(
 
   // 1. Deterministic self-harm / suicidal crisis scan (runs before everything else; never hits Gemini)
   const selfHarmHits = new Set<string>();
+  // Earlier self-harm words keep the helpline on screen, unless this message is a new physical emergency:
+  // then 108 and first aid come first, and the reply still carries the helpline number.
+  const selfHarmNow =
+    Boolean(regexSelfHarmHit(cleanCurrent)) ||
+    SELF_HARM_PATTERNS.some(
+      (pat) => currentNormalized.normalizedText.includes(pat) || currentNormalized.canonicalRomanText.includes(pat)
+    ) ||
+    matchConceptInClauses(currentNormalized, SELF_HARM_CONCEPT_GROUPS).matched;
+  const physicalEmergencyNow = !selfHarmNow && detectUrgentHelp(cleanCurrent)?.level === "emergency";
   for (const n of normalizedTurns) {
     for (const pat of SELF_HARM_PATTERNS) {
       if (n.normalizedText.includes(pat) || n.canonicalRomanText.includes(pat)) {
@@ -1346,7 +1356,7 @@ export function analyzeConversation(
     if (hit) selfHarmHits.add(hit);
   }
 
-  if (selfHarmHits.size > 0) {
+  if (selfHarmHits.size > 0 && !physicalEmergencyNow) {
     const compass =
       effectiveReplyLang === "hi"
         ? "आप अकेले नहीं हैं। कृपया अभी मदद लें — आप भारत की निःशुल्क राष्ट्रीय मानसिक स्वास्थ्य हेल्पलाइन Tele-MANAS पर 14416 (या 1800-891-4416) पर 24x7 कॉल कर सकते हैं, या आपातकाल में 112/108 पर संपर्क करें।"
@@ -1453,7 +1463,9 @@ export function analyzeConversation(
   const lastUserMessage = priorUserMessages[priorUserMessages.length - 1] ?? "";
   const urgentNow = detectUrgentHelp(cleanCurrent);
   const urgentBefore = urgentNow ? null : detectUrgentHelp(lastUserMessage);
-  const urgentHelp = urgentNow ?? (urgentBefore?.level === "emergency" ? urgentBefore : null) ?? undefined;
+  // A bare "emergency" is not repeated on the next message, which may be about something else.
+  const urgentHelp =
+    urgentNow ?? (urgentBefore?.level === "emergency" && urgentBefore.kind !== "sos" ? urgentBefore : null) ?? undefined;
   const urgentHelpLang = urgentHelp ? detectCompanionLang(urgentNow ? cleanCurrent : lastUserMessage, effectiveReplyLang) : undefined;
   if (urgentHelp?.level === "emergency") {
     redFlagSet.add(urgentHelp.label[urgentHelpLang ?? effectiveReplyLang]);
@@ -1705,6 +1717,7 @@ export function analyzeConversation(
     isSelfHarm: false,
     urgentHelp,
     urgentHelpLang,
+    selfHarmEarlier: selfHarmHits.size > 0,
     currentNormalized,
     currentTurnFacts,
     cumulativeFacts,

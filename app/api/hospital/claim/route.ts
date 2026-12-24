@@ -1,5 +1,6 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import { queryDb } from "@/lib/db";
+import { planById } from "@/lib/business";
 import { getServerAuthUser } from "@/lib/supabase/server";
 import { checkActionRateLimit, extractClientIp } from "@/lib/authSecurity";
 import { sendClaimReceived } from "@/lib/mailer";
@@ -113,6 +114,7 @@ export async function POST(req: NextRequest) {
     facilityId?: string;
     registrationNo?: string;
     contactPhone?: string;
+    plan?: string;
   };
   try {
     body = (await req.json()) as typeof body;
@@ -132,6 +134,8 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
+
+  const wants = planById(typeof body.plan === "string" ? body.plan : null);
 
   const existingPending = await queryDb<{ id: string }>(
     "SELECT id::text FROM public.hospital_claims WHERE user_id = $1 AND facility_id = $2 AND status = 'pending' LIMIT 1;",
@@ -154,9 +158,15 @@ export async function POST(req: NextRequest) {
 
   const insertRes = await queryDb<{ id: string }>(
     `INSERT INTO public.hospital_claims (user_id, facility_id, registration_no, contact_phone, status, note)
-     VALUES ($1, $2, $3, $4, 'pending', 'Submitted via /hospital/register (demo verification)')
+     VALUES ($1, $2, $3, $4, 'pending', $5)
      RETURNING id::text;`,
-    [user.id, facilityId, registrationNo, contactPhone]
+    [
+      user.id,
+      facilityId,
+      registrationNo,
+      contactPhone,
+      `Submitted via /hospital/register (demo verification).${wants ? ` Interested in ${wants.nameEn}.` : ""}`,
+    ]
   );
 
   if (!insertRes.ok) {
