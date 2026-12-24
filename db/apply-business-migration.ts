@@ -13,7 +13,7 @@ async function main() {
   const url = process.env.DATABASE_URL?.trim();
   if (!url) throw new Error("Missing DATABASE_URL in .env.local");
   const file = process.argv[2] ?? "business.sql";
-  if (!["business.sql", "ratings_offers.sql"].includes(file)) throw new Error(`Unknown migration: ${file}`);
+  if (!["business.sql", "ratings_offers.sql", "followup_visits.sql"].includes(file)) throw new Error(`Unknown migration: ${file}`);
   const sql = fs.readFileSync(path.resolve(process.cwd(), "db/migrations", file), "utf8");
   const client = new Client({
     connectionString: url,

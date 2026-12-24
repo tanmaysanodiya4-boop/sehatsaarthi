@@ -3,6 +3,8 @@ import { queryDb } from "@/lib/db";
 import { getServerAuthUser } from "@/lib/supabase/server";
 import { checkActionRateLimit } from "@/lib/authSecurity";
 import { activePlan, cleanText, DISCOUNT_STEPS, LEAD_STATUSES, maskPhone, planById, readOffer } from "@/lib/business";
+import { FOLLOWUP_PCT_SQL } from "@/lib/businessServer";
+import { FOLLOWUP_STEPS, indiaToday, isClock, isDay } from "@/lib/followup";
 
 async function scope(req: NextRequest) {
   const user = await getServerAuthUser();
@@ -23,18 +25,25 @@ export async function GET(req: NextRequest) {
   const adminView = s.user.role === "admin";
 
   const [partner, leads, messages, events, asks, payments, fee, ratings] = await Promise.all([
-    queryDb<{ plan: string; status: string; pct: string | null; pct_on: string | null }>(
+    queryDb<{ plan: string; status: string; pct: string | null; pct_on: string | null; followup: number | null }>(
       `SELECT facility_id, display_name, plan, monthly_fee_inr, status, accepts_online_consults, is_demo, joined_at,
-              to_jsonb(p)->>'premium_discount_pct' AS pct, to_jsonb(p)->>'premium_discount_on' AS pct_on
+              to_jsonb(p)->>'premium_discount_pct' AS pct, to_jsonb(p)->>'premium_discount_on' AS pct_on,
+              ${FOLLOWUP_PCT_SQL} AS followup
        FROM public.partner_hospitals p WHERE facility_id = $1;`,
       [s.facilityId]
     ),
-    queryDb<{ patient_phone: string }>(
+    queryDb<{ patient_phone: string; followup_report: unknown }>(
       `SELECT id::text, kind, patient_name, patient_phone, preferred_date, department, treatment_id, reason,
               consult_tier, consult_minutes, priority, consent_text, consent_at, status, created_at,
-              (to_jsonb(l)->>'discount_pct')::int AS discount_pct, to_jsonb(l)->>'discount_on' AS discount_on
+              (to_jsonb(l)->>'discount_pct')::int AS discount_pct, to_jsonb(l)->>'discount_on' AS discount_on,
+              to_jsonb(l)->>'visit_date' AS visit_date, to_jsonb(l)->>'visit_time' AS visit_time,
+              to_jsonb(l)->>'visited_on' AS visited_on, (to_jsonb(l)->>'fee_inr')::int AS fee_inr,
+              (to_jsonb(l)->>'followup_pct')::int AS followup_pct, NULLIF(to_jsonb(l)->'followup_report', 'null'::jsonb) AS followup_report,
+              to_jsonb(l)->>'followup_of' AS followup_of,
+              (SELECT jsonb_build_object('visited_on', to_jsonb(f)->>'visited_on', 'fee_inr', to_jsonb(f)->'fee_inr')
+                 FROM public.hospital_leads f WHERE f.id::text = to_jsonb(l)->>'followup_of') AS first_visit
        FROM public.hospital_leads l WHERE facility_id = $1
-       ORDER BY (status IN ('new','contacted')) DESC, priority DESC, created_at DESC LIMIT 100;`,
+       ORDER BY (status IN ('new','contacted')) DESC, priority DESC, created_at DESC LIMIT 200;`,
       [s.facilityId]
     ),
     queryDb(
@@ -57,7 +66,9 @@ export async function GET(req: NextRequest) {
               COUNT(*) FILTER (WHERE NOT recent)::text AS asked_prev,
               COUNT(*) FILTER (WHERE NOT recent AND status IN ('booked','completed'))::text AS booked_prev
        FROM (SELECT status, created_at > NOW() - INTERVAL '30 days' AS recent
-               FROM public.hospital_leads
+               FROM (SELECT status, created_at, facility_id FROM public.hospital_leads
+                     UNION ALL
+                     SELECT CASE status WHEN 'confirmed' THEN 'booked' ELSE status END, created_at, facility_id FROM public.appointment_requests) r
               WHERE facility_id = $1 AND created_at > NOW() - INTERVAL '60 days') l;`,
       [s.facilityId]
     ),
@@ -117,13 +128,14 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     adminView,
     offer: readOffer(row?.pct, row?.pct_on),
+    followupPct: row?.followup ?? null,
     ratings: {
       avg: Number(stars[0]?.avg ?? 0),
       count: Number(stars[0]?.count ?? 0),
       recent: stars.map((r) => ({ stars: r.stars, comment: r.comment, created_at: r.created_at })),
     },
     partner: row,
-    leads: leads.ok ? leads.rows.map((l) => (adminView ? { ...l, patient_phone: maskPhone(l.patient_phone) } : l)) : [],
+    leads: leads.ok ? leads.rows.map((l) => (adminView ? { ...l, patient_phone: maskPhone(l.patient_phone), followup_report: null } : l)) : [],
     messages: messages.ok ? messages.rows : [],
     stats: {
       now: {
@@ -152,7 +164,11 @@ export async function GET(req: NextRequest) {
   });
 }
 
-/** PATCH /api/portal/business: update a lead's status (only leads of this hospital). */
+/**
+ * PATCH /api/portal/business: move a request to its next step (only requests of this hospital).
+ * "booked" may carry the date and time given to the patient. "completed" carries the doctor's fee: it is what
+ * a follow-up is priced from, and the follow-up share promised that day stays even if the hospital changes it later.
+ */
 export async function PATCH(req: NextRequest) {
   const s = await scope(req);
   if ("status" in s) return NextResponse.json({ error: "Not allowed." }, { status: s.status });
@@ -165,10 +181,36 @@ export async function PATCH(req: NextRequest) {
   if (!/^[0-9a-f-]{36}$/i.test(id) || !(LEAD_STATUSES as readonly string[]).includes(status)) {
     return NextResponse.json({ error: "Invalid update." }, { status: 400 });
   }
-  const res = await queryDb(
-    `UPDATE public.hospital_leads SET status = $1 WHERE id = $2::uuid AND facility_id = $3 RETURNING id;`,
-    [status, id, s.facilityId]
-  );
+  const day = cleanText(body.visitDate, 12);
+  const time = cleanText(body.visitTime, 5);
+  if ((day && (!isDay(day) || day < indiaToday())) || (time && !isClock(time))) {
+    return NextResponse.json({ error: "Please choose today or a later date, and a valid time." }, { status: 400 });
+  }
+  const fee = body.feeInr === undefined || body.feeInr === null || body.feeInr === "" ? null : Number(body.feeInr);
+  if (fee !== null && (!Number.isInteger(fee) || fee < 0 || fee > 100_000)) {
+    return NextResponse.json({ error: "Please enter the doctor's fee in rupees." }, { status: 400 });
+  }
+
+  let sql = `UPDATE public.hospital_leads SET status = $1 WHERE id = $2::uuid AND facility_id = $3 RETURNING id;`;
+  const params: unknown[] = [status, id, s.facilityId];
+  if (status === "booked" && day) {
+    sql = `UPDATE public.hospital_leads SET status = $1, visit_date = $4, visit_time = NULLIF($5, '')
+            WHERE id = $2::uuid AND facility_id = $3 RETURNING id;`;
+    params.push(day, time);
+  } else if (status === "completed") {
+    // A follow-up keeps its own price. A first fee can be corrected until the patient uses it for a follow-up.
+    sql = `UPDATE public.hospital_leads l SET status = $1,
+              visited_on = CASE WHEN l.status = 'completed' THEN l.visited_on ELSE COALESCE(l.visited_on, $5::date) END,
+              fee_inr = CASE WHEN l.followup_of IS NOT NULL
+                               OR EXISTS (SELECT 1 FROM public.hospital_leads n WHERE n.followup_of = l.id AND n.status <> 'closed')
+                             THEN l.fee_inr ELSE COALESCE($4::int, l.fee_inr) END,
+              followup_pct = CASE WHEN l.followup_of IS NOT NULL OR l.status = 'completed' OR l.visited_on IS NOT NULL THEN l.followup_pct
+                                  ELSE (SELECT p.followup_pct FROM public.partner_hospitals p
+                                         WHERE p.facility_id = l.facility_id AND p.status = 'active' AND p.followup_on) END
+            WHERE l.id = $2::uuid AND l.facility_id = $3 RETURNING l.id;`;
+    params.push(fee, indiaToday());
+  }
+  const res = await queryDb(sql, params);
   if (!res.ok) return NextResponse.json({ error: "Could not save. Please try again." }, { status: 503 });
   if (res.rows.length === 0) return NextResponse.json({ error: "Request not found." }, { status: 404 });
   return NextResponse.json({ ok: true });
@@ -260,6 +302,24 @@ export async function POST(req: NextRequest) {
     );
     if (!saved.ok) return NextResponse.json({ error: "Could not save. Please try again." }, { status: 503 });
     if (saved.rows.length === 0) return NextResponse.json({ error: "A discount needs an active plan." }, { status: 409 });
+    return NextResponse.json({ ok: true });
+  }
+
+  if (body.action === "set_followup") {
+    if (!checkActionRateLimit(`partner-offer:${s.user.id}`, 30, 60 * 60_000)) {
+      return NextResponse.json({ error: "Too many changes. Please try later." }, { status: 429 });
+    }
+    const pct = Number(body.pct);
+    if (body.on === true && (body.pct === null || !(FOLLOWUP_STEPS as readonly number[]).includes(pct))) {
+      return NextResponse.json({ error: "Please choose a price from the list." }, { status: 400 });
+    }
+    const saved = await queryDb(
+      `UPDATE public.partner_hospitals SET followup_on = $2, followup_pct = CASE WHEN $2 THEN $3::int ELSE followup_pct END
+        WHERE facility_id = $1 AND status = 'active' RETURNING facility_id;`,
+      [s.facilityId, body.on === true, body.on === true ? pct : 0]
+    );
+    if (!saved.ok) return NextResponse.json({ error: "Could not save. Please try again." }, { status: 503 });
+    if (saved.rows.length === 0) return NextResponse.json({ error: "Follow-up visits need an active plan." }, { status: 409 });
     return NextResponse.json({ ok: true });
   }
 

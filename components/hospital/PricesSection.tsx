@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { AlertTriangle } from "lucide-react";
+import { FollowupCard } from "./FollowupCard";
 import { OfferCard } from "./OfferCard";
 import type { SectionProps } from "./types";
 import { card, inr, input, primaryBtn } from "./ui";
@@ -18,7 +19,7 @@ export function PricesSection(p: SectionProps) {
   const wrong = low !== "" && high !== "" && Number(high) < Number(low);
 
   return (
-    <div className="grid items-start gap-5 xl:grid-cols-[1fr_1.2fr]">
+    <div className="grid items-start gap-5 xl:grid-cols-2">
       <form
         className={`${card} space-y-3 text-sm font-semibold text-slate-700`}
         onSubmit={async (e) => {
@@ -92,6 +93,7 @@ export function PricesSection(p: SectionProps) {
         )}
       </section>
 
+      <FollowupCard {...p} />
       <OfferCard {...p} />
     </div>
   );

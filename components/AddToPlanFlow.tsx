@@ -14,6 +14,8 @@ import {
 import { useLang } from "@/lib/i18n";
 import { useDataTrust } from "@/lib/dataProvider";
 import { toIsoDateString, useAppointments } from "@/lib/appointments";
+import { usePartners } from "@/components/PartnerRequestDialog";
+import { consentText, consentTextHi } from "@/lib/business";
 
 export interface AddToPlanFlowProps {
   treatmentId: string;
@@ -71,6 +73,12 @@ export function AddToPlanFlow({
   const [note, setNote] = useState<string>("");
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // Partner hospitals can take this as a real request, but only when the patient asks for it.
+  const partner = usePartners().byId.get(selectedHospitalId);
+  const [ask, setAsk] = useState(false);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  useEffect(() => setAsk(false), [selectedHospitalId]);
   const [savedStatus, setSavedStatus] = useState<"planned" | "requested">("planned");
 
   useEffect(() => {
@@ -130,6 +138,29 @@ export function AddToPlanFlow({
 
     setSaving(true);
     try {
+      const sendNow = withDate && ask && partner;
+      if (sendNow) {
+        const res = await fetch("/api/business/leads", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            facilityId: partner.facility_id,
+            kind: "appointment",
+            name,
+            phone,
+            preferredDate: appointmentDate,
+            department: doctorOrDept.trim() || treatmentName,
+            treatmentId,
+            reason: [time && `Prefers ${time}`, note.trim()].filter(Boolean).join(". "),
+            consent: true,
+          }),
+        }).catch(() => null);
+        if (!res?.ok) {
+          const data = await res?.json().catch(() => null);
+          setErrorMsg(data?.error ?? (lang === "hi" ? "अस्पताल को नहीं भेज पाए। फिर कोशिश करें।" : "Could not send it to the hospital. Please try again."));
+          return;
+        }
+      }
       const item = await addAppointment({
         treatmentId,
         treatmentName,
@@ -145,7 +176,7 @@ export function AddToPlanFlow({
         appointmentDate: withDate ? appointmentDate : "",
         time: withDate && time ? time : undefined,
         note: note.trim() || undefined,
-        status: "planned",
+        status: sendNow ? "requested" : "planned",
       });
       setSavedStatus(item.status === "requested" ? "requested" : "planned");
       setStep("done");
@@ -387,6 +418,24 @@ export function AddToPlanFlow({
                   </div>
                 </div>
 
+                {partner && (
+                  <div className="space-y-3 rounded-xl border border-brand-200 bg-brand-50 p-3 text-sm">
+                    <label className="flex items-start gap-3">
+                      <input type="checkbox" checked={ask} onChange={(e) => setAsk(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-brand-700" />
+                      <span>
+                        <strong className="block text-slate-900">{lang === "hi" ? "अस्पताल को अभी अनुरोध भेजें" : "Also send this request to the hospital"}</strong>
+                        <span className="text-xs text-slate-700">{lang === "hi" ? consentTextHi(partner.display_name) : consentText(partner.display_name)}</span>
+                      </span>
+                    </label>
+                    {ask && (
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <input aria-label={lang === "hi" ? "नाम" : "Your name"} placeholder={lang === "hi" ? "नाम" : "Your name"} autoComplete="name" value={name} onChange={(e) => setName(e.target.value.slice(0, 80))} className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900" />
+                        <input aria-label={lang === "hi" ? "मोबाइल नंबर" : "Mobile number"} placeholder={lang === "hi" ? "मोबाइल नंबर" : "Mobile number"} inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value.slice(0, 16))} className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900" />
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {errorMsg && (
                   <div className="flex items-center gap-1.5 rounded-xl bg-red-50 px-3 py-2 text-red-700">
                     <AlertCircle className="h-4 w-4 shrink-0" />
@@ -434,7 +483,7 @@ export function AddToPlanFlow({
                     {savedStatus === "requested"
                       ? lang === "hi"
                         ? "अपॉइंटमेंट सहेजा गया और अस्पताल को अनुरोध भेजा गया"
-                        : "Saved & sent request to hospital portal"
+                        : "Saved, and your request was sent to the hospital"
                       : lang === "hi"
                       ? "अपॉइंटमेंट रिमाइंडर सहेजा गया"
                       : "Saved to your appointments"}

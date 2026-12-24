@@ -5,9 +5,15 @@ import { isTrustedPartner, readOffer, type PremiumOffer, type RatingSummary } fr
  * True for a request `l` whose visit has happened: the hospital marked it, or it booked the visit and the day
  * has passed. So a hospital cannot stop a bad rating by never marking the visit.
  */
+const VISIT_DAY_SQL = "COALESCE(NULLIF(to_jsonb(l)->>'visit_date', ''), l.preferred_date, '')";
 export const VISITED_SQL = `(l.status = 'completed' OR (l.status = 'booked' AND CASE
-  WHEN COALESCE(l.preferred_date, '') <> '' THEN l.preferred_date < to_char(NOW() AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD')
+  WHEN ${VISIT_DAY_SQL} <> '' THEN ${VISIT_DAY_SQL} < to_char(NOW() AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD')
   ELSE l.created_at < NOW() - INTERVAL '3 days' END))`;
+
+/** Follow-up facts of a request `l`. Read through JSON so lists still work on a database without these columns. */
+export const FIRST_VISIT_SQL = `to_jsonb(l)->>'followup_of' AS followup_of, to_jsonb(l)->>'visited_on' AS visited_on,
+  (to_jsonb(l)->>'fee_inr')::int AS fee_inr, (to_jsonb(l)->>'followup_pct')::int AS followup_pct,
+  EXISTS (SELECT 1 FROM public.hospital_leads n WHERE n.facility_id = l.facility_id AND to_jsonb(n)->>'followup_of' = l.id::text AND n.status <> 'closed') AS has_followup`;
 
 /** Patient ratings per hospital. Null when they cannot be read right now. */
 export async function loadRatings(): Promise<Map<string, RatingSummary> | null> {
@@ -18,6 +24,9 @@ export async function loadRatings(): Promise<Map<string, RatingSummary> | null> 
   return res.ok ? new Map(res.rows.map((r) => [r.facility_id, { avg: Number(r.avg), count: Number(r.count) }])) : null;
 }
 
+/** The follow-up share of partner `p`, or null while it is switched off. */
+export const FOLLOWUP_PCT_SQL = "CASE WHEN to_jsonb(p)->>'followup_on' = 'true' THEN (to_jsonb(p)->>'followup_pct')::int END";
+
 export interface ActivePartner {
   facility_id: string;
   display_name: string;
@@ -27,15 +36,18 @@ export interface ActivePartner {
   is_demo: boolean;
   trusted: boolean;
   offer: PremiumOffer | null;
+  /** The share of the first fee a Premium patient pays for a follow-up. Null when the hospital gives none. */
+  followupPct: number | null;
 }
 
 /** Every active partner, with its tag and its Premium discount. */
 export async function loadPartners(): Promise<{ partners: ActivePartner[]; ratings: Map<string, RatingSummary>; live: boolean }> {
   const [res, ratings] = await Promise.all([
-    queryDb<Omit<ActivePartner, "trusted" | "offer"> & { status: string; pct: string | null; pct_on: string | null }>(
+    queryDb<Omit<ActivePartner, "trusted" | "offer" | "followupPct"> & { status: string; pct: string | null; pct_on: string | null; fu: number | null }>(
       // Read through JSON so the list still works on a database without the discount columns.
       `SELECT facility_id, display_name, city, plan, status, accepts_online_consults, is_demo,
-              to_jsonb(p)->>'premium_discount_pct' AS pct, to_jsonb(p)->>'premium_discount_on' AS pct_on
+              to_jsonb(p)->>'premium_discount_pct' AS pct, to_jsonb(p)->>'premium_discount_on' AS pct_on,
+              ${FOLLOWUP_PCT_SQL} AS fu
          FROM public.partner_hospitals p WHERE status = 'active' ORDER BY display_name;`
     ),
     loadRatings(),
@@ -44,10 +56,11 @@ export async function loadPartners(): Promise<{ partners: ActivePartner[]; ratin
   return {
     live: res.ok,
     ratings: byId,
-    partners: (res.ok ? res.rows : []).map(({ status, pct, pct_on, ...p }) => ({
+    partners: (res.ok ? res.rows : []).map(({ status, pct, pct_on, fu, ...p }) => ({
       ...p,
       trusted: isTrustedPartner({ plan: p.plan, status }, byId.get(p.facility_id)),
       offer: readOffer(pct, pct_on),
+      followupPct: fu,
     })),
   };
 }

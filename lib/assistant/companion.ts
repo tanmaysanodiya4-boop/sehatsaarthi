@@ -104,10 +104,10 @@ export const APP_GUIDE: GuideTopic[] = [
   {
     id: "premium",
     match: /\b(premium|subscription|subscribe|plan|instant\s+(doctor|consult\w*|appointment)|online\s+doctor|video\s+(call|consult\w*)|doctor\s+se\s+(baat|call))\b|प्रीमियम/i,
-    en: "SehatSaarthi Premium gives you one instant online call with a doctor every month. After that, calls join the queue. Free users can also request an online consult, but get a short call (about 5 minutes) and are queued after Premium requests. Premium here is a demo plan, so no real payment is taken.",
+    en: "SehatSaarthi Premium gives you 2 instant online doctor calls every month, a follow-up visit within 21 days for 39% of the first fee or less, and discounts, at partner hospitals that offer them. After 2 calls, calls join the queue. Free users can also request an online consult, but get a short call (about 5 minutes) and are queued after Premium requests. Premium here is a demo plan, so no real payment is taken.",
     hinglish:
-      "SehatSaarthi Premium mein har mahine ek baar aap turant online doctor se baat kar sakte hain. Uske baad ki call queue mein aati hai. Free users bhi online consult request kar sakte hain, par unhe chhota call (lagbhag 5 minute) milta hai aur woh Premium requests ke baad queue mein aate hain. Abhi Premium demo plan hai, koi asli payment nahi liya jata.",
-    hi: "SehatSaarthi Premium में हर महीने एक बार आप तुरंत ऑनलाइन डॉक्टर से बात कर सकते हैं। उसके बाद की कॉल कतार में आती है। फ्री उपयोगकर्ता भी ऑनलाइन परामर्श माँग सकते हैं, पर उन्हें छोटा कॉल (लगभग 5 मिनट) मिलता है और वे Premium के बाद कतार में आते हैं। अभी Premium डेमो प्लान है, कोई असली भुगतान नहीं लिया जाता।",
+      "SehatSaarthi Premium mein har mahine 2 baar aap turant online doctor se baat kar sakte hain. Jo partner hospital dete hain, wahan 21 din ke andar doctor ko dobara dikhane par pehli fees ka 39% ya usse kam lagta hai, aur discount bhi milta hai. 2 ke baad ki call queue mein aati hai. Free users bhi online consult request kar sakte hain, par unhe chhota call (lagbhag 5 minute) milta hai aur woh Premium requests ke baad queue mein aate hain. Abhi Premium demo plan hai, koi asli payment nahi liya jata.",
+    hi: "SehatSaarthi Premium में हर महीने 2 बार आप तुरंत ऑनलाइन डॉक्टर से बात कर सकते हैं। जो पार्टनर अस्पताल देते हैं, वहाँ 21 दिन के अंदर डॉक्टर को दोबारा दिखाने पर पहली फ़ीस का 39% या उससे कम लगता है, और छूट भी मिलती है। 2 के बाद की कॉल कतार में आती है। फ्री उपयोगकर्ता भी ऑनलाइन परामर्श माँग सकते हैं, पर उन्हें छोटा कॉल (लगभग 5 मिनट) मिलता है और वे Premium के बाद कतार में आते हैं। अभी Premium डेमो प्लान है, कोई असली भुगतान नहीं लिया जाता।",
     links: [{ href: "/premium", labelEn: "See Premium", labelHi: "Premium देखें" }],
   },
   {

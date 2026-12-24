@@ -3,7 +3,7 @@
 import React from "react";
 import { Lock } from "lucide-react";
 import { activePlan } from "@/lib/business";
-import { MonthFunnel } from "./HomeSection";
+import { MonthFunnel } from "./MonthNumbers";
 import { RatingsCard } from "./RatingsCard";
 import type { SectionProps } from "./types";
 import { card, inr, primaryBtn } from "./ui";

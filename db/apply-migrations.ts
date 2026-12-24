@@ -35,7 +35,8 @@ async function main() {
   const businessSql = fs.readFileSync(
     path.resolve(process.cwd(), "db/migrations/business.sql"),
     "utf8"
-  ) + "\n" + fs.readFileSync(path.resolve(process.cwd(), "db/migrations/ratings_offers.sql"), "utf8");
+  ) + "\n" + fs.readFileSync(path.resolve(process.cwd(), "db/migrations/ratings_offers.sql"), "utf8")
+    + "\n" + fs.readFileSync(path.resolve(process.cwd(), "db/migrations/followup_visits.sql"), "utf8");
 
   // Separate ALTER TYPE ... ADD VALUE statements so PostgreSQL runs them outside multi-statement tx
   const alterLines: string[] = [];

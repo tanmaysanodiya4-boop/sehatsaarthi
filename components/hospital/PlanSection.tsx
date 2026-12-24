@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Check, ShieldCheck } from "lucide-react";
 import { activePlan, FREE_LISTING, PARTNER_PLANS, planById, type PartnerPlanId } from "@/lib/business";
+import { WorthIt } from "./MonthNumbers";
 import type { SectionProps } from "./types";
 import { card, dateText, inr, primaryBtn, quietBtn } from "./ui";
 
@@ -124,6 +125,7 @@ export function PlanSection({ biz, hi, mode, busy, saveBusiness, portal }: Secti
             </ul>
           )}
         </section>
+        <WorthIt biz={biz} hi={hi} />
       </div>
     </div>
   );

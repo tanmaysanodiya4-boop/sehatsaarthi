@@ -38,22 +38,10 @@ function Portal() {
   const [sound, setSound] = useState(true);
   const soundRef = useRef(true);
   const pending = useRef<number | null>(null);
+  const patients = useRef<number | null>(null);
   soundRef.current = sound;
-
-  const loadPortal = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/portal${query}`, { cache: "no-store" });
-      if (!res.ok) return setFailed((f) => f ?? res.status);
-      const next = (await res.json()) as PortalPayload;
-      const open = openAlerts(next).length;
-      if (pending.current !== null && open > pending.current && soundRef.current && !next.adminView) playBeep();
-      pending.current = open;
-      setPortal(next);
-      setFailed(null);
-    } catch {
-      setFailed((f) => f ?? 0);
-    }
-  }, [query]);
+  const hiRef = useRef(hi);
+  hiRef.current = hi;
 
   const loadBiz = useCallback(async () => {
     try {
@@ -65,7 +53,30 @@ function Portal() {
     }
   }, [query]);
 
-  // Emergencies are checked every 5 seconds, everything else every 30.
+  const loadPortal = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/portal${query}`, { cache: "no-store" });
+      if (!res.ok) return setFailed((f) => f ?? res.status);
+      const next = (await res.json()) as PortalPayload;
+      const open = openAlerts(next).length;
+      if (pending.current !== null && open > pending.current && soundRef.current && !next.adminView) playBeep();
+      pending.current = open;
+      if (typeof next.leadCount === "number") {
+        if (patients.current !== null && next.leadCount > patients.current) {
+          void loadBiz();
+          if (soundRef.current && !next.adminView) playBeep();
+          setMessage({ ok: true, text: hiRef.current ? "नए मरीज़ का अनुरोध आया।" : "A new patient request came in." });
+        }
+        patients.current = next.leadCount;
+      }
+      setPortal(next);
+      setFailed(null);
+    } catch {
+      setFailed((f) => f ?? 0);
+    }
+  }, [query, loadBiz]);
+
+  // Emergencies and new patients are checked every 5 seconds, everything else every 30.
   useEffect(() => {
     void loadPortal();
     void loadBiz();
@@ -158,6 +169,7 @@ function Portal() {
       mode={admin ? "admin" : "hospital"}
       hi={hi}
       busy={busy}
+      offline={failed !== null}
       go={go}
       savePortal={(payload, done) => save(`/api/portal${query}`, "POST", payload, done)}
       saveBusiness={(method, payload, done) => save(`/api/portal/business${query}`, method, payload, done)}

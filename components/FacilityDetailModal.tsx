@@ -15,7 +15,7 @@ import {
   UserCheck,
   X,
 } from "lucide-react";
-import { OfferTag, PatientRating, TrustedTag } from "@/components/TrustedPartner";
+import { FollowupTag, OfferTag, PatientRating, TrustedTag } from "@/components/TrustedPartner";
 import type { PremiumOffer, RatingSummary } from "@/lib/business";
 import { useLang } from "@/lib/i18n";
 import { countFacilityEvent } from "@/lib/facilityEvents";
@@ -104,7 +104,7 @@ export function FacilityDetailModal({
   treatment?: { id: string; name: string };
   /** Set for partner hospitals, which take appointment requests in the app. */
   onRequest?: () => void;
-  partner?: { trusted: boolean; is_demo: boolean; offer: PremiumOffer | null };
+  partner?: { trusted: boolean; is_demo: boolean; offer: PremiumOffer | null; followupPct: number | null };
   /** From patients who visited, not the demo rating. */
   rating?: RatingSummary;
   onClose: () => void;
@@ -202,6 +202,7 @@ export function FacilityDetailModal({
               {partner?.trusted && <TrustedTag hi={lang === "hi"} demo={partner.is_demo} />}
               {rating && <PatientRating rating={rating} hi={lang === "hi"} />}
               {partner?.offer && <OfferTag offer={partner.offer} hi={lang === "hi"} />}
+              {typeof partner?.followupPct === "number" && <FollowupTag pct={partner.followupPct} hi={lang === "hi"} />}
               {typeof fac?.care_level === "number" && (
                 <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-[11px] font-bold text-slate-700">
                   Care Level {fac.care_level}

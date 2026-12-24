@@ -290,6 +290,26 @@ details > :not(summary) {
 }
 
 
+/* Hospital dashboard: a work screen, so headings are plain and new patients light up once. */
+.dash h1,
+.dash h2 {
+  font-family: inherit;
+  letter-spacing: -0.01em;
+}
+@keyframes dash-new {
+  from { background-color: rgb(var(--brand-200)); }
+}
+.dash-new { animation: dash-new 3s ease-out; }
+@keyframes dash-live {
+  50% { opacity: 0.35; }
+}
+.dash-live { animation: dash-live 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .dash-new,
+  .dash-live { animation: none; }
+}
+
+
 /* Saarthi's "opening this page" bar */
 @keyframes saarthi-fill {
   from { transform: scaleX(0); }

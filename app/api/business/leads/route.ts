@@ -3,7 +3,8 @@ import { queryDb } from "@/lib/db";
 import { getServerAuthUser } from "@/lib/supabase/server";
 import { checkActionRateLimit, extractClientIp } from "@/lib/authSecurity";
 import { cleanText, consentText, consultTerms, PREMIUM_CONSULTS_PER_MONTH, PREMIUM_VISIT_PRIORITY, normalizeIndianMobile, readOffer } from "@/lib/business";
-import { loadActivePartner, loadPremium, premiumConsultsUsed, VISITED_SQL } from "@/lib/businessServer";
+import { FIRST_VISIT_SQL, loadActivePartner, loadPremium, premiumConsultsUsed, VISITED_SQL } from "@/lib/businessServer";
+import { followupFee, followupState, lastFollowupDay, type FirstVisit } from "@/lib/followup";
 
 /**
  * POST /api/business/leads
@@ -123,12 +124,13 @@ export async function POST(req: NextRequest) {
 export async function GET() {
   const user = await getServerAuthUser();
   if (!user) return NextResponse.json({ leads: [] });
-  const [res, mine] = await Promise.all([
-    queryDb<{ facility_id: string; visited: boolean }>(
+  const [res, mine, premium] = await Promise.all([
+    queryDb<FirstVisit & { facility_id: string; visited: boolean }>(
     `SELECT l.id::text, l.facility_id, l.kind, l.status, l.preferred_date, l.department, l.reason, l.consult_tier,
-            l.consult_minutes, l.consent_text, l.created_at, p.display_name AS hospital_name,
+            l.consult_minutes, l.consent_text, l.created_at, p.display_name AS hospital_name, p.is_demo,
             to_jsonb(l)->>'discount_pct' AS discount_pct, to_jsonb(l)->>'discount_on' AS discount_on,
-            ${VISITED_SQL} AS visited
+            to_jsonb(l)->>'visit_date' AS visit_date, to_jsonb(l)->>'visit_time' AS visit_time,
+            ${FIRST_VISIT_SQL}, ${VISITED_SQL} AS visited
      FROM public.hospital_leads l JOIN public.partner_hospitals p ON p.facility_id = l.facility_id
      WHERE l.user_id = $1::uuid ORDER BY l.created_at DESC LIMIT 50;`,
     [user.id]
@@ -137,11 +139,17 @@ export async function GET() {
       `SELECT facility_id, stars, comment FROM public.hospital_ratings WHERE user_id = $1::uuid;`,
       [user.id]
     ),
+    loadPremium(user.id),
   ]);
   const rated = new Map((mine.ok ? mine.rows : []).map((r) => [r.facility_id, { stars: r.stars, comment: r.comment }]));
   return NextResponse.json({
-    leads: (res.ok ? res.rows : []).map(({ visited, ...l }) => ({
+    leads: (res.ok ? res.rows : []).map(({ visited, has_followup, ...l }) => ({
       ...l,
+      followup: {
+        state: followupState({ ...l, has_followup }, premium.active),
+        feeInr: l.fee_inr !== null && l.followup_pct !== null ? followupFee(l.fee_inr, l.followup_pct) : null,
+        lastDay: l.visited_on ? lastFollowupDay(l.visited_on) : null,
+      },
       can_rate: visited && mine.ok && user.role === "patient",
       my_rating: rated.get(l.facility_id) ?? null,
     })),

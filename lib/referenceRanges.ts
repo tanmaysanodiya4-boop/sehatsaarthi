@@ -113,7 +113,7 @@ export const ADULT_REFERENCE_RANGES: ReferenceTestDefinition[] = [
     rangeHigh: 99,
     criticalLow: 50,
     criticalHigh: 250,
-    synonyms: ["fbs", "fasting glucose", "fasting blood sugar", "blood sugar fasting", "glucose fasting"],
+    synonyms: ["fbs", "fasting blood glucose", "fasting plasma glucose", "fasting glucose", "fasting blood sugar", "blood sugar fasting", "glucose fasting"],
     symptomCue: "fatigue thirst weakness",
     explanations: {
       low: {
@@ -438,6 +438,8 @@ export const ADULT_REFERENCE_RANGES: ReferenceTestDefinition[] = [
  * Matches a parsed test name to our built-in adult reference table using exact
  * or normalized synonym lookup.
  */
+const OTHER_TEST = /\b(hdl|vldl|ratio|direct|indirect|conjugated|unconjugated|mean|mch|mchc|mpv|pdw|clearance|urine|urinary|prandial|pp|ppbs|random)\b/;
+
 export function findReferenceDefinition(
   rawName: string
 ): ReferenceTestDefinition | undefined {
@@ -453,11 +455,16 @@ export function findReferenceDefinition(
     if (def.synonyms.some((s) => s === clean)) return def;
   }
 
+  // A relative of a test we know is not that test: HDL is not total cholesterol, MCH is not hemoglobin.
+  if (OTHER_TEST.test(clean)) return undefined;
+
   // Fallback substring match (longest synonym first)
   const candidates: Array<{ def: ReferenceTestDefinition; len: number }> = [];
   for (const def of ADULT_REFERENCE_RANGES) {
     for (const syn of def.synonyms) {
-      if (clean.includes(syn)) {
+      // Whole words only: "fasting blood glucose" contains the letters "ast", but it is not the AST test.
+      const at = clean.indexOf(syn);
+      if (at >= 0 && !/[a-z0-9]$/.test(clean.slice(0, at)) && /^s?([^a-z0-9]|$)/.test(clean.slice(at + syn.length))) {
         candidates.push({ def, len: syn.length });
       }
     }

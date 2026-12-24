@@ -1,4 +1,5 @@
 import type { DiscountOn, LeadStatus, PremiumOffer } from "@/lib/business";
+import type { FollowupReport } from "@/lib/followup";
 
 export interface PortalAlert {
   alert_id: string;
@@ -33,6 +34,8 @@ export interface PortalPayload {
     updated_at: string;
   } | null;
   alerts: PortalAlert[];
+  /** How many requests this hospital has had. A change means: load the list now. */
+  leadCount?: number | null;
   appointments: Array<{
     id: string;
     patient_name: string;
@@ -79,9 +82,19 @@ export interface Lead {
   /** The Premium discount this patient was promised. */
   discount_pct: number | null;
   discount_on: DiscountOn | null;
-  consent_at: string;
+  consent_at: string | null;
   status: LeadStatus;
   created_at: string;
+  /** The day and time the hospital gave the patient. */
+  visit_date: string | null;
+  visit_time: string | null;
+  visited_on: string | null;
+  /** The doctor's fee: paid at a first visit, or due at a follow-up. */
+  fee_inr: number | null;
+  followup_pct: number | null;
+  followup_of: string | null;
+  followup_report: FollowupReport | null;
+  first_visit: { visited_on: string | null; fee_inr: number | null } | null;
 }
 
 export interface MonthStats {
@@ -102,6 +115,8 @@ export interface BusinessPayload {
   payments: Array<{ id: string; plan: string; amountInr: number; createdAt: string }>;
   averageFeeInr: number | null;
   offer: PremiumOffer | null;
+  /** Follow-up fee as a share of the first fee. Null while it is off. */
+  followupPct: number | null;
   ratings: { avg: number; count: number; recent: Array<{ stars: number; comment: string | null; created_at: string }> };
 }
 

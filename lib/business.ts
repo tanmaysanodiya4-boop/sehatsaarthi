@@ -20,6 +20,7 @@ export const PARTNER_PLANS = [
       "One list to call, book and close every request",
       "Trusted tag and a small boost in the list",
       "Give Premium patients a discount you choose",
+      "Follow-up visits that bring your patients back",
       "Direct help from our team",
     ],
     featuresHi: [
@@ -27,6 +28,7 @@ export const PARTNER_PLANS = [
       "हर अनुरोध को कॉल, बुक और बंद करने की एक सूची",
       "भरोसेमंद टैग और सूची में थोड़ी बढ़त",
       "Premium मरीज़ों को अपनी मर्ज़ी की छूट दें",
+      "फ़ॉलो-अप, ताकि मरीज़ आपके पास वापस आएँ",
       "हमारी टीम से सीधी मदद",
     ],
   },

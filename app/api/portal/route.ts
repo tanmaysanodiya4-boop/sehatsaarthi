@@ -47,6 +47,7 @@ export async function GET(req: NextRequest) {
     treatmentsRes,
     eventsRes,
     medianRes,
+    leadsRes,
   ] = await Promise.all([
     queryDb<{
       id: string;
@@ -203,6 +204,8 @@ export async function GET(req: NextRequest) {
        LIMIT 6;`,
       [facilityId]
     ),
+    // The dashboard asks every 5 seconds: when this number grows, it loads the patient list at once.
+    queryDb<{ n: number }>("SELECT COUNT(*)::int AS n FROM public.hospital_leads WHERE facility_id = $1;", [facilityId]),
   ]);
 
   const eventsMap: Record<string, number> = {
@@ -222,6 +225,7 @@ export async function GET(req: NextRequest) {
     facility: facRes.ok ? facRes.rows[0] ?? null : null,
     availability: availRes.ok ? availRes.rows[0] ?? null : null,
     adminView,
+    leadCount: leadsRes.ok ? leadsRes.rows[0]?.n ?? 0 : null,
     alerts: alertsRes.ok
       ? alertsRes.rows.map((a) => (adminView ? { ...a, contact_phone: maskPhone(a.contact_phone) } : a))
       : [],

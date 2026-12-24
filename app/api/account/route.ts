@@ -180,6 +180,7 @@ export async function DELETE() {
   // Saved records first, then the login. Stop at the first failure, so we never say
   // "deleted" while something is still stored.
   for (const sql of [
+    "UPDATE public.hospital_leads SET followup_report = NULL WHERE user_id = $1;",
     "DELETE FROM public.patient_plans WHERE user_id = $1;",
     "DELETE FROM public.reports WHERE user_id = $1;",
     "DELETE FROM public.hospital_claims WHERE user_id = $1;",

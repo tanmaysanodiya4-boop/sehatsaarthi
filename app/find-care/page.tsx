@@ -2,7 +2,7 @@
 
 import { DataSources } from "@/components/DataSources";
 import { PartnerRequestDialog, usePartners } from "@/components/PartnerRequestDialog";
-import { OfferTag, PatientRating, TrustedTag } from "@/components/TrustedPartner";
+import { FollowupTag, OfferTag, PatientRating, TrustedTag } from "@/components/TrustedPartner";
 import { placePartner } from "@/lib/business";
 import { HospitalThumb } from "@/components/HospitalThumb";
 import React, {
@@ -1154,6 +1154,9 @@ function FindCareContent() {
                               {patientRatings[hospital.id] && <PatientRating rating={patientRatings[hospital.id]} hi={lang === "hi"} />}
                               {partnerById.get(hospital.id)?.offer && (
                                 <OfferTag offer={partnerById.get(hospital.id)!.offer!} hi={lang === "hi"} />
+                              )}
+                              {typeof partnerById.get(hospital.id)?.followupPct === "number" && (
+                                <FollowupTag pct={partnerById.get(hospital.id)!.followupPct!} hi={lang === "hi"} />
                               )}
                             </div>
                           )}

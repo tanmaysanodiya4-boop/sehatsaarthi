@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
-import { BadgeCheck, Crown, Star } from "lucide-react";
+import { BadgeCheck, Crown, Repeat, Star } from "lucide-react";
 import { offerText, type PremiumOffer, type RatingSummary } from "@/lib/business";
+import { followupText } from "@/lib/followup";
 
 const chip = "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ring-1";
 
@@ -22,6 +23,17 @@ export function OfferTag({ offer, hi }: { offer: PremiumOffer; hi: boolean }) {
   return (
     <span className={`${chip} bg-amber-50 text-amber-900 ring-amber-200`}>
       <Crown className="h-3 w-3" aria-hidden /> Premium: {offerText(offer, hi)}
+    </span>
+  );
+}
+
+export function FollowupTag({ pct, hi }: { pct: number; hi: boolean }) {
+  return (
+    <span
+      title={hi ? "Premium: 21 दिन के अंदर डॉक्टर को दोबारा दिखाएँ" : "Premium: show the doctor again within 21 days"}
+      className={`${chip} bg-amber-50 text-amber-900 ring-amber-200`}
+    >
+      <Repeat className="h-3 w-3" aria-hidden /> Premium: {followupText(pct, hi)}
     </span>
   );
 }

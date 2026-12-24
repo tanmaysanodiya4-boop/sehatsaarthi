@@ -15,10 +15,12 @@ const CONDITION: Record<string, { en: string; hi: string }> = {
   other: { en: "Emergency", hi: "इमरजेंसी" },
 };
 
+export const conditionName = (c: string, hi: boolean) => CONDITION[c]?.[hi ? "hi" : "en"] ?? c.replace(/_/g, " ");
+
 /** Free for every verified hospital: emergency alerts are never part of a paid plan. */
 export function EmergencySection({ portal, hi, mode, busy, savePortal }: SectionProps) {
   const [reasons, setReasons] = useState<Record<string, string>>({});
-  const name = (c: string) => CONDITION[c]?.[hi ? "hi" : "en"] ?? c.replace(/_/g, " ");
+  const name = (c: string) => conditionName(c, hi);
   const isOpen = (a: (typeof portal.alerts)[number]) => a.target_status === "pending" && a.alert_status === "open";
   const live = portal.alerts.filter(isOpen);
   const past = portal.alerts.filter((a) => !isOpen(a)).slice(0, 12);

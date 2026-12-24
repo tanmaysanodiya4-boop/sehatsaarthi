@@ -16,7 +16,7 @@ export function OfferCard({ biz, hi, mode, busy, go, saveBusiness }: SectionProp
     `min-h-[44px] rounded-xl border px-4 text-sm font-bold disabled:opacity-60 ${active ? "border-brand-700 bg-brand-700 text-white" : "border-slate-300 bg-white text-slate-800"}`;
 
   return (
-    <section className={`${card} xl:col-span-2`}>
+    <section className={card}>
       <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
         <Crown className="h-5 w-5 text-amber-600" aria-hidden /> {hi ? "Premium मरीज़ों के लिए छूट" : "Discount for Premium patients"}
       </h2>

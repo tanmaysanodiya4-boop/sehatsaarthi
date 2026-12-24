@@ -579,8 +579,8 @@ export function PlansSection({ lang }: L) {
             <p className="mt-1 text-3xl font-extrabold">₹{PREMIUM_PRICE_INR}<span className="text-base font-medium text-brand-100">{hi ? "/महीना" : "/month"}</span></p>
             <ul className="mt-4 flex-1 space-y-2 text-sm text-brand-50">
               {(hi
-                ? [`हर महीने ${PREMIUM_CONSULTS_PER_MONTH} तुरंत डॉक्टर कॉल, ${PREMIUM_CONSULT_MINUTES} मिनट तक`, "पार्टनर अस्पतालों में छूट", "अपॉइंटमेंट का अनुरोध सूची में ऊपर", "पूरे परिवार के लिए"]
-                : [`${PREMIUM_CONSULTS_PER_MONTH} instant doctor calls a month, up to ${PREMIUM_CONSULT_MINUTES} minutes`, "Discounts at partner hospitals", "Your visit requests go to the top", "For your whole family"]
+                ? [`हर महीने ${PREMIUM_CONSULTS_PER_MONTH} तुरंत डॉक्टर कॉल, ${PREMIUM_CONSULT_MINUTES} मिनट तक`, "डॉक्टर को दोबारा दिखाएँ, 39% या कम फ़ीस में", "पार्टनर अस्पतालों में छूट", "अपॉइंटमेंट का अनुरोध सूची में ऊपर", "पूरे परिवार के लिए"]
+                : [`${PREMIUM_CONSULTS_PER_MONTH} instant doctor calls a month, up to ${PREMIUM_CONSULT_MINUTES} minutes`, "See the doctor again for 39% of the fee or less", "Discounts at partner hospitals", "Your visit requests go to the top", "For your whole family"]
               ).map((t) => (
                 <li key={t} className="flex gap-2.5"><CircleCheck className="h-5 w-5 shrink-0 text-amber-200" />{t}</li>
               ))}

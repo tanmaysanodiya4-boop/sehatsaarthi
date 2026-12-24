@@ -15,6 +15,8 @@ export interface PartnerHospital {
   is_demo: boolean;
   trusted: boolean;
   offer: PremiumOffer | null;
+  /** Share of the first fee for a follow-up. Null when this hospital gives none. */
+  followupPct: number | null;
 }
 
 /** Active partner hospitals and patient ratings (public list). Empty when the DB is offline. */

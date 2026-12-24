@@ -50,7 +50,7 @@ export async function GET() {
 /**
  * POST /api/appointments
  * Supports both:
- * 1) Patient appointment creation (AddToPlanFlow -> public.appointments + portal appointment_requests if hospital is portal-enabled)
+ * 1) Patient appointment creation (AddToPlanFlow -> public.appointments, the patient's own reminder)
  * 2) Direct hospital portal appointment request (public.appointment_requests)
  */
 export async function POST(req: NextRequest) {
@@ -98,35 +98,8 @@ export async function POST(req: NextRequest) {
     const time = body.time ? String(body.time).slice(0, 10) : null;
     const note = body.note ? String(body.note).slice(0, 400) : null;
 
-    let resolvedStatus: "planned" | "requested" = "planned";
-
-    // Check if the chosen hospital has an active portal staff account
-    if (hospitalId && appointmentDate) {
-      const portalCheck = await queryDb<{ id: string }>(
-        `SELECT id::text FROM public.profiles
-         WHERE facility_id = $1 AND role = 'hospital_staff'
-         LIMIT 1;`,
-        [hospitalId]
-      );
-      if (portalCheck.ok && portalCheck.rows.length > 0) {
-        await queryDb(
-          `INSERT INTO public.appointment_requests (
-             facility_id, patient_user_id, patient_name, phone, specialty, preferred_time, status, notes
-           )
-           VALUES ($1, $2::uuid, $3, $4, $5, $6, 'pending', $7);`,
-          [
-            hospitalId,
-            user.id,
-            user.fullName || user.email.split("@")[0] || "Patient",
-            user.phone || "On-file",
-            department || treatmentName || "Consultation",
-            time ? `${appointmentDate} ${time}` : appointmentDate,
-            note || null,
-          ]
-        );
-        resolvedStatus = "requested";
-      }
-    }
+    // The request to the hospital itself goes through /api/business/leads, which needs the patient's consent.
+    const resolvedStatus: "planned" | "requested" = body.status === "requested" ? "requested" : "planned";
 
     const ins = await queryDb<{ id: string; status: string }>(
       `INSERT INTO public.appointments (

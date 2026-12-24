@@ -98,6 +98,18 @@ Total Cholesterol: 215 mg/dL (120 - 200)`;
     detailed.unreadableLines.length === 2,
     `Expected 2 unreadable lines surfaced, got ${detailed.unreadableLines.length}`
   );
+  // Names that only look alike must never be mixed up.
+  const nameOf = (line: string) => parseReportText(line)[0]?.normalizedName;
+  const names: Array<[string, string]> = [
+    ["Fasting Blood Glucose 168 mg/dL 70 - 99", "Fasting Blood Glucose (FBS)"],
+    ["Serum AST: 44 U/L (8 - 40)", "SGOT (AST)"],
+    ["Platelets: 240000 /uL (150000 - 410000)", "Platelet Count"],
+    ["HDL Cholesterol: 45 mg/dL (40 - 60)", "HDL Cholesterol"],
+    ["Mean Corpuscular Hemoglobin: 28 pg (27 - 32)", "Mean Corpuscular Hemoglobin"],
+    ["Direct Bilirubin: 0.2 mg/dL (0 - 0.3)", "Direct Bilirubin"],
+    ["HBsAg: 0.1 S/CO (0 - 1)", "HBsAg"],
+  ];
+  for (const [line, want] of names) assert(nameOf(line) === want, `"${line}" was read as "${nameOf(line)}"`);
   console.log("Unreadable lines captured:", detailed.unreadableLines);
   console.log("\nPASS: All 3 sample reports, boundaries, Hindi digits, and unreadable line tests passed.");
 }

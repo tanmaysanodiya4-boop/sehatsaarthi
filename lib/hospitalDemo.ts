@@ -1,4 +1,6 @@
 import { planById, readOffer, type LeadStatus } from "@/lib/business";
+import { addDays, FOLLOWUP_MAX_PCT, followupFee, followupState, indiaToday, type FollowupReport } from "@/lib/followup";
+import { SAMPLE_REPORTS } from "@/lib/followupSample";
 import type { BusinessPayload, Lead, PortalAlert, PortalPayload } from "@/components/hospital/types";
 
 /**
@@ -17,19 +19,22 @@ const HIDDEN_PHONE = "98••••••10";
 let made = 0;
 const newId = (kind: string) => `${kind}-${++made}`;
 
-type LeadSeed = [name: string, department: string, reason: string, status: LeadStatus, hoursAgo: number, daysAhead?: number];
+/** [name, department, reason, status, asked how many hours ago, day of the visit from today, time, fee paid] */
+type LeadSeed = [name: string, department: string, reason: string, status: LeadStatus, hoursAgo: number, day?: number, time?: string, fee?: number];
 const LEADS: LeadSeed[] = [
   ["Ramesh (example)", "Orthopedics", "Knee pain for 3 months, trouble on stairs", "new", 1, 1],
   ["Sunita (example)", "Gynecology", "7th month check-up", "new", 3, 2],
   ["Imran (example)", "General Medicine", "Fever for 4 days", "contacted", 6, 1],
-  ["Kamla (example)", "Ophthalmology", "Cataract in the right eye", "booked", 22, 3],
-  ["Deepak (example)", "Orthopedics", "Old wrist fracture still hurts", "booked", 30, 1],
-  ["Meena (example)", "Gynecology", "Wants to know the cost of a normal delivery", "booked", 47, 4],
-  ["Arjun (example)", "General Medicine", "Sugar check-up", "completed", 120],
-  ["Lata (example)", "Gynecology", "Follow-up", "completed", 170],
-  ["Mohan (example)", "Orthopedics", "Back pain", "completed", 260],
-  ["Farida (example)", "Ophthalmology", "Blurred vision", "completed", 390],
-  ["Suresh (example)", "General Medicine", "Blood pressure", "completed", 540],
+  ["Kamla (example)", "Gynecology", "Wants to know the cost of a normal delivery", "booked", 22, 0, "11:30"],
+  ["Deepak (example)", "Orthopedics", "Old wrist fracture still hurts", "booked", 30, 0, "16:00"],
+  ["Meena (example)", "Gynecology", "First check-up", "booked", 26, 1, "10:30"],
+  ["Harish (example)", "General Medicine", "Sugar check-up", "booked", 28, 1, "12:00"],
+  ["Rekha (example)", "Orthopedics", "Back pain after a fall", "booked", 47, 3, "11:00"],
+  ["Arjun (example)", "General Medicine", "Weakness and dizziness", "completed", 40, 0, "10:00", 300],
+  ["Savita (example)", "General Medicine", "Tired all day, high sugar", "completed", 320, -12, "11:00", 300],
+  ["Mohan (example)", "Orthopedics", "Back pain", "completed", 260, -9, "12:30", 400],
+  ["Lata (example)", "Gynecology", "Stomach pain", "completed", 170, -6, "10:30", 400],
+  ["Farida (example)", "Orthopedics", "Shoulder pain", "completed", 540, -20, "17:00", 400],
 ];
 
 /** Requests that arrive when the visitor presses "New patient request". */
@@ -56,6 +61,27 @@ function makeLead(name: string, department: string, reason: string, status: Lead
     consent_at: new Date(at).toISOString(),
     status,
     created_at: new Date(at).toISOString(),
+    visit_date: null,
+    visit_time: null,
+    visited_on: null,
+    fee_inr: null,
+    followup_pct: null,
+    followup_of: null,
+    followup_report: null,
+    first_visit: null,
+  };
+}
+
+/** A Premium patient coming back to show the doctor what changed. */
+function makeFollowup(first: Lead, report: FollowupReport, at: number, wants: string): Lead {
+  return {
+    ...makeLead(first.patient_name, first.department ?? "", report.note, "new", at, wants),
+    consult_tier: "premium",
+    followup_of: first.id,
+    followup_pct: first.followup_pct,
+    fee_inr: followupFee(first.fee_inr ?? 0, first.followup_pct ?? FOLLOWUP_MAX_PCT),
+    followup_report: report,
+    first_visit: { visited_on: first.visited_on, fee_inr: first.fee_inr },
   };
 }
 
@@ -88,13 +114,25 @@ function withCounts(biz: BusinessPayload): BusinessPayload {
 export function newDemoHospital(now = Date.now()): DemoHospital {
   const plus = planById("plus")!;
   const ago = (hours: number) => new Date(now - hours * HOUR).toISOString();
-  const day = (days: number) => new Date(now + days * 24 * HOUR).toISOString().slice(0, 10);
   const online: Lead = {
     ...makeLead("Rahul (example)", "General Medicine", "Wants a doctor's advice today", "new", now - 0.1 * HOUR, null),
     kind: "online_consult",
     consult_tier: "premium",
     consult_minutes: 20,
   };
+  const today = indiaToday(now);
+  const past = LEADS.map(([name, dept, why, status, hours, ahead, time, fee]): Lead => {
+    const date = ahead === undefined ? null : addDays(today, ahead);
+    const lead = makeLead(name, dept, why, status, now - hours * HOUR, date);
+    if (status === "booked") return { ...lead, visit_date: date, visit_time: time ?? null };
+    if (status === "completed") return { ...lead, visit_date: date, visit_time: time ?? null, visited_on: date, fee_inr: fee ?? null, followup_pct: FOLLOWUP_MAX_PCT };
+    return lead;
+  });
+  const first = (name: string) => past.find((l) => l.patient_name.startsWith(name))!;
+  const followups: Lead[] = [
+    { ...makeFollowup(first("Savita"), { ...SAMPLE_REPORTS, feeling: "better", note: "Should I keep taking the same medicine?" }, now - 20 * HOUR, today), status: "booked", visit_date: today, visit_time: "13:00" },
+    makeFollowup(first("Mohan"), { before: [], after: [], feeling: "same", note: "Pain comes back when I lift weight" }, now - 2 * HOUR, addDays(today, 1)),
+  ];
   const offer = { pct: 10, on: "consultation" as const };
   const cityReport = {
     cityOpens: 480,
@@ -148,7 +186,7 @@ export function newDemoHospital(now = Date.now()): DemoHospital {
     },
     biz: withCounts({
       partner: { plan: plus.id, monthly_fee_inr: plus.monthlyFeeInr, status: "active", is_demo: true, joined_at: ago(24 * 70) },
-      leads: [online, ...LEADS.map(([name, dept, why, status, hours, ahead]) => makeLead(name, dept, why, status, now - hours * HOUR, ahead ? day(ahead) : null))].map((l, i) => (i === 2 ? asPremium(l, offer) : l)),
+      leads: [online, ...followups, ...past].map((l) => (l.patient_name.startsWith("Sunita") ? asPremium(l, offer) : l)),
       messages: [
         { id: "m1", subject: "Add our new CT machine", body: "We will have a CT scan from next week.", status: "answered", reply: "Good news. Turn on CT scan in Beds & details when it is ready.", created_at: ago(50) },
       ],
@@ -161,8 +199,9 @@ export function newDemoHospital(now = Date.now()): DemoHospital {
         { id: "x1", plan: plus.id, amountInr: plus.monthlyFeeInr, createdAt: ago(24 * 10) },
         { id: "x2", plan: plus.id, amountInr: plus.monthlyFeeInr, createdAt: ago(24 * 40) },
       ],
-      averageFeeInr: 800,
+      averageFeeInr: 370,
       offer,
+      followupPct: FOLLOWUP_MAX_PCT,
       ratings: {
         avg: 4.4,
         count: 5,
@@ -178,14 +217,25 @@ export function newDemoHospital(now = Date.now()): DemoHospital {
   };
 }
 
-/** What the "test" buttons do: a patient asks for a visit, or an emergency starts nearby. */
-export function demoArrival(d: DemoHospital, kind: "request" | "emergency", now = Date.now()): DemoHospital {
+/** A finished visit whose follow-up is still open. */
+export function canComeBack(d: DemoHospital, now = Date.now()): Lead | undefined {
+  return d.biz.leads.find((l) => followupState({ ...l, has_followup: d.biz.leads.some((n) => n.followup_of === l.id && n.status !== "closed") }, true, indiaToday(now)) === "ready");
+}
+
+/** What the "test" buttons do: a patient asks for a visit, comes back, or an emergency starts nearby. */
+export function demoArrival(d: DemoHospital, kind: "request" | "emergency" | "followup", now = Date.now()): DemoHospital {
   if (kind === "emergency") {
     const next = d.portal.alerts.length % 2 === 0 ? makeAlert("cardiac", 2.6, now) : makeAlert("accident", 3.4, now);
     return { ...d, portal: { ...d.portal, alerts: [next, ...d.portal.alerts] } };
   }
+  if (kind === "followup") {
+    const first = canComeBack(d, now);
+    if (!first) return d;
+    const report: FollowupReport = { ...SAMPLE_REPORTS, feeling: "better", note: "Please look at my new report" };
+    return { ...d, biz: withCounts({ ...d.biz, leads: [makeFollowup(first, report, now, addDays(indiaToday(now), 1)), ...d.biz.leads] }) };
+  }
   const [name, dept, why] = NEXT_LEADS[d.biz.leads.length % NEXT_LEADS.length];
-  const visit = makeLead(name, dept, why, "new", now, new Date(now + 24 * HOUR).toISOString().slice(0, 10));
+  const visit = makeLead(name, dept, why, "new", now, addDays(indiaToday(now), 1));
   // Every second new patient is a Premium member.
   const lead = d.biz.leads.length % 2 === 0 ? asPremium(visit, d.biz.offer) : visit;
   return { ...d, biz: withCounts({ ...d.biz, leads: [lead, ...d.biz.leads] }) };
@@ -260,12 +310,24 @@ export function demoBusinessAction(d: DemoHospital, body: Record<string, unknown
   const at = new Date(now).toISOString();
 
   if (body.leadId) {
-    const leads = b.leads.map((l) => (l.id === body.leadId ? { ...l, status: body.status as LeadStatus } : l));
+    const status = body.status as LeadStatus;
+    const leads = b.leads.map((l): Lead => {
+      if (l.id !== body.leadId) return l;
+      if (status === "booked" && body.visitDate) return { ...l, status, visit_date: String(body.visitDate), visit_time: String(body.visitTime || "") || null };
+      if (status !== "completed") return { ...l, status };
+      return {
+        ...l,
+        status,
+        visited_on: l.visited_on ?? indiaToday(now),
+        fee_inr: l.followup_of || body.feeInr === undefined ? l.fee_inr : Number(body.feeInr),
+        followup_pct: l.followup_of || l.visited_on ? l.followup_pct : b.followupPct,
+      };
+    });
     return { ...d, biz: withCounts({ ...b, leads }) };
   }
   if (body.action === "choose_plan") {
     const plan = planById(String(body.plan));
-    if (!plan) return { ...d, biz: { ...b, partner: b.partner && { ...b.partner, status: "paused" }, demand: null, offer: null } };
+    if (!plan) return { ...d, biz: { ...b, partner: b.partner && { ...b.partner, status: "paused" }, demand: null, offer: null, followupPct: null } };
     return {
       ...d,
       biz: {
@@ -276,6 +338,7 @@ export function demoBusinessAction(d: DemoHospital, body: Record<string, unknown
       },
     };
   }
+  if (body.action === "set_followup") return { ...d, biz: { ...b, followupPct: body.on === true ? Number(body.pct) : null } };
   if (body.action === "set_discount") return { ...d, biz: { ...b, offer: readOffer(body.pct, body.on) } };
   if (body.subject) {
     const message = { id: newId("msg"), subject: String(body.subject), body: String(body.body), status: "open", reply: null, created_at: at };
