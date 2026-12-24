@@ -1,0 +1,24 @@
+{
+  "modelType": "Logistic regression over letter groups, words and word pairs",
+  "version": "17426d09ef",
+  "testMessages": 432,
+  "dangerMessages": 144,
+  "illnessMessages": 216,
+  "soundsDangerousMessages": 72,
+  "departments": 18,
+  "rulesOnly": {
+    "dangerFound": 0.6528,
+    "dangerOpens108": 0.5625,
+    "falseAlarmOrdinaryIllness": 0.037,
+    "falseAlarmSoundsDangerous": 0.1806,
+    "departmentRight": 0.4769
+  },
+  "rulesAndModel": {
+    "dangerFound": 1,
+    "dangerOpens108": 1,
+    "falseAlarmOrdinaryIllness": 0.1065,
+    "falseAlarmSoundsDangerous": 0.2778,
+    "departmentRight": 0.7917
+  },
+  "note": "Test messages were written by a language model that wrote none of the learning messages. They are not from real patients, and no doctor has checked this model. Scored twice: the second time after a fix for vomiting, loose motions and headache that came from our own list of everyday complaints. Nobody read the test messages."
+}

@@ -7,6 +7,7 @@
  * (aiims.edu, 24x7); 15400 snakebite helpline, piloted in Madhya Pradesh (Health Ministry, 2024).
  */
 import { detectEmergencyNow, EMERGENCY_NOW_HELP, type EmergencyNowKind } from "./emergencyNow";
+import { readDanger, type DangerKind } from "./triageModel";
 import type { AssistantLang } from "./types";
 
 type Text = Record<AssistantLang, string>;
@@ -148,12 +149,38 @@ const HELP: Record<UrgentHelp["kind"], Omit<UrgentHelp, "kind">> = {
 
 const help = (kind: UrgentHelp["kind"]): UrgentHelp => ({ kind, ...HELP[kind] });
 
-/** Exact first aid (snake bite, poison) wins; then "happening now"; then things that need a doctor today. */
+/** The model names the kind of danger; this picks the first aid. Without a clear match, the general advice is safest. */
+function helpForDanger(kind: DangerKind, text: string): UrgentHelp {
+  switch (kind) {
+    case "heart attack": return help("heart_attack");
+    case "stroke": return help("stroke");
+    case "breathing":
+    case "unconscious or fit": return help("not_breathing");
+    case "heavy bleeding or injury": return help("bleeding");
+    case "sugar emergency": return help("low_sugar");
+    case "poison or bite": return help(/sa+[nm]?p|na+g\b|bi[ch]*h?u|snake|scorpion|सांप|साँप|नाग|बिच्छू/i.test(text) ? "snakebite" : /mak+h|bee\b|wasp|मक्खी|ततैया/i.test(text) ? "danger" : "poison");
+    case "burn or shock": return /current|karant|bijli|shock|transformer|करंट|बिजली/i.test(text) ? help("electric_shock") : { ...help("burn"), level: "emergency" };
+    case "pregnancy danger":
+      if (/khoo?n|blood|bleed|खून|ब्लीड|रक्त/i.test(text)) return help("pregnancy_bleeding");
+      return help(/labou?r|deliver|thaili|dard|pain|prasav|water\s+brok|प्रसव|डिलीवरी|दर्द|थैली/i.test(text) ? "labour" : "danger");
+    default: return help("danger");
+  }
+}
+
+/**
+ * Exact first aid (snake bite, poison) wins; then "happening now"; then our own model, which has read
+ * thousands of ways people describe danger; then things that need a doctor today.
+ * The model can add an alarm, never remove one.
+ */
 export function detectUrgentHelp(raw: string): UrgentHelp | null {
   const specific = detectSpecific(raw);
   if (specific?.level === "emergency") return specific;
   const now = detectEmergencyNow(raw);
-  return now ? help(now) : specific;
+  if (now) return help(now);
+  const read = readDanger(raw);
+  // The rules already know a dog bite or a small burn: only strong signs of something worse overrule that.
+  if (read?.alarm && !(specific && (specific.kind === "animal_bite" || read.danger < 0.8))) return read.kindShare >= 0.45 ? helpForDanger(read.kind, raw) : help("danger");
+  return specific;
 }
 
 /** For the browser: open the 108 screen at once, without waiting for the network. */

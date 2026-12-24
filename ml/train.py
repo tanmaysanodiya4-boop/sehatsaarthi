@@ -10,6 +10,9 @@ Only facts known BEFORE admission are used. The number of days a patient really 
 is not one of them, so the model sees the treatment's typical (planned) stay, exactly
 as the app does when it makes an estimate.
 
+ml/data.csv holds 7,000 simulated bills: 5,600 to learn from and 1,400 kept aside as the test.
+EXTRA_ROWS more simulated bills are added for learning only; they never enter a score.
+
 Settings were chosen by cross-validation on the training rows; the test rows are scored
 once. Exports /public/model/cost_model.json and /public/model/metrics.json.
 """
@@ -26,7 +29,7 @@ from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import GroupKFold, KFold, train_test_split
 
-from generate_data import simulate_episode
+from generate_data import simulate_episode, simulate_rows
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "data"
@@ -46,14 +49,16 @@ NUMERIC_COLS = ["stay_days", "log_base_price"]
 
 MODEL_PARAMS = dict(
     loss="huber",
-    n_estimators=250,
-    max_depth=3,
-    learning_rate=0.06,
+    n_estimators=160,
+    max_depth=4,
+    learning_rate=0.12,
     subsample=0.8,
     min_samples_leaf=15,
     max_features=0.4,
     random_state=42,
 )
+
+EXTRA_ROWS, EXTRA_SEED = 24_000, 2026
 
 SIMULATION_ASSUMPTIONS = [
     "Stay days are drawn from a treatment- and age-dependent distribution (older age bands shift longer).",
@@ -138,11 +143,11 @@ def export_trees(model: GradientBoostingRegressor) -> list[dict]:
         exported.append(
             {
                 "feature": [int(v) for v in tree.feature.tolist()],
-                "threshold": [round(float(v), 9) for v in tree.threshold.tolist()],
+                "threshold": [round(float(v), 7) for v in tree.threshold.tolist()],
                 "left": [int(v) for v in tree.children_left.tolist()],
                 "right": [int(v) for v in tree.children_right.tolist()],
                 "values": [
-                    round(float(v), 8) for v in tree.value[:, 0, 0].tolist()
+                    round(float(v), 6) for v in tree.value[:, 0, 0].tolist()
                 ],
             }
         )
@@ -158,8 +163,8 @@ def fit_model(X: np.ndarray, target: np.ndarray) -> GradientBoostingRegressor:
     return GradientBoostingRegressor(**MODEL_PARAMS).fit(X, target)
 
 
-def fold_mae(X, y, log_formula, fit_idx, val_idx) -> tuple[float, float]:
-    m = fit_model(X[fit_idx], np.log(y[fit_idx]) - log_formula[fit_idx])
+def fold_mae(X, y, log_formula, fit_idx, val_idx, extra_X, extra_target) -> tuple[float, float]:
+    m = fit_model(np.vstack([X[fit_idx], extra_X]), np.concatenate([np.log(y[fit_idx]) - log_formula[fit_idx], extra_target]))
     pred = np.exp(log_formula[val_idx] + m.predict(X[val_idx]))
     return (
         float(mean_absolute_error(y[val_idx], pred)),
@@ -186,26 +191,37 @@ def noise_floor_mae(df: pd.DataFrame, y: np.ndarray, treatments: dict, factors: 
     return float(np.mean(errors))
 
 
-def main() -> None:
-    df = pd.read_csv(DATA_CSV)
-    treatments = {t["id"]: t for t in json.loads((DATA_DIR / "treatments.json").read_text("utf-8"))}
-    factors = json.loads((DATA_DIR / "factors.json").read_text("utf-8"))
-
+def add_known_facts(df: pd.DataFrame, treatments: dict, factors: dict) -> np.ndarray:
+    """Adds what is known before admission, and returns the formula price of every row."""
     base_price = df.treatment_id.map(lambda i: float(treatments[i]["basePrice"]))
     df["stay_days"] = df.treatment_id.map(lambda i: int(treatments[i]["typicalStayDays"]))
     df["log_base_price"] = np.log(base_price)
-    formula = (
+    return (
         base_price
         * df.city.map(factors["cityFactors"])
         * df.hospital_type.map(factors["hospitalTypeFactors"])
         * df.room_type.map(factors["roomFactors"])
     ).to_numpy(dtype=np.float64)
+
+
+def main() -> None:
+    df = pd.read_csv(DATA_CSV)
+    treatments = {t["id"]: t for t in json.loads((DATA_DIR / "treatments.json").read_text("utf-8"))}
+    factors = json.loads((DATA_DIR / "factors.json").read_text("utf-8"))
+
+    formula = add_known_facts(df, treatments, factors)
     log_formula = np.log(formula)
 
     X, feature_names, encoding_map = build_feature_matrix(df)
     y = df["total_cost"].to_numpy(dtype=np.float64)
     target = np.log(y) - log_formula
     groups = df["stay_days"].map(stay_group).to_numpy()
+
+    extra = simulate_rows(EXTRA_ROWS, EXTRA_SEED)
+    extra_formula = add_known_facts(extra, treatments, factors)
+    extra_X, _, _ = build_feature_matrix(extra, encoding_map)
+    extra_target = np.log(extra["total_cost"].to_numpy(dtype=np.float64) / extra_formula)
+    extra_ids = extra.treatment_id.to_numpy()
 
     idx_train, idx_test = train_test_split(np.arange(len(df)), test_size=0.2, random_state=42)
 
@@ -214,15 +230,24 @@ def main() -> None:
              for a, b in KFold(5, shuffle=True, random_state=1).split(idx_train)]
     folds += [("unseen", idx_train[a], idx_train[b])
               for a, b in GroupKFold(5).split(idx_train, groups=df.treatment_id.to_numpy()[idx_train])]
+    ids = df.treatment_id.to_numpy()
+
+    def learn_from(kind, held) -> np.ndarray:
+        """A treatment "never seen" must be missing from the extra rows too."""
+        return ~np.isin(extra_ids, ids[held]) if kind == "unseen" else np.ones(len(extra), dtype=bool)
+
+    keep = [learn_from(k, b) for k, _, b in folds]
     scores = Parallel(n_jobs=5)(
-        delayed(fold_mae)(X, y, log_formula, a, b) for _, a, b in folds
+        delayed(fold_mae)(X, y, log_formula, a, b, extra_X[m], extra_target[m]) for (_, a, b), m in zip(folds, keep)
     )
     cv = np.array([s for (k, _, _), s in zip(folds, scores) if k == "cv"])
     unseen = np.array([s for (k, _, _), s in zip(folds, scores) if k == "unseen"])
 
     # 80% range: residual quantiles from training rows the calibration model did not see.
     idx_fit, idx_cal = train_test_split(idx_train, test_size=0.25, random_state=42)
-    cal_resid = target[idx_cal] - fit_model(X[idx_fit], target[idx_fit]).predict(X[idx_cal])
+    cal_resid = target[idx_cal] - fit_model(
+        np.vstack([X[idx_fit], extra_X]), np.concatenate([target[idx_fit], extra_target])
+    ).predict(X[idx_cal])
     quantiles = {
         g: {
             "q10": round(float(np.quantile(cal_resid[groups[idx_cal] == g], 0.10)), 6),
@@ -233,7 +258,7 @@ def main() -> None:
     q10, q90 = (float(np.quantile(cal_resid, q)) for q in (0.10, 0.90))
     cal_std = float(np.std(cal_resid, ddof=1))
 
-    model = fit_model(X[idx_train], target[idx_train])
+    model = fit_model(np.vstack([X[idx_train], extra_X]), np.concatenate([target[idx_train], extra_target]))
 
     # --- Test rows, scored once ---
     y_test, base_test = y[idx_test], formula[idx_test]
@@ -300,7 +325,7 @@ def main() -> None:
 
     artifact = {
         "modelType": "hybrid_formula_x_GradientBoostingRegressor",
-        "version": "2.0.0",
+        "version": "2.1.0",
         "learningRate": float(model.learning_rate),
         "initPrediction": round(float(np.ravel(model.init_.predict(X[:1]))[0]), 8),
         "featureNames": feature_names,
@@ -311,7 +336,7 @@ def main() -> None:
         "featureImportances": grouped,
         "rawFeatureImportances": top,
         "metrics": {
-            "trainRows": len(idx_train), "testRows": len(idx_test),
+            "trainRows": len(idx_train) + len(extra), "testRows": len(idx_test),
             "maeInr": round(mae, 2), "rmseInr": round(rmse, 2),
             "r2Inr": round(r2, 4), "r2Log": round(r2_log, 4),
         },
@@ -325,7 +350,7 @@ def main() -> None:
         "targetTransform": "log(total_cost / formula price)",
         "champion": "hybrid" if mae < base_mae else "formula",
         "hyperparameters": MODEL_PARAMS,
-        "totalRows": len(df), "trainRows": len(idx_train), "testRows": len(idx_test),
+        "totalRows": len(df) + len(extra), "trainRows": len(idx_train) + len(extra), "testRows": len(idx_test),
         "maeInr": round(mae, 2), "rmseInr": round(rmse, 2),
         "r2Inr": round(r2, 4), "r2Log": round(r2_log, 4),
         "holdoutResidualStd": resid_std,

@@ -8,6 +8,7 @@ import { Bot, ExternalLink, MessageCircle, PhoneCall, Send, Sparkles, X } from "
 import { SaarthiTaskCard } from "@/components/SaarthiTaskCard";
 import { useLang } from "@/lib/i18n";
 import { loadConsentPrefs, saveConsentPrefs } from "@/lib/assistant/memoryStore";
+import { loadDangerModel } from "@/lib/assistant/triageModel";
 import { isDangerNow } from "@/lib/assistant/urgentHelp";
 import { regexSelfHarmHit } from "@/lib/symptomEngine";
 import type { AssistantTask, ConversationState, StructuredAssistantResponse } from "@/lib/assistant/types";
@@ -78,7 +79,9 @@ export function ChatWidget() {
   }, [messages, state]);
 
   useEffect(() => {
-    if (open) setTimeout(() => inputRef.current?.focus(), 50);
+    if (!open) return;
+    void loadDangerModel(); // ready before the first message is typed
+    setTimeout(() => inputRef.current?.focus(), 50);
   }, [open]);
 
   // Esc closes

@@ -6,7 +6,7 @@
  */
 import type { AssistantLang } from "./types";
 
-export type EmergencyNowKind = "heart_attack" | "stroke" | "not_breathing" | "bleeding" | "labour" | "sos";
+export type EmergencyNowKind = "heart_attack" | "stroke" | "not_breathing" | "bleeding" | "labour" | "low_sugar" | "danger" | "sos";
 
 const HEART = /\b(?:h[ea]a?rt\s*-?\s*att?ac?k\w*|heart\s*(?:fail\w*|stop\w*|band)|cardiac\s+arrest|dil\s+ka\s+d(?:a|au)ura)\b|(?<!\b(?:panic|asthma|anxiety|dama|mirgi|migraine|gout)\s)(?<!\b(?:panic|asthma|anxiety|dama|mirgi|migraine|gout)\s+ka\s)\batt?ac?k\s+(?:aa?ya|aa\s+(?:gaya|gya|raha|rha)|pada|ho\s+(?:gaya|gya))\b|दिल का दौरा|हार्ट\s*अ?टैक|हृदयाघात/i;
 const SEVERE_CHEST = /\b(?:severe|sudden|crushing|unbearable|achanak|tez|tezz|zor(?:\s+ka|\s+se)?|bhayanak)\b.{0,20}\b(?:chest\s+pain|dard)\b|\bchest\s+pain\b.{0,20}\b(?:severe|unbearable|crushing)\b/i;
@@ -150,6 +150,26 @@ export const EMERGENCY_NOW_HELP: Record<EmergencyNowKind, NowHelp> = {
       en: "Call 108 now, or 102 for the free ambulance for mothers, and go to the hospital.\n\nUntil then:\n• Let her lie on her left side. Do not leave her alone.\n• Take the pregnancy card and reports.\n• If the baby is already coming, stay on the phone with 108 and follow what they say. Do not pull the baby.",
       hinglish: "Abhi 108 par call kijiye, ya maa ke liye free ambulance 102, aur hospital jaiye.\n\nTab tak:\n• Baayi karwat litaiye. Akela mat chhodiye.\n• Pregnancy card aur reports saath rakhiye.\n• Bachcha aane laga ho to 108 par phone chalu rakhiye aur unki baat maaniye. Bachche ko mat kheenchiye.",
       hi: "अभी 108 पर कॉल कीजिए, या माँ के लिए मुफ़्त एम्बुलेंस 102, और अस्पताल जाइए।\n\nतब तक:\n• बाईं करवट लिटाइए। अकेला मत छोड़िए।\n• प्रेग्नेंसी कार्ड और रिपोर्ट साथ रखिए।\n• बच्चा आने लगा हो तो 108 पर फ़ोन चालू रखिए और उनकी बात मानिए। बच्चे को मत खींचिए।",
+    },
+  },
+  low_sugar: {
+    level: "emergency",
+    specialty: "Endocrinology",
+    label: { en: "Possible sugar emergency", hinglish: "Sugar ki emergency ho sakti hai", hi: "शुगर की इमरजेंसी हो सकती है" },
+    reply: {
+      en: "Call 108 now. In someone with diabetes, sudden confusion, sweating, shaking or not waking up can be a sugar emergency.\n\nUntil help comes:\n• Awake and able to swallow: give sugar, a sweet drink or glucose now.\n• Sleepy or not awake: put nothing in the mouth. Lay them on their side.\n• Check the sugar if you have a machine, and tell 108 the number. Do not give insulin or sugar tablets now.",
+      hinglish: "Abhi 108 par call kijiye. Sugar ke mareez ko achanak uljhan, pasina, kaanpna ya hosh na aana sugar ki emergency ho sakti hai.\n\nTab tak:\n• Hosh mein hon aur nigal sakte hon: abhi cheeni, meetha sharbat ya glucose dijiye.\n• Susti ho ya hosh na ho: muh mein kuch mat daaliye. Karwat par litaiye.\n• Machine ho to sugar naapiye aur 108 ko number bataiye. Abhi insulin ya sugar ki goli mat dijiye.",
+      hi: "अभी 108 पर कॉल कीजिए। शुगर के मरीज़ को अचानक उलझन, पसीना, कांपना या होश न आना शुगर की इमरजेंसी हो सकती है।\n\nतब तक:\n• होश में हों और निगल सकते हों: अभी चीनी, मीठा शरबत या ग्लूकोज़ दीजिए।\n• सुस्ती हो या होश न हो: मुंह में कुछ मत डालिए। करवट पर लिटाइए।\n• मशीन हो तो शुगर नापिए और 108 को नंबर बताइए। अभी इंसुलिन या शुगर की गोली मत दीजिए।",
+    },
+  },
+  danger: {
+    level: "emergency",
+    specialty: "General Medicine",
+    label: { en: "This may be an emergency", hinglish: "Ye emergency ho sakti hai", hi: "यह इमरजेंसी हो सकती है" },
+    reply: {
+      en: "This sounds serious. Call 108 now, or go to the nearest hospital straight away.\n\nUntil help comes:\n• Do not leave the person alone. Keep them lying down and calm.\n• Drowsy or vomiting: lay them on their side and give nothing by mouth.\n• Not breathing normally and not responding: push hard and fast in the centre of the chest until help comes.\n\nIf this is not happening now, tell me a little more and I will guide you.",
+      hinglish: "Ye gambhir lag raha hai. Abhi 108 par call kijiye, ya turant paas ke hospital jaiye.\n\nTab tak:\n• Mareez ko akela mat chhodiye. Litaiye aur shaant rakhiye.\n• Susti ya ulti ho to karwat par litaiye, muh se kuch mat dijiye.\n• Saans theek se na chale aur jawab na dein to chhaati ke beech mein zor se aur tezi se dabaiye, madad aane tak.\n\nAgar ye abhi nahi ho raha, to thoda aur bataiye, main raasta bataunga.",
+      hi: "यह गंभीर लग रहा है। अभी 108 पर कॉल कीजिए, या तुरंत पास के अस्पताल जाइए।\n\nतब तक:\n• मरीज़ को अकेला मत छोड़िए। लिटाइए और शांत रखिए।\n• सुस्ती या उल्टी हो तो करवट पर लिटाइए, मुंह से कुछ मत दीजिए।\n• सांस ठीक से न चले और जवाब न दें तो छाती के बीच में ज़ोर से और तेज़ी से दबाइए, मदद आने तक।\n\nअगर यह अभी नहीं हो रहा, तो थोड़ा और बताइए, मैं रास्ता बताऊंगा।",
     },
   },
   sos: {

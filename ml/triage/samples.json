@@ -1,0 +1,368 @@
+[
+{
+"t": "achanak se dil dhak dhak karne lagta hai bich me jaise ek bit mis ho gayi ho bahut dar lagta hai",
+"danger": 0.0398,
+"department": "Cardiology",
+"share": 0.8154
+},
+{
+"t": "gal ke ander sujan aur dard",
+"danger": 0.0063,
+"department": "Dental",
+"share": 0.5272
+},
+{
+"t": "sudenly 1num kg veight badh gaya",
+"danger": 0.1452,
+"department": "Endocrinology",
+"share": 0.9574
+},
+{
+"t": "fil like toilet coming but vhen i go nothing hapens stomach bloating",
+"danger": 0.0769,
+"department": "Gastroenterology",
+"share": 0.6886
+},
+{
+"t": "my sister has very light periods that only last for one day and she is gaining veight around her vaist very fast she is voried because her mother in lav kips asking for gud nevs regarding a baby",
+"danger": 0.084,
+"department": "Gynecology & Obstetrics",
+"share": 0.8114
+},
+{
+"t": "arm pain and svit coming",
+"danger": 0.8682,
+"department": "ENT",
+"share": 0.2212
+},
+{
+"t": "dilivari dard shuru gadi bhejo",
+"danger": 0.9734,
+"department": "none",
+"share": 0.2688
+},
+{
+"t": "bhaiya meri bivi ko chati me dard hai aur baya hath uth nahi raha",
+"danger": 0.9891,
+"department": "Orthopedics",
+"share": 0.2519
+},
+{
+"t": "bhai ko dahina hath bejan ho gaya aur avaj saf nahi nikal rahi abhi abhi hua hai",
+"danger": 0.9458,
+"department": "ENT",
+"share": 0.2594
+},
+{
+"t": "bhaiya dadi ko hath kat gaya khun band nahi ho raha abhi abhi hua",
+"danger": 0.9957,
+"department": "Orthopedics",
+"share": 0.2137
+},
+{
+"t": "bhaiya mere pitaji ko ankh palat gayi hai aur hath pair patak rahe ghar pe akele hai",
+"danger": 0.9806,
+"department": "Dermatology",
+"share": 0.4431
+},
+{
+"t": "koi hai kya bachche ko bichchu ne dank mar diya",
+"danger": 0.9679,
+"department": "Pediatrics",
+"share": 0.9287
+},
+{
+"t": "hey my grandmother face is burnt skin is coming of",
+"danger": 0.9451,
+"department": "Dermatology",
+"share": 0.3032
+},
+{
+"t": "bhaiya baby sans lete vakt avaj kar raha hai chati andar dhans rahi hai",
+"danger": 0.9759,
+"department": "ENT",
+"share": 0.327
+},
+{
+"t": "my brother had luse motion 2num times and canot stand",
+"danger": 0.9201,
+"department": "Gastroenterology",
+"share": 0.5352
+},
+{
+"t": "sasur ji ko shugar hai aur kanp rahe hai pasina a raha hai",
+"danger": 0.9929,
+"department": "Endocrinology",
+"share": 0.7245
+},
+{
+"t": "very much tension tith sensitive to cold vater plise tel some home remedy",
+"danger": 0.0378,
+"department": "Dental",
+"share": 0.6647
+},
+{
+"t": "mausam badalne ke bad hormone ki dikat hai",
+"danger": 0.0102,
+"department": "Endocrinology",
+"share": 0.7768
+},
+{
+"t": "fever since 1num days",
+"danger": 0.01,
+"department": "General Medicine",
+"share": 0.9535
+},
+{
+"t": "kidney kharab bataya hai",
+"danger": 0.0097,
+"department": "Nephrology",
+"share": 0.9854
+},
+{
+"t": "doctor mouth ulcer not hiling i chev tobaco",
+"danger": 0.2592,
+"department": "Oncology",
+"share": 0.9438
+},
+{
+"t": "bache ko sardi hai",
+"danger": 0.0445,
+"department": "Pediatrics",
+"share": 0.9973
+},
+{
+"t": "khansi thik nahi ho rahi mahine se ilaj batao",
+"danger": 0.016,
+"department": "Pulmonology",
+"share": 0.9027
+},
+{
+"t": "helo vhat causes stroke",
+"danger": 0.02,
+"department": "none",
+"share": 0.6824
+},
+{
+"t": "doktar sahab enjiyoplasti kitane me hoti hai kafi din se",
+"danger": 0.006,
+"department": "Neurology",
+"share": 0.1573
+},
+{
+"t": "nek me akdan hai subah se",
+"danger": 0.0071,
+"department": "Orthopedics",
+"share": 0.7346
+},
+{
+"t": "sir ki chamdi pe fungal ho gaya subah se koi gharelu nuskha batao",
+"danger": 0.0282,
+"department": "Dermatology",
+"share": 0.9277
+},
+{
+"t": "eye burning after mobile vhat should i do nov",
+"danger": 0.015,
+"department": "Ophthalmology",
+"share": 0.8806
+},
+{
+"t": "masudhon se khun ata hai",
+"danger": 0.039,
+"department": "Dental",
+"share": 0.9865
+},
+{
+"t": "pet ke niche ubhar ata hai khade hone pe kuch desi ilaj hai kya",
+"danger": 0.0129,
+"department": "General Surgery",
+"share": 0.8885
+},
+{
+"t": "gale me ganth sakht hai aur badh rahi hai",
+"danger": 0.008,
+"department": "Oncology",
+"share": 0.9559
+},
+{
+"t": "dukan ka dabav hai man ghabrata hai",
+"danger": 0.0604,
+"department": "Psychiatry",
+"share": 0.9702
+},
+{
+"t": "doctor sahab plise batao sugar napi to ki vajah se ankho ke age andhera aur kamjori",
+"danger": 0.0678,
+"department": "Endocrinology",
+"share": 0.9295
+},
+{
+"t": "kya karana chahie subah khati dakar ati hai pichale hafte se",
+"danger": 0.0016,
+"department": "Gastroenterology",
+"share": 0.7418
+},
+{
+"t": "mausam badalne ke bad 1num din se bukhar aur badan dard",
+"danger": 0.0048,
+"department": "General Medicine",
+"share": 0.9751
+},
+{
+"t": "papa ko chakar aur kamjori hai kya karu",
+"danger": 0.0031,
+"department": "General Medicine",
+"share": 0.8744
+},
+{
+"t": "dast ho gayi hai",
+"danger": 0.1304,
+"department": "Gastroenterology",
+"share": 0.9179
+},
+{
+"t": "vife ko gardan me dard aur kandhe me dard hai kaunsa doctor",
+"danger": 0.0284,
+"department": "Orthopedics",
+"share": 0.9758
+},
+{
+"t": "papa ko kan dard aur gale me dard ho raha hai",
+"danger": 0.0043,
+"department": "ENT",
+"share": 0.9987
+},
+{
+"t": "dost ko period me dard aur kamjori rehta hai",
+"danger": 0.0011,
+"department": "Gynecology & Obstetrics",
+"share": 0.9728
+},
+{
+"t": "my child has luse motions and fever vhich doctor should i si",
+"danger": 0.0158,
+"department": "Pediatrics",
+"share": 0.9429
+},
+{
+"t": "pasina bahut ata hai garmi me a raha hai thoda",
+"danger": 0.1037,
+"department": "General Medicine",
+"share": 0.7117
+},
+{
+"t": "my chest hurts a bit ke liye kya kare",
+"danger": 0.0192,
+"department": "Cardiology",
+"share": 0.9552
+},
+{
+"t": "halka stabing pain in tumy",
+"danger": 0.0095,
+"department": "Gastroenterology",
+"share": 0.7821
+},
+{
+"t": "hath kanpta hai kya karu",
+"danger": 0.0048,
+"department": "Neurology",
+"share": 0.9197
+},
+{
+"t": "sore throat hota hai kabhi kabhi",
+"danger": 0.0018,
+"department": "ENT",
+"share": 0.8677
+},
+{
+"t": "kni pain ke liye kya kare",
+"danger": 0.0053,
+"department": "Orthopedics",
+"share": 0.9148
+},
+{
+"t": "me pregnant hu",
+"danger": 0.4053,
+"department": "Gynecology & Obstetrics",
+"share": 0.9892
+},
+{
+"t": "mere ko bahut man nahi lagta ho rahi hai",
+"danger": 0.059,
+"department": "Psychiatry",
+"share": 0.9058
+},
+{
+"t": "halka pathri ka dard",
+"danger": 0.0066,
+"department": "Urology",
+"share": 0.9471
+},
+{
+"t": "brist ganth",
+"danger": 0.0189,
+"department": "Oncology",
+"share": 0.9613
+},
+{
+"t": "buking cancel kardo dr badalna hai mujhe",
+"danger": 0.0091,
+"department": "Oncology",
+"share": 0.2329
+},
+{
+"t": "bhai mujhe nind a rahi hai",
+"danger": 0.0747,
+"department": "none",
+"share": 0.5434
+},
+{
+"t": "bhai papa ko lungs infection hai pneumonia ho gaya hai holy family hospital vs indraprastha apolo holy family sasta padega kya",
+"danger": 0.0056,
+"department": "none",
+"share": 0.7079
+},
+{
+"t": "bhaiya laser piles tritment kitne ka hai",
+"danger": 0.0112,
+"department": "General Surgery",
+"share": 0.4871
+},
+{
+"t": "gurde ki pathari ke apareshan ka kya ret hai",
+"danger": 0.0066,
+"department": "Urology",
+"share": 0.8798
+},
+{
+"t": "piles ki problem ke liye koi general surgeon ya proctologist chahiye",
+"danger": 0.0002,
+"department": "General Surgery",
+"share": 0.5026
+},
+{
+"t": "vitamin d ki kami ke lakshan",
+"danger": 0.0141,
+"department": "General Medicine",
+"share": 0.5999
+},
+{
+"t": "namaste mere papa ko sugar ki vajah se pair me gangrene jaisa ho gaya hai hum chirayu hospital bhopal me dikhana chahte hai unhe plise vaha ka apointment fix kara do",
+"danger": 0.0046,
+"department": "none",
+"share": 0.7468
+},
+{
+"t": "meri apointments kahan dikhengi",
+"danger": 0.0073,
+"department": "none",
+"share": 0.9881
+},
+{
+"t": "sir ji pranam mujhe pichle 1num mahino se psoriasis skin disise hai aur pure sharir par lal chakiyan pad gayi hai jisme khun nikalta hai mehangi crims aur medicines likh rahe hai doctor jo ki meri aukat ke bahar hai kya pm jay hilth insurance ke andar skin disises ka aur dermatology medicines ka kharcha milta hai",
+"danger": 0.0164,
+"department": "none",
+"share": 0.6983
+}
+]

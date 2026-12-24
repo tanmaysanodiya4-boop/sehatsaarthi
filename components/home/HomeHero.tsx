@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { loadDangerModel } from "@/lib/assistant/triageModel";
 import { isDangerNow } from "@/lib/assistant/urgentHelp";
 import {
   Ambulance,
@@ -116,6 +117,7 @@ export function HomeHero({ lang }: { lang: "en" | "hi" }) {
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
+                onFocus={() => void loadDangerModel()}
                 aria-label={hi ? "लक्षण, इलाज या अस्पताल खोजें" : "Search a symptom, treatment or hospital"}
                 className="min-h-[48px] w-full bg-transparent px-2 text-base text-slate-900 outline-none focus-visible:outline-none"
               />

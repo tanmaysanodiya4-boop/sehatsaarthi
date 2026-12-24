@@ -1,8 +1,8 @@
-// SehatSaarthi PWA Service Worker (v2)
+// SehatSaarthi PWA Service Worker (v3)
 // Caches the app shell, core module routes, static JSON APIs, ML model artifacts,
 // and Next.js static bundles so Cost Estimator, Hospital List, Assistant rules,
 // Health Library, and My Plan continue to work offline or on slow Tier 2/3 networks.
-const CACHE_NAME = "sehatsaarthi-pwa-v2";
+const CACHE_NAME = "sehatsaarthi-pwa-v3";
 
 const CORE_ROUTES = [
   "/",
@@ -25,6 +25,7 @@ const STATIC_ASSETS = [
   "/icons/icon-512.png",
   "/model/cost_model.json",
   "/model/metrics.json",
+  "/model/triage_phone.json",
   "/api/treatments",
   "/api/hospitals",
   "/api/factors",
@@ -98,7 +99,8 @@ self.addEventListener("fetch", (event) => {
             }
             return networkRes;
           })
-          .catch(() => cached);
+          // Offline: an older copy of the same file is better than none.
+          .catch(async () => cached ?? (await cache.match(event.request, { ignoreSearch: true })) ?? Response.error());
         return cached || fetchPromise;
       })
     );

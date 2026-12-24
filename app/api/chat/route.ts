@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Lang } from "@/lib/i18n";
+import "@/lib/assistant/triageServer"; // switches our own triage model on for this route
 import { analyzeConversation } from "@/lib/symptomEngine";
 import { planConversationTurn } from "@/lib/assistant/conversationManager";
 import { generateCompanionChat, generateStructuredGeminiDraft } from "@/lib/assistant/geminiClient";

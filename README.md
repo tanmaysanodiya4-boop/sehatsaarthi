@@ -27,7 +27,7 @@ The side menu has a light / dark mode switch. The app also works on phones, can 
 - **Frontend:** Next.js 15, React 19, Tailwind CSS, Recharts, Leaflet
 - **Backend:** Next.js API routes, Supabase (Auth + Postgres with PostGIS for distance search)
 - **AI:** Google Gemini for conversation, behind our own rule-based safety check and answer validator
-- **ML:** Two small models of our own, trained with scikit-learn. One corrects the cost formula (gradient boosting, `ml/train.py`, synthetic data). The other works out what a user wants Saarthi to do (`ml/train_intent.py`). Accuracy and limits of both are on `/trust`.
+- **ML:** Three small models of our own, trained with scikit-learn. One corrects the cost formula (gradient boosting, `ml/train.py`, synthetic data). One spots danger in a message and picks the department (`ml/triage`). It runs on the phone too, and can only add an alarm to the fixed safety rules, never cancel one. One works out what a user wants Saarthi to do (`ml/train_intent.py`). Accuracy and limits of all three are on `/trust`.
 
 ## Run it
 

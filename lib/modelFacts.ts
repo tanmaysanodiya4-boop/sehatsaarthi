@@ -10,6 +10,7 @@
  */
 import intentRaw from "../public/model/intent_metrics.json";
 import metricsRaw from "../public/model/metrics.json";
+import triageRaw from "../public/model/triage_metrics.json";
 
 type Lang = "en" | "hi";
 
@@ -165,6 +166,15 @@ export function intentModelPoint(lang: Lang = "en"): string {
     : `Saarthi's own small model works out what you want (${intentRaw.intents.length} kinds of request). It was right on ${pct} of ${intentRaw.testSentences} sentences it had never seen, where guessing would get ${guess}. Those sentences were written by AI, not collected from real people.`;
 }
 
+/** Our own danger and department model (ml/triage). Scored once, inside the app, on messages it had never seen. */
+export function triageModelPoint(lang: Lang = "en"): string {
+  const pc = (v: number) => `${Math.round(v * 100)}%`;
+  const { rulesOnly: a, rulesAndModel: b } = triageRaw;
+  return lang === "hi"
+    ? `खतरा पहचानने का हमारा अपना मॉडल: ${triageRaw.dangerMessages} खतरे वाले अनदेखे संदेशों में से ऐप ने ${pc(b.dangerFound)} पकड़े (सिर्फ़ नियमों से ${pc(a.dangerFound)})। सावधानी की कीमत: आम बीमारी के ${pc(b.falseAlarmOrdinaryIllness)} संदेश भी इमरजेंसी मान लिए गए (पहले ${pc(a.falseAlarmOrdinaryIllness)})। ${triageRaw.departments} में से सही विभाग ${pc(b.departmentRight)} बार चुना (पहले ${pc(a.departmentRight)})। संदेश AI ने लिखे थे, असली मरीज़ों के नहीं हैं, और किसी डॉक्टर ने इस मॉडल की जाँच नहीं की है। असल ज़िंदगी में यह चूक सकता है, इसलिए शक हो तो 108 पर कॉल कीजिए।`
+    : `Our own danger model: the app caught ${pc(b.dangerFound)} of ${triageRaw.dangerMessages} dangerous messages it had never seen (fixed rules alone: ${pc(a.dangerFound)}). The price of being careful: ${pc(b.falseAlarmOrdinaryIllness)} of ordinary illness messages were also treated as an emergency (before: ${pc(a.falseAlarmOrdinaryIllness)}). It chose the right one of ${triageRaw.departments} departments ${pc(b.departmentRight)} of the time (before: ${pc(a.departmentRight)}). The messages were written by AI, not by real patients, and no doctor has checked this model. It can still miss a real emergency, so if in doubt, call 108.`;
+}
+
 /** Short one-line description of the model, e.g. for hero stats and badges. */
 export function modelShortLabel(lang: Lang = "en"): string {
   const t = MODEL_FACTS.modelTypeLabel[lang];
@@ -175,7 +185,7 @@ export function modelShortLabel(lang: Lang = "en"): string {
 
 /** Description of training data, generated from metrics. */
 export function modelTrainingSentence(lang: Lang = "en", treatmentCount?: number): string {
-  const rows = MODEL_FACTS.totalRows.toLocaleString("en-IN");
+  const rows = MODEL_FACTS.trainRows.toLocaleString("en-IN");
   const t = MODEL_FACTS.modelTypeLabel[lang];
   const tc = treatmentCount ? ` ${lang === "hi" ? `${treatmentCount} उपचारों के` : `across ${treatmentCount} treatments`}` : "";
   return lang === "hi"

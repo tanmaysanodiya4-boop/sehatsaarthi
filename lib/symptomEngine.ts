@@ -1,5 +1,6 @@
 import { detectCompanionLang } from "./assistant/companion";
 import { detectUrgentHelp, type UrgentHelp } from "./assistant/urgentHelp";
+import { readDanger, readDepartments } from "./assistant/triageModel";
 import { getAllSpecialties, getAllTreatments } from "./data";
 import type { Lang } from "./i18n";
 import {
@@ -1217,6 +1218,30 @@ function matchesTermSafely(text: string, term: string): boolean {
  * Always evaluates both the latest user turn and cumulative session symptoms
  * so split-turn emergencies (e.g. chest pain -> sweating) are never missed.
  */
+/** "saans lene mein koi dikkat nahi": the words of danger, but the person says it is NOT there. */
+const BREATHING_FINE = [
+  /\b(?:sa+n?s|breath\w*)\s+(?:\S+\s+){0,4}?(?:dik+at|diq+at|tak?l[ei]+f|problem|pareshani|issue)\s+(?:(?:bhi|to|bilkul|wagera)\s+)?(?:nahi|nahin|nhi|nai)\b(?!\s*(?:ja\b|ruk|kam|the?ek|thik|khatam|band))(?:\s+(?:hai|h|ho\s+ra?h\w+|aa\s+ra?h\w+))?/gi,
+  /\bna\s+(?:hi\s+)?(?:koi\s+)?sa+n?s\s+(?:\S+\s+){0,2}?(?:dik+at|tak?l[ei]+f|problem)(?:\s+hai)?/gi,
+  /\b(?:shortness\s+of\s+breath|breathlessness)\s+(?:\S+\s+){0,3}?(?:nahi|nahin|nhi)\b/gi,
+  /सांस\s+(?:\S+\s+){0,4}?(?:दिक्कत|तकलीफ|परेशानी|समस्या)\s+(?:भी\s+|तो\s+)?नहीं(?!\s*(?:जा|रुक|कम|ठीक))(?:\s+(?:है|हो\s+रही))?/g,
+];
+const dropDenied = (text: string): string => BREATHING_FINE.reduce((t, re) => t.replace(re, " "), text.replace(/साँस/g, "सांस"));
+
+/** How sure the model must be: to overrule a keyword, and when no keyword matched. Chosen on the dev set. */
+const DEPARTMENT_BEATS_RULE = 0.3;
+const DEPARTMENT_IN_TALK = 0.7;
+const DEPARTMENT_ALONE = 0.25;
+
+/** Departments the model does not know. Rules keep them when the person asks for them by name. */
+const RULE_ONLY: Record<string, RegExp> = {
+  "Clinical Psychology/Counselling": /counsel|therapist|psycholog|काउंसल/i,
+  Physiotherapy: /ph?[iy]+s[iy]o|rehab|फिजियो/i,
+  "Radiology & Diagnostics": /\bmri\b|\bct\b|x\s*-?\s*ray|sonograph|ultrasound|scan|एक्सरे|सोनोग्राफी|एमआरआई/i,
+  Pathology: /blood\s+test|lab\b|\btest\b|jaa?nch|sample|जांच|जाँच|टेस्ट/i,
+  "Plastic & Burns": /plastic|cosmetic|burn|jal(?:a|e|i)?\b|scar|जल/i,
+  "Neonatology (NICU)": /nicu|newborn|navjaa?t|premature|नवजात/i,
+};
+
 export function analyzeConversation(
   priorUserMessages: string[],
   currentMessage: string,
@@ -1234,7 +1259,7 @@ export function analyzeConversation(
   const normalizedTurns = [...priorUserMessages, cleanCurrent]
     .map((m) => m.trim())
     .filter(Boolean)
-    .map((m) => normalizeMessage(m));
+    .map((m) => normalizeMessage(dropDenied(m).trim() || m));
 
   const currentNormalized =
     normalizedTurns[normalizedTurns.length - 1] ?? normalizeMessage(cleanCurrent);
@@ -1466,7 +1491,9 @@ export function analyzeConversation(
   // A bare "emergency" is not repeated on the next message, which may be about something else.
   const urgentHelp =
     urgentNow ?? (urgentBefore?.level === "emergency" && urgentBefore.kind !== "sos" ? urgentBefore : null) ?? undefined;
-  const urgentHelpLang = urgentHelp ? detectCompanionLang(urgentNow ? cleanCurrent : lastUserMessage, effectiveReplyLang) : undefined;
+  const helpLang = urgentHelp ? detectCompanionLang(urgentNow ? cleanCurrent : lastUserMessage, effectiveReplyLang) : undefined;
+  // Heavily shortened Hinglish ("saans nhi aa rhi h") can look like English to the simple check.
+  const urgentHelpLang = helpLang === "en" && urgentNow && currentNormalized.detectedScript !== "en" ? currentNormalized.detectedScript : helpLang;
   if (urgentHelp?.level === "emergency") {
     redFlagSet.add(urgentHelp.label[urgentHelpLang ?? effectiveReplyLang]);
     emergencySpecialties.add(urgentHelp.specialty);
@@ -1614,14 +1641,10 @@ export function analyzeConversation(
   }
 
   // Route HIV/AIDS queries cleanly to General Medicine (never ENT/unrelated specialties)
-  if (
-    activeNormalizedTurns.some(
-      (n) =>
-        matchesTermSafely(n.normalizedText, "hiv") ||
-        matchesTermSafely(n.normalizedText, "aids")
-    ) &&
-    availableSpecialties.has("General Medicine")
-  ) {
+  const matchesHiv = activeNormalizedTurns.some(
+    (n) => matchesTermSafely(n.normalizedText, "hiv") || matchesTermSafely(n.normalizedText, "aids")
+  );
+  if (matchesHiv && availableSpecialties.has("General Medicine")) {
     const cur = scores.get("General Medicine") ?? {
       score: 0,
       keywords: new Set<string>(),
@@ -1653,6 +1676,28 @@ export function analyzeConversation(
       score: 1,
       matchedKeywords: [],
     });
+  }
+
+  // Our own model reads the whole message, so it usually places it better than single keywords.
+  // Never in an emergency, and rules keep a department the person asked for by name.
+  let modelShare = 0;
+  const topicText = activeNormalizedTurns.map((n) => n.originalText).join(" . ");
+  // In a longer talk, answers like "2 din se" or "halka bukhar bhi" add detail: they should not move the person to another department.
+  const inTalk = activeNormalizedTurns.length > 1 || (priorFacts?.symptoms.length ?? 0) > 0;
+  const denies = currentTurnFacts.negatedRedFlags.length > 0; // "seene mein dard nahi hai"
+  const guesses = redFlagSet.size === 0 && !matchesHiv && !(inTalk && denies)
+    ? readDepartments(activeNormalizedTurns.map((n) => n.originalText).filter((t) => !inTalk || readDepartments(t)?.[0].specialty !== "none").join(" . ") || topicText)
+    : null;
+  const best = guesses?.[0];
+  if (best && best.specialty !== "none" && availableSpecialties.has(best.specialty) && best.specialty !== ranked[0].specialty) {
+    const ruleHit = ranked[0].matchedKeywords.length > 0;
+    const askedByName = RULE_ONLY[ranked[0].specialty]?.test(topicText) ?? false;
+    if (!askedByName && best.share >= (!ruleHit ? DEPARTMENT_ALONE : inTalk ? DEPARTMENT_IN_TALK : DEPARTMENT_BEATS_RULE)) {
+      const own = ranked.find((r) => r.specialty === best.specialty);
+      const rest = ranked.filter((r) => r !== own && r.matchedKeywords.length > 0);
+      ranked.splice(0, ranked.length, { specialty: best.specialty, score: Math.max(ranked[0].score, 4), matchedKeywords: own?.matchedKeywords ?? [] }, ...rest);
+      modelShare = best.share;
+    }
   }
 
   const primarySpecialty = ranked[0].specialty;
@@ -1687,6 +1732,7 @@ export function analyzeConversation(
     (currentNormalized.intentSignals.isWorsening &&
       cumulativeFacts.symptoms.length > 0)
     || urgentHelp
+    || readDanger(cleanCurrent)?.care
   ) {
     urgency = "urgent";
   }
@@ -1696,8 +1742,9 @@ export function analyzeConversation(
   );
 
   const topScore = ranked[0].score;
-  const confidence =
-    matchedKeywords.length === 0
+  const confidence = modelShare
+    ? Math.round(Math.min(96, 55 + modelShare * 41))
+    : matchedKeywords.length === 0
       ? 55
       : Math.min(96, 65 + Math.min(31, topScore * 4));
 

@@ -1,5 +1,5 @@
 {
-  "modelType": "TF-IDF character n-grams + logistic regression",
+  "modelType": "Logistic regression over letter groups, words and word pairs",
   "intents": [
     "booking",
     "chat",
@@ -12,10 +12,10 @@
     "scheme",
     "symptom"
   ],
-  "trainSentences": 2002,
-  "testSentences": 246,
-  "accuracy": 0.8455,
-  "macroF1": 0.8429,
-  "guessBaseline": 0.1016,
+  "trainSentences": 2408,
+  "testSentences": 243,
+  "accuracy": 0.893,
+  "macroF1": 0.8954,
+  "guessBaseline": 0.1029,
   "note": "Sentences were written by language models, not collected from real users."
 }

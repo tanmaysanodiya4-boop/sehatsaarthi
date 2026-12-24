@@ -16,7 +16,7 @@ export interface AboutAnswer {
   link: { href: string; labelEn: string; labelHi: string };
 }
 
-const rows = MODEL_FACTS.totalRows.toLocaleString("en-IN");
+const rows = MODEL_FACTS.trainRows.toLocaleString("en-IN");
 const fee = PARTNER_PLANS[0].monthlyFeeInr.toLocaleString("en-IN");
 const TRUST = { href: "/trust", labelEn: "How we work", labelHi: "हम कैसे काम करते हैं" };
 

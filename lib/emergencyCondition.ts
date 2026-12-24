@@ -2,6 +2,8 @@
  * Guess the emergency type from what the person wrote (English, Hindi or Hinglish),
  * so the one-tap alert can be sent without filling a form. "other" when unsure.
  */
+import { readDanger, type DangerKind } from "./assistant/triageModel";
+
 export type EmergencyCondition =
   | "cardiac"
   | "stroke"
@@ -18,12 +20,22 @@ const RULES: Array<{ condition: EmergencyCondition; words: RegExp }> = [
   { condition: "accident", words: /accident|acc?id[ea]nt|ex?ident|takkar|hit by|stab|chaku|एक्सीडेंट|दुर्घटना|injur|bleed|khoon|खून|fracture|fall|gir gay|chot|चोट|burn|jal gay|हादसा/i },
 ];
 
+const FROM_MODEL: Partial<Record<DangerKind, EmergencyCondition>> = {
+  "heart attack": "cardiac",
+  stroke: "stroke",
+  breathing: "breathing",
+  "heavy bleeding or injury": "accident",
+  "burn or shock": "accident",
+  "pregnancy danger": "pregnancy",
+};
+
 export function guessEmergencyCondition(text: string | null | undefined): EmergencyCondition {
   if (!text) return "other";
   for (const r of RULES) {
     if (r.words.test(text)) return r.condition;
   }
-  return "other";
+  const read = readDanger(text);
+  return (read?.alarm && read.kindShare >= 0.45 && FROM_MODEL[read.kind]) || "other";
 }
 
 export const EMERGENCY_CONDITIONS: EmergencyCondition[] = [

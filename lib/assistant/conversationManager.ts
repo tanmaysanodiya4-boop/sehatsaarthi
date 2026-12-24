@@ -1206,9 +1206,12 @@ export function planConversationTurn(
     (nonLateralQualifiers.length > 0 ? 1 : 0) +
     (facts.ageGroup !== "unknown" ? 1 : 0);
 
-  const candidateTopic = meta.requiredTopics.find(
-    (topic) => !alreadyCovered.has(topic)
-  );
+  // Stomach pain: first ask where it hurts, whichever department it points to.
+  const topics: ClarificationTopic[] =
+    facts.symptoms.includes("abdominal_pain") && !meta.requiredTopics.includes("body_location")
+      ? ["body_location", ...meta.requiredTopics]
+      : meta.requiredTopics;
+  const candidateTopic = topics.find((topic) => !alreadyCovered.has(topic));
 
   const needsUrgentClarificationFirst =
     (facts.symptoms.includes("high_bp") ||

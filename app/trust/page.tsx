@@ -23,7 +23,7 @@ import { PhoneFold } from "@/components/PhoneFold";
 import { DataSources } from "@/components/DataSources";
 import { clearAllLocalUserData } from "@/lib/appointments";
 import { formatInr } from "@/components/CostCharts";
-import { mlHasLowerError, modelComparisonSentence, championSentence, robustnessPoints, intentModelPoint } from "@/lib/modelFacts";
+import { mlHasLowerError, modelComparisonSentence, championSentence, robustnessPoints, intentModelPoint, triageModelPoint } from "@/lib/modelFacts";
 
 interface MetricsJson {
   modelType: string;
@@ -541,7 +541,7 @@ export default function TrustPage() {
                   {championSentence(lang === "hi" ? "hi" : "en")}
                 </p>
                 <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-slate-600">
-                  {[...robustnessPoints(lang === "hi" ? "hi" : "en"), intentModelPoint(lang === "hi" ? "hi" : "en")].map((point) => (
+                  {[...robustnessPoints(lang === "hi" ? "hi" : "en"), triageModelPoint(lang === "hi" ? "hi" : "en"), intentModelPoint(lang === "hi" ? "hi" : "en")].map((point) => (
                     <li key={point}>{point}</li>
                   ))}
                 </ul>

@@ -28,6 +28,7 @@ import {
 import { SaarthiTaskCard } from "@/components/SaarthiTaskCard";
 import { useLang } from "@/lib/i18n";
 import { analyzeConversation, regexSelfHarmHit, type UrgencyLevel } from "@/lib/symptomEngine";
+import { loadDangerModel } from "@/lib/assistant/triageModel";
 import { isDangerNow } from "@/lib/assistant/urgentHelp";
 import { planConversationTurn } from "@/lib/assistant/conversationManager";
 import { buildRuleFallbackResponse } from "@/lib/assistant/fallbackResponder";
@@ -142,7 +143,9 @@ function AssistantContent() {
       // Danger typed in the home search box: open the 108 screen without waiting for Send.
       const selfHarm = Boolean(regexSelfHarmHit(qParam));
       if (selfHarm || isDangerNow(qParam)) setTakeover({ text: qParam, selfHarm });
-    }
+      // The rules are instant. Our own model may see danger they missed, a moment later.
+      else void loadDangerModel().then(() => { if (isDangerNow(qParam)) setTakeover({ text: qParam, selfHarm: false }); });
+    } else void loadDangerModel();
   }, [qParam]);
 
   // Progressive Web Speech API support

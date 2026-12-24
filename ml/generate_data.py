@@ -213,8 +213,9 @@ def simulate_episode(
     return stay_days, int(total_cost)
 
 
-def main() -> None:
-    rng = np.random.default_rng(RANDOM_SEED)
+def simulate_rows(n: int, seed: int) -> pd.DataFrame:
+    """n simulated bills. The same seed always gives the same rows."""
+    rng = np.random.default_rng(seed)
     treatments, factors, hospitals = load_seed_data()
 
     cities = ["Bhopal", "Indore", "Jabalpur"]
@@ -227,7 +228,7 @@ def main() -> None:
 
     rows: list[dict] = []
 
-    for _ in range(NUM_ROWS):
+    for _ in range(n):
         treatment = treatments[int(rng.integers(0, len(treatments)))]
         city = str(rng.choice(cities, p=city_weights))
 
@@ -262,7 +263,11 @@ def main() -> None:
             }
         )
 
-    df = pd.DataFrame(rows)
+    return pd.DataFrame(rows)
+
+
+def main() -> None:
+    df = simulate_rows(NUM_ROWS, RANDOM_SEED)
     df.to_csv(OUTPUT_CSV, index=False)
     print(f"Generated {len(df)} realistic synthetic rows -> {OUTPUT_CSV}")
     print(df.head(5).to_string(index=False))
