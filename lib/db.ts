@@ -1,4 +1,4 @@
-import { Pool, type QueryResultRow } from "pg";
+import { Pool, type PoolClient, type QueryResultRow } from "pg";
 
 declare global {
   // eslint-disable-next-line no-var
@@ -18,19 +18,30 @@ export function hasDatabaseConfigured(): boolean {
 }
 
 /**
+ * Supabase's shared pooler answers on two ports. 5432 (session mode) lets only 15 clients in at once for the
+ * whole project, and sleeping server instances keep their places, so a small crowd is turned away. 6543
+ * (transaction mode) shares the same connections between many more clients. Every query here is a single
+ * statement with no session state, which is what transaction mode needs. Other addresses are left as they are.
+ */
+export function crowdSafeUrl(databaseUrl: string): string {
+  return databaseUrl.replace(/(\.pooler\.supabase\.com):5432(?=[/?]|$)/, "$1:6543");
+}
+
+/**
  * Server-only singleton Postgres pool. Returns null when DATABASE_URL is absent
  * so callers always fall back cleanly to local /data/*.json.
  */
 export function getPool(): Pool | null {
-  const databaseUrl = process.env.DATABASE_URL?.trim();
-  if (!databaseUrl) return null;
+  const configured = process.env.DATABASE_URL?.trim();
+  if (!configured) return null;
 
   if (!global.__sehatPgPool) {
+    const databaseUrl = crowdSafeUrl(configured);
     global.__sehatPgPool = new Pool({
       connectionString: databaseUrl,
-      // Supabase session-mode pooler allows only 15 clients in total (shared by every dev server,
-      // script and the deployed app), so keep this small and release idle connections quickly.
-      max: Number(process.env.PG_POOL_MAX) || 4,
+      // Per server instance, and one hospital page alone asks 4 things at once. The crowd-safe port has room for
+      // many instances with 10 each; any other database keeps the careful 4.
+      max: Number(process.env.PG_POOL_MAX) || (databaseUrl.includes(".pooler.supabase.com:6543") ? 10 : 4),
       idleTimeoutMillis: 10_000,
       connectionTimeoutMillis: 8_000,
       ssl:
@@ -38,8 +49,29 @@ export function getPool(): Pool | null {
           ? false
           : { rejectUnauthorized: false },
     });
+    // An idle connection dropped by the other side must not take the whole server down.
+    global.__sehatPgPool.on("error", (err) => console.warn("[db] idle connection lost:", safeMessage(err)));
   }
   return global.__sehatPgPool;
+}
+
+const safeMessage = (err: unknown) =>
+  (err instanceof Error ? err.message : "Database query failed").replace(/:\/\/[^@]+@/g, "://***:***@");
+
+/**
+ * Gets a connection. When it is refused quickly (too busy) it tries once more after a short wait: nothing has
+ * been sent yet, so that is safe. After a long silence it gives up, so a page never waits twice.
+ */
+async function connectWithRetry(pool: Pool): Promise<PoolClient> {
+  const started = Date.now();
+  try {
+    return await pool.connect();
+  } catch (err) {
+    if (Date.now() - started > 3_000) throw err;
+    console.warn("[db] could not connect, trying once more:", safeMessage(err));
+    await new Promise((r) => setTimeout(r, 250));
+    return pool.connect();
+  }
 }
 
 export async function queryDb<T extends QueryResultRow = QueryResultRow>(
@@ -50,11 +82,23 @@ export async function queryDb<T extends QueryResultRow = QueryResultRow>(
   if (!pool) {
     return { ok: false, error: "DATABASE_URL not configured" };
   }
+  let client: PoolClient;
   try {
-    const res = await pool.query<T>(sql, params);
+    client = await connectWithRetry(pool);
+  } catch (err) {
+    console.error("[db] no connection, pages will use the saved copy:", safeMessage(err));
+    return { ok: false, error: safeMessage(err) };
+  }
+  let broken = false;
+  try {
+    const res = await client.query<T>(sql, params);
     return { ok: true, rows: res.rows };
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Database query failed";
-    return { ok: false, error: msg.replace(/:\/\/[^@]+@/g, "://***:***@") };
+    // Errors from Postgres itself carry a severity and leave the connection usable. Anything else means it is gone.
+    const severity = (err as { severity?: string }).severity;
+    broken = !severity || severity === "FATAL" || severity === "PANIC";
+    return { ok: false, error: safeMessage(err) };
+  } finally {
+    client.release(broken);
   }
 }
