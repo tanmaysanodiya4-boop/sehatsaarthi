@@ -332,8 +332,8 @@ export default function AdminDashboardClient({
                       Applicant: <strong>{c.applicant_name || c.user_id.slice(0, 8)}</strong> · Reg:{" "}
                       <span className="font-mono">{c.registration_no}</span> · Phone: {c.contact_phone}
                     </p>
-                    {c.note?.includes("Interested in") && (
-                      <p className="font-semibold text-brand-700">{c.note.slice(c.note.indexOf("Interested in"))}</p>
+                    {c.status === "pending" && c.note?.includes(" (demo verification). ") && (
+                      <p className="font-semibold text-brand-700">{c.note.split(" (demo verification). ")[1]}</p>
                     )}
                     {c.status === "approved" && (
                       <Link href={`/portal?facilityId=${encodeURIComponent(c.facility_id)}`} className="font-bold text-brand-700 underline">

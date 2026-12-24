@@ -2,12 +2,12 @@
 
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, CheckCircle2, Loader2, LogOut } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { AuthFrame } from "@/components/auth/AuthUi";
 import { SignInPanel } from "@/components/auth/SignInPanel";
-import { safeNextPath, type SignInRole } from "@/components/auth/SignInForm";
+import { safeNextPath } from "@/components/auth/SignInForm";
 
 interface MeUser {
   email: string;
@@ -22,12 +22,12 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const nextUrl = safeNextPath(searchParams.get("next"));
   const authUnavailable = searchParams.get("auth_unavailable") === "1";
-  const intent: SignInRole = nextUrl?.startsWith("/portal") || nextUrl?.startsWith("/hospital")
-    ? "hospital"
-    : nextUrl?.startsWith("/admin")
-    ? "admin"
-    : "patient";
-  const [shownIntent, setShownIntent] = useState<SignInRole>(intent);
+  const router = useRouter();
+  // Old links that lead to a hospital page go to the hospital login.
+  const hospital = Boolean(nextUrl?.startsWith("/portal") || nextUrl?.startsWith("/hospital"));
+  useEffect(() => {
+    if (hospital && nextUrl) router.replace(`/hospital/login?next=${encodeURIComponent(nextUrl)}`);
+  }, [hospital, nextUrl, router]);
 
   // Already signed in? Say so instead of showing the form again.
   const [me, setMe] = useState<MeUser | null | undefined>(undefined);
@@ -59,8 +59,8 @@ function LoginContent() {
   };
 
   return (
-    <AuthFrame lang={l} audience={shownIntent === "hospital" ? "hospital" : "patient"}>
-        {me === undefined ? (
+    <AuthFrame lang={l} audience="patient">
+        {me === undefined || hospital ? (
           <div className="flex min-h-[420px] items-center justify-center text-slate-400" aria-label="Loading">
             <Loader2 className="h-6 w-6 animate-spin" />
           </div>
@@ -94,11 +94,10 @@ function LoginContent() {
         ) : (
           <SignInPanel
             lang={l}
-            initialIntent={intent}
+            initialIntent={nextUrl?.startsWith("/admin") ? "admin" : "patient"}
             nextUrl={nextUrl}
             headingId="login-title"
             autoFocus
-            onIntentChange={setShownIntent}
             initialError={
               authUnavailable
                 ? hi

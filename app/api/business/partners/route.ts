@@ -2,21 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { queryDb } from "@/lib/db";
 import { checkActionRateLimit, extractClientIp } from "@/lib/authSecurity";
 import { cleanText, normalizeIndianMobile, PARTNER_PLANS } from "@/lib/business";
+import { loadPartners } from "@/lib/businessServer";
 
-/** GET /api/business/partners: active partner hospitals (public info: who takes bookings). */
+/** GET /api/business/partners: active partners, their Premium discount, and every hospital's patient rating. */
 export async function GET() {
-  const res = await queryDb<{
-    facility_id: string;
-    display_name: string;
-    city: string | null;
-    plan: string;
-    accepts_online_consults: boolean;
-    is_demo: boolean;
-  }>(
-    `SELECT facility_id, display_name, city, plan, accepts_online_consults, is_demo
-     FROM public.partner_hospitals WHERE status = 'active' ORDER BY display_name;`
-  );
-  return NextResponse.json({ partners: res.ok ? res.rows : [], live: res.ok });
+  const { partners, ratings, live } = await loadPartners();
+  return NextResponse.json({ partners, ratings: Object.fromEntries(ratings), live });
 }
 
 /** POST /api/business/partners: a hospital asks to become a partner. */

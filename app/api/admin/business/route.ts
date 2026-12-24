@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { queryDb } from "@/lib/db";
 import { getServerAuthUser } from "@/lib/supabase/server";
-import { cleanText, PREMIUM_PRICE_INR } from "@/lib/business";
+import { cleanText, isTrustedPartner, planById, PREMIUM_PRICE_INR, readOffer } from "@/lib/business";
+import { loadRatings } from "@/lib/businessServer";
 
 async function admin() {
   const user = await getServerAuthUser();
@@ -14,14 +15,15 @@ const APPLICATION_STATUSES = ["new", "contacted", "approved", "rejected"];
 export async function GET() {
   if (!(await admin())) return NextResponse.json({ error: "Admin role authentication required." }, { status: 403 });
 
-  const [hospitals, messages, applications, premium] = await Promise.all([
-    queryDb<{ status: string | null; monthly_fee_inr: number | null }>(
+  const [hospitals, messages, applications, premium, ratings] = await Promise.all([
+    queryDb<{ id: string; plan: string | null; status: string | null; pct: string | null; pct_on: string | null; monthly_fee_inr: number | null; is_demo: boolean }>(
       `WITH ours AS (
          SELECT facility_id FROM public.partner_hospitals
          UNION
          SELECT facility_id FROM public.profiles WHERE role = 'hospital_staff' AND facility_id IS NOT NULL
        )
        SELECT f.id, f.name_display AS name, c.name AS city, p.plan, p.status, p.monthly_fee_inr, p.joined_at,
+              to_jsonb(p)->>'premium_discount_pct' AS pct, to_jsonb(p)->>'premium_discount_on' AS pct_on,
               COALESCE(p.is_demo, FALSE) AS is_demo,
               (SELECT COUNT(*)::int FROM public.profiles s WHERE s.facility_id = f.id AND s.role = 'hospital_staff') AS staff,
               (SELECT COUNT(*)::int FROM public.facility_events e WHERE e.facility_id = f.id AND e.event_type = 'profile_view'
@@ -46,13 +48,25 @@ export async function GET() {
     queryDb<{ n: number }>(
       `SELECT COUNT(*)::int AS n FROM public.premium_subscriptions WHERE status = 'active' AND expires_at > NOW();`
     ),
+    loadRatings(),
   ]);
   if (!hospitals.ok) return NextResponse.json({ error: "Could not load the hospitals right now." }, { status: 503 });
 
-  const paying = hospitals.rows.filter((h) => h.status === "active");
+  // Demo partners have no agreed fee, so they follow today's plan price.
+  const rows = hospitals.rows.map(({ pct, pct_on, ...h }) => {
+    const rating = ratings?.get(h.id) ?? null;
+    return {
+      ...h,
+      monthly_fee_inr: h.is_demo ? planById(h.plan)?.monthlyFeeInr ?? null : h.monthly_fee_inr,
+      offer: readOffer(pct, pct_on),
+      rating,
+      trusted: isTrustedPartner(h.plan && h.status ? { plan: h.plan, status: h.status } : null, rating),
+    };
+  });
+  const paying = rows.filter((h) => h.status === "active");
   const premiumPatients = premium.ok ? premium.rows[0]?.n ?? 0 : 0;
   return NextResponse.json({
-    hospitals: hospitals.rows,
+    hospitals: rows,
     messages: messages.ok ? messages.rows : [],
     applications: applications.ok ? applications.rows : [],
     money: {

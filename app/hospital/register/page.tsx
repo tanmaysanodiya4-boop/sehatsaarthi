@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { Field, Notice, SubmitButton } from "@/components/auth/AuthUi";
+import { CallMeForm } from "@/components/hospital/CallMeForm";
 
 interface FacilityOption {
   id: string;
@@ -41,6 +42,13 @@ interface ClaimPayload {
   myClaims?: ClaimItem[];
 }
 
+const ROLES = [
+  { id: "owner", en: "Owner", hi: "मालिक" },
+  { id: "doctor", en: "Doctor", hi: "डॉक्टर" },
+  { id: "manager", en: "Manager", hi: "मैनेजर" },
+  { id: "staff", en: "Staff", hi: "स्टाफ़" },
+] as const;
+
 const PLAN_KEY = "sehat_hospital_plan";
 
 const STATUS = {
@@ -62,6 +70,7 @@ export default function HospitalRegisterPage() {
   const [selected, setSelected] = useState<FacilityOption | null>(null);
   const [registrationNo, setRegistrationNo] = useState("");
   const [contactPhone, setContactPhone] = useState("");
+  const [role, setRole] = useState<(typeof ROLES)[number]["id"] | "">("");
   const [state, setState] = useState<"idle" | "loading">("idle");
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -106,7 +115,7 @@ export default function HospitalRegisterPage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (inFlight.current || !selected) return;
-    if (registrationNo.trim().length < 3 || contactPhone.replace(/\D/g, "").length < 8) {
+    if (!role || registrationNo.trim().length < 3 || contactPhone.replace(/\D/g, "").length < 8) {
       setError("details");
       return;
     }
@@ -121,6 +130,7 @@ export default function HospitalRegisterPage() {
           facilityId: selected.id,
           registrationNo,
           contactPhone,
+          role,
           plan: window.sessionStorage.getItem(PLAN_KEY) ?? undefined,
         }),
       });
@@ -144,7 +154,7 @@ export default function HospitalRegisterPage() {
 
   const ERR: Record<string, { en: string; hi: string }> = {
     load: { en: "Could not load the hospital list. Please try again.", hi: "अस्पताल सूची नहीं खुली। फिर से कोशिश करें।" },
-    details: { en: "Please fill the registration number and a working phone number.", hi: "रजिस्ट्रेशन नंबर और चालू फ़ोन नंबर भरें।" },
+    details: { en: "Please fill the registration number, a working phone number and your role.", hi: "रजिस्ट्रेशन नंबर, चालू फ़ोन नंबर और अपनी भूमिका भरें।" },
     duplicate: { en: "You already sent a request for this hospital. We are checking it.", hi: "इस अस्पताल का अनुरोध पहले से मिला हुआ है। जाँच चल रही है।" },
     signin: { en: "Your session ended. Please sign in again.", hi: "आपका सत्र ख़त्म हो गया। फिर से साइन इन करें।" },
     limit: { en: "Too many requests. Please wait 15 minutes.", hi: "बहुत ज़्यादा अनुरोध। 15 मिनट बाद कोशिश करें।" },
@@ -164,7 +174,7 @@ export default function HospitalRegisterPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <header className="space-y-2">
         <h1 className="text-3xl font-bold text-slate-900">
-          {hi ? "अपना अस्पताल जोड़ें" : "Register your hospital"}
+          {hi ? "अपना अस्पताल जोड़ें" : "Enroll your hospital"}
         </h1>
         <p className="text-sm leading-relaxed text-slate-600">
           {hi
@@ -194,8 +204,8 @@ export default function HospitalRegisterPage() {
       {sent && (
         <Notice kind="success">
           {hi
-            ? "अनुरोध मिल गया। हमारी टीम जाँचेगी, फिर यहीं स्थिति बदल जाएगी।"
-            : "Request received. Our team will check it, and the status here will change."}
+            ? "अनुरोध मिल गया। हमारी टीम नंबर जाँचेगी और अस्पताल को कॉल कर सकती है। मंज़ूरी पर ईमेल आएगा और डैशबोर्ड यहीं से खुलेगा।"
+            : "Request received. Our team checks the number and may call the hospital. You get an email when it is approved, and your dashboard opens from here."}
         </Notice>
       )}
 
@@ -263,7 +273,7 @@ export default function HospitalRegisterPage() {
                   {hi ? "खाता बनाएँ" : "Create account"} <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
-                  href="/login?next=/hospital/register"
+                  href="/hospital/login?next=/hospital/register"
                   className="inline-flex min-h-[50px] flex-1 items-center justify-center rounded-xl border border-slate-200 px-5 text-sm font-bold text-slate-800 hover:bg-slate-50"
                 >
                   {hi ? "खाता है, साइन इन करें" : "I have one, sign in"}
@@ -313,6 +323,25 @@ export default function HospitalRegisterPage() {
                       disabled={state !== "idle"}
                       invalid={error === "details" && contactPhone.replace(/\D/g, "").length < 8}
                     />
+                    <fieldset className="space-y-2">
+                      <legend className="text-sm font-bold text-slate-800">{hi ? "अस्पताल में आप क्या हैं?" : "What is your role there?"}</legend>
+                      <div className="flex flex-wrap gap-2">
+                        {ROLES.map((r) => (
+                          <button
+                            key={r.id}
+                            type="button"
+                            aria-pressed={role === r.id}
+                            disabled={state !== "idle"}
+                            onClick={() => setRole(r.id)}
+                            className={`min-h-[44px] rounded-xl border px-4 text-sm font-bold ${
+                              role === r.id ? "border-brand-700 bg-brand-700 text-white" : error === "details" && !role ? "border-red-400 bg-white text-slate-800" : "border-slate-300 bg-white text-slate-800"
+                            }`}
+                          >
+                            {r[l]}
+                          </button>
+                        ))}
+                      </div>
+                    </fieldset>
                     <SubmitButton
                       state={state}
                       idle={hi ? "जाँच के लिए भेजें" : "Send for checking"}
@@ -321,8 +350,8 @@ export default function HospitalRegisterPage() {
                     />
                     <p className="text-xs leading-relaxed text-slate-500">
                       {hi
-                        ? "डेमो: नंबर हमारी टीम खुद देखती है। किसी सरकारी रिकॉर्ड से अपने आप नहीं मिलाया जाता।"
-                        : "Demo: our team looks at the number by hand. It is not matched with a government record."}
+                        ? "प्रोटोटाइप: नंबर हमारी टीम खुद देखती है। किसी सरकारी रिकॉर्ड से अपने आप नहीं मिलाया जाता।"
+                        : "Prototype: our team looks at the number by hand. It is not matched with a government record."}
                     </p>
                   </form>
                 ) : (
@@ -371,6 +400,17 @@ export default function HospitalRegisterPage() {
                         </li>
                       )}
                     </ul>
+                    <details className="rounded-xl border border-slate-200 px-4">
+                      <summary className="flex min-h-[48px] cursor-pointer items-center text-sm font-bold text-brand-800">
+                        {hi ? "मेरा अस्पताल सूची में नहीं है" : "My hospital is not in the list"}
+                      </summary>
+                      <div className="space-y-3 pb-4">
+                        <p className="text-sm text-slate-600">
+                          {hi ? "जानकारी दें। हमारी टीम कॉल करेगी और उसे सूची में जोड़ेगी।" : "Tell us about it. Our team will call you and add it to the list."}
+                        </p>
+                        <CallMeForm hi={hi} message="Please add my hospital to the list." />
+                      </div>
+                    </details>
                   </div>
                 )}
               </section>

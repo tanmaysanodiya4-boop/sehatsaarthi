@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { PhoneCall, ShieldCheck, Video, Zap } from "lucide-react";
-import { activePlan, type LeadStatus } from "@/lib/business";
+import { Crown, PhoneCall, ShieldCheck, Video, Zap } from "lucide-react";
+import { activePlan, offerText, readOffer, type LeadStatus } from "@/lib/business";
 import type { Lead, SectionProps } from "./types";
-import { agoText, card, dateText, primaryBtn, quietBtn } from "./ui";
+import { agoText, canCall, card, dateText, primaryBtn, quietBtn } from "./ui";
 
 type Filter = "open" | "booked" | "done";
 const GROUP: Record<LeadStatus, Filter> = { new: "open", contacted: "open", booked: "booked", completed: "done", closed: "done" };
@@ -27,6 +27,7 @@ const NEXT: Record<LeadStatus, Array<{ to: LeadStatus; en: string; hi: string }>
 function LeadCard({ lead, p }: { lead: Lead; p: SectionProps }) {
   const { hi, mode, busy, saveBusiness } = p;
   const label = LABEL[lead.status];
+  const offer = readOffer(lead.discount_pct, lead.discount_on);
   return (
     <li className="py-5 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -45,19 +46,29 @@ function LeadCard({ lead, p }: { lead: Lead; p: SectionProps }) {
         <div className="flex items-center gap-2">
           {lead.consult_tier === "premium" && (
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-900 ring-1 ring-amber-200">
-              <Zap className="h-3.5 w-3.5" /> {hi ? "तुरंत कॉल करें" : "Call now"}
+              {lead.kind === "online_consult" ? <Zap className="h-3.5 w-3.5" /> : <Crown className="h-3.5 w-3.5" />} {lead.kind === "online_consult" ? (hi ? "तुरंत कॉल करें" : "Call now") : "Premium"}
             </span>
           )}
           <span className={`rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${label.style}`}>{hi ? label.hi : label.en}</span>
         </div>
       </div>
       {lead.reason && <p className="mt-2 text-sm text-slate-800">“{lead.reason}”</p>}
+      {offer && (
+        <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900">
+          {hi ? `इस मरीज़ को दें: ${offerText(offer, true)}` : `Give this patient ${offerText(offer, false)}`}
+        </p>
+      )}
       <p className="mt-1 text-xs text-slate-500">
         {hi ? "माँगा" : "Asked"} {agoText(lead.created_at, hi)} · {hi ? "मरीज़ ने सहमति दी" : "patient gave consent"}
       </p>
       {mode === "hospital" ? (
         <div className="mt-3 flex flex-wrap gap-2">
-          {GROUP[lead.status] !== "done" && (
+          {GROUP[lead.status] !== "done" && !canCall(lead.patient_phone) && (
+            <span className="inline-flex min-h-[44px] items-center gap-2 pr-2 text-sm font-bold tabular-nums text-slate-700">
+              <PhoneCall className="h-4 w-4 text-brand-700" /> {lead.patient_phone}
+            </span>
+          )}
+          {GROUP[lead.status] !== "done" && canCall(lead.patient_phone) && (
             <a href={`tel:${lead.patient_phone}`} className={primaryBtn}>
               {lead.kind === "online_consult" ? <Video className="h-4 w-4" /> : <PhoneCall className="h-4 w-4" />} {lead.patient_phone}
             </a>

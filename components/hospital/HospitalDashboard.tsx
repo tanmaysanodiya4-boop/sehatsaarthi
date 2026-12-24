@@ -36,14 +36,14 @@ const SECTIONS: Record<DashTab, React.ComponentType<SectionProps>> = {
   help: HelpSection,
 };
 
-/** One hospital's whole workspace. The same screen serves the hospital, an admin looking in, and the public sample. */
+/** One hospital's whole workspace. The same screen serves the hospital, an admin looking in, and the public demo. */
 export function HospitalDashboard({
   tab,
   tools,
   notice,
   ...p
 }: SectionProps & { tab: DashTab; tools?: React.ReactNode; notice?: React.ReactNode }) {
-  const { portal, biz, hi, go, mode } = p;
+  const { portal, biz, hi, go } = p;
   const Section = SECTIONS[tab];
   const plan = planById(activePlan(biz.partner));
   const navRef = useRef<HTMLElement | null>(null);
@@ -96,7 +96,7 @@ export function HospitalDashboard({
             <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">{portal.facility?.name_display ?? (hi ? "अस्पताल" : "Hospital")}</h1>
             <p className="mt-1 text-sm font-semibold text-slate-600">
               {plan ? (hi ? plan.nameHi : plan.nameEn) : hi ? "मुफ़्त लिस्टिंग" : "Free listing"}
-              {plan && biz.partner?.is_demo && mode !== "sample" ? (hi ? " · डेमो, बिलिंग नहीं" : " · demo, no billing") : ""}
+              {plan && biz.partner?.is_demo ? (hi ? " · डेमो, बिलिंग नहीं" : " · demo, no billing") : ""}
             </p>
           </div>
           {tools}

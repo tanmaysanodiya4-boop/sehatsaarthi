@@ -141,7 +141,7 @@ export function HomeHero({ lang }: { lang: "en" | "hi" }) {
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-600">
             {[
               { icon: Lock, en: "Your data stays on your device", hi: "आपका डेटा आपके फ़ोन में" },
-              { icon: BadgeCheck, en: "No paid rankings", hi: "पैसे से रैंकिंग नहीं" },
+              { icon: BadgeCheck, en: "Partners always labelled", hi: "पार्टनर पर हमेशा लिखा होता है" },
               { icon: ShieldCheck, en: "Guidance, not a diagnosis", hi: "सलाह, निदान नहीं" },
             ].map(({ icon: Icon, en, hi: h }) => (
               <li key={en} className="inline-flex items-center gap-2">

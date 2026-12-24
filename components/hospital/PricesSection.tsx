@@ -2,18 +2,19 @@
 
 import React, { useState } from "react";
 import { AlertTriangle } from "lucide-react";
+import { OfferCard } from "./OfferCard";
 import type { SectionProps } from "./types";
 import { card, inr, input, primaryBtn } from "./ui";
 
 const ROOMS = { general: ["General", "जनरल"], "semi-private": ["Semi-private", "सेमी-प्राइवेट"], private: ["Private", "प्राइवेट"] } as const;
 
 /** The hospital's own prices. Free on every plan: a patient should never see a wrong price because of a fee. */
-export function PricesSection({ portal, hi, busy, mode, savePortal }: SectionProps) {
+export function PricesSection(p: SectionProps) {
+  const { portal, hi, busy, savePortal } = p;
   const [procedure, setProcedure] = useState(portal.treatments[0]?.id ?? "");
   const [room, setRoom] = useState<keyof typeof ROOMS>("general");
   const [low, setLow] = useState("");
   const [high, setHigh] = useState("");
-  const locked = busy || mode === "sample";
   const wrong = low !== "" && high !== "" && Number(high) < Number(low);
 
   return (
@@ -35,28 +36,28 @@ export function PricesSection({ portal, hi, busy, mode, savePortal }: SectionPro
         <h2 className="text-lg font-bold text-slate-900">{hi ? "अपनी कीमत जोड़ें" : "Add your price"}</h2>
         <label className="block space-y-1">
           <span>{hi ? "इलाज" : "Treatment"}</span>
-          <select disabled={locked} value={procedure} onChange={(e) => setProcedure(e.target.value)} className={input}>
+          <select disabled={busy} value={procedure} onChange={(e) => setProcedure(e.target.value)} className={input}>
             {portal.treatments.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
         </label>
         <label className="block space-y-1">
           <span>{hi ? "कमरा" : "Room"}</span>
-          <select disabled={locked} value={room} onChange={(e) => setRoom(e.target.value as keyof typeof ROOMS)} className={input}>
+          <select disabled={busy} value={room} onChange={(e) => setRoom(e.target.value as keyof typeof ROOMS)} className={input}>
             {Object.entries(ROOMS).map(([id, [en, h]]) => <option key={id} value={id}>{hi ? h : en}</option>)}
           </select>
         </label>
         <div className="grid grid-cols-2 gap-3">
           <label className="space-y-1">
             <span>{hi ? "कम से कम ₹" : "From ₹"}</span>
-            <input required type="number" min={1} disabled={locked} value={low} onChange={(e) => setLow(e.target.value)} className={input} />
+            <input required type="number" min={1} disabled={busy} value={low} onChange={(e) => setLow(e.target.value)} className={input} />
           </label>
           <label className="space-y-1">
             <span>{hi ? "ज़्यादा से ज़्यादा ₹" : "To ₹"}</span>
-            <input required type="number" min={1} disabled={locked} value={high} onChange={(e) => setHigh(e.target.value)} className={input} aria-invalid={wrong} />
+            <input required type="number" min={1} disabled={busy} value={high} onChange={(e) => setHigh(e.target.value)} className={input} aria-invalid={wrong} />
           </label>
         </div>
         {wrong && <p role="alert" className="text-red-700">{hi ? "दूसरी रकम पहली से ज़्यादा होनी चाहिए।" : "The second amount must be higher."}</p>}
-        <button type="submit" disabled={locked || wrong} className={`${primaryBtn} w-full`}>{hi ? "कीमत सेव करें" : "Save price"}</button>
+        <button type="submit" disabled={busy || wrong} className={`${primaryBtn} w-full`}>{hi ? "कीमत सेव करें" : "Save price"}</button>
         <p className="text-xs font-normal text-slate-500">
           {hi ? "मरीज़ को यह “अस्पताल की बताई कीमत” के रूप में दिखेगी।" : "Patients see it marked “Hospital-reported”."}
         </p>
@@ -90,6 +91,8 @@ export function PricesSection({ portal, hi, busy, mode, savePortal }: SectionPro
           </ul>
         )}
       </section>
+
+      <OfferCard {...p} />
     </div>
   );
 }

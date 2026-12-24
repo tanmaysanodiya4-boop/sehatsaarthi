@@ -12,6 +12,7 @@ import {
 import { buildRuleFallbackResponse } from "@/lib/assistant/fallbackResponder";
 import { getHospitalIndex } from "@/lib/assistant/hospitalIndex";
 import { planTask } from "@/lib/assistant/taskPlanner";
+import { trustedPartners } from "@/lib/businessServer";
 import { sanitizeTaskContext } from "@/lib/assistant/taskContext";
 import type {
   AssistantLang,
@@ -221,6 +222,7 @@ export async function POST(req: NextRequest) {
       midTriage,
       urgent: safety.urgency === "urgent",
       symptomSpecialty: safety.primarySpecialty,
+      partners: safety.urgency === "urgent" ? [] : await trustedPartners(),
     });
     if (task) {
       return NextResponse.json({

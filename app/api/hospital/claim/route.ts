@@ -115,6 +115,7 @@ export async function POST(req: NextRequest) {
     registrationNo?: string;
     contactPhone?: string;
     plan?: string;
+    role?: string;
   };
   try {
     body = (await req.json()) as typeof body;
@@ -135,6 +136,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const role = ["owner", "doctor", "manager", "staff"].find((r) => r === body.role);
   const wants = planById(typeof body.plan === "string" ? body.plan : null);
 
   const existingPending = await queryDb<{ id: string }>(
@@ -165,7 +167,7 @@ export async function POST(req: NextRequest) {
       facilityId,
       registrationNo,
       contactPhone,
-      `Submitted via /hospital/register (demo verification).${wants ? ` Interested in ${wants.nameEn}.` : ""}`,
+      `Submitted via /hospital/register (demo verification).${role ? ` Sent by the ${role}.` : ""}${wants ? ` Interested in ${wants.nameEn}.` : ""}`,
     ]
   );
 

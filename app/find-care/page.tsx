@@ -2,6 +2,8 @@
 
 import { DataSources } from "@/components/DataSources";
 import { PartnerRequestDialog, usePartners } from "@/components/PartnerRequestDialog";
+import { OfferTag, PatientRating, TrustedTag } from "@/components/TrustedPartner";
+import { placePartner } from "@/lib/business";
 import { HospitalThumb } from "@/components/HospitalThumb";
 import React, {
   Suspense,
@@ -199,7 +201,7 @@ function FindCareContent() {
   const [selectedCity, setSelectedCity] = useState<City>(situation.city);
   const [detailModal, setDetailModal] = useState<{ id: string; name: string } | null>(null);
   // Partner hospitals: only these take appointment requests in the app.
-  const { partnerIds } = usePartners();
+  const { partnerIds, trustedIds, byId: partnerById, ratings: patientRatings } = usePartners();
   const [partnerOnly, setPartnerOnly] = useState(searchParams.get("partner") === "1");
   const [requestFor, setRequestFor] = useState<{ id: string; name: string } | null>(null);
   const [filters, setFilters] = useState<HospitalFilterState>(DEFAULT_FILTERS);
@@ -347,26 +349,25 @@ function FindCareContent() {
       return true;
     });
 
-    return filtered.sort((a, b) => {
-      // Partner hospitals first (they can take bookings in the app); ranking is otherwise unchanged.
-      const pa = partnerIds.has(a.id) ? 0 : 1;
-      const pb = partnerIds.has(b.id) ? 0 : 1;
-      if (pa !== pb && sortBy === "nearest" && partnerOnly) return pa - pb;
+    filtered.sort((a, b) => {
+      const near = a.distanceKm - b.distanceKm;
       if (sortBy === "cheapest") {
         return (
           (a as MapHospitalItem & { _sortCost: number })._sortCost -
-          (b as MapHospitalItem & { _sortCost: number })._sortCost
+            (b as MapHospitalItem & { _sortCost: number })._sortCost ||
+          Number(trustedIds.has(b.id)) - Number(trustedIds.has(a.id)) ||
+          near
         );
       }
       if (sortBy === "rating") {
-        return (
-          (b.qualityIndex ?? b.rating * 16) - (a.qualityIndex ?? a.rating * 16) ||
-          a.distanceKm - b.distanceKm
-        );
+        return (b.qualityIndex ?? b.rating * 16) - (a.qualityIndex ?? a.rating * 16) || near;
       }
-      return a.distanceKm - b.distanceKm;
+      return near;
     });
-  }, [emergencyMode, enrichedHospitals, filters, sortBy, partnerOnly, partnerIds]);
+    // One nearby trusted partner can reach 3rd place, said on screen. Emergency mode returned above
+    // without it, and "cheapest" stays truly cheapest: there a partner only wins a tie.
+    return sortBy === "cheapest" ? filtered : placePartner(filtered, trustedIds);
+  }, [emergencyMode, enrichedHospitals, filters, sortBy, partnerOnly, partnerIds, trustedIds]);
 
   // Nearest Care benchmarks
   const nearestCareTiers = useMemo(() => {
@@ -1016,7 +1017,7 @@ function FindCareContent() {
                   </button>
                 )}
 
-                {!emergencyMode && (
+                {!emergencyMode && partnerIds.size > 0 && (
                   <button
                     type="button"
                     aria-pressed={partnerOnly}
@@ -1029,7 +1030,7 @@ function FindCareContent() {
                     }`}
                   >
                     <Handshake className="h-3.5 w-3.5 text-brand-700" />
-                    <span>Books in app</span>
+                    <span>{lang === "hi" ? "पार्टनर अस्पताल" : "Partner hospitals"}</span>
                   </button>
                 )}
 
@@ -1045,6 +1046,14 @@ function FindCareContent() {
                 </select>
               </div>
             </div>
+
+            {!emergencyMode && trustedIds.size > 0 && (
+              <p className="text-xs text-slate-600">
+                {lang === "hi"
+                  ? "पास का एक भरोसेमंद पार्टनर तीसरी जगह तक आ सकता है। पार्टनर हमें मासिक फ़ीस देते हैं। इमरजेंसी में ऐसा कभी नहीं होता।"
+                  : "One nearby trusted partner can move up to 3rd place. Partners pay us a monthly fee. This never happens in an emergency."}
+              </p>
+            )}
 
             {displayedHospitals.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center space-y-3">
@@ -1125,27 +1134,26 @@ function FindCareContent() {
                               <MapPin className="h-3 w-3 text-brand-700" />
                               {hospital.distanceKm} km
                             </span>
-                            {showDemoRatings && (
+                            {showDemoRatings && !patientRatings[hospital.id] && (
                               <span className="inline-flex items-center gap-0.5 font-semibold text-amber-600">
                                 <Star className="h-3 w-3 fill-amber-400" />
                                 {hospital.rating.toFixed(1)}
                               </span>
                             )}
                           </div>
-                          {(hospital.hasEmergency || partnerIds.has(hospital.id)) && (
+                          {(hospital.hasEmergency || partnerIds.has(hospital.id) || patientRatings[hospital.id]) && (
                             <div className="mt-1.5 flex flex-wrap gap-1.5">
                               {hospital.hasEmergency && (
                                 <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700 ring-1 ring-red-200">
                                   24x7 ER
                                 </span>
                               )}
-                              {partnerIds.has(hospital.id) && (
-                                <span
-                                  title="SehatSaarthi partner (demo): takes appointment requests in the app"
-                                  className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-700 ring-1 ring-brand-200"
-                                >
-                                  <Handshake className="h-3 w-3" /> {lang === "hi" ? "डेमो पार्टनर" : "Demo partner"}
-                                </span>
+                              {trustedIds.has(hospital.id) && (
+                                <TrustedTag hi={lang === "hi"} demo={partnerById.get(hospital.id)?.is_demo ?? true} />
+                              )}
+                              {patientRatings[hospital.id] && <PatientRating rating={patientRatings[hospital.id]} hi={lang === "hi"} />}
+                              {partnerById.get(hospital.id)?.offer && (
+                                <OfferTag offer={partnerById.get(hospital.id)!.offer!} hi={lang === "hi"} />
                               )}
                             </div>
                           )}
@@ -1204,7 +1212,7 @@ function FindCareContent() {
                             className="col-span-3 inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-brand-700 bg-brand-50 px-3 font-bold text-brand-700 hover:bg-brand-100"
                           >
                             <Handshake className="h-3.5 w-3.5" />
-                            <span>Request appointment</span>
+                            <span>{lang === "hi" ? "अपॉइंटमेंट माँगें" : "Request appointment"}</span>
                           </button>
                         )}
                       </div>
@@ -1532,6 +1540,8 @@ function FindCareContent() {
           facilityName={detailModal.name}
           treatment={urlHospital === detailModal.id && urlTreatmentId ? activeTreatment : undefined}
           onRequest={partnerIds.has(detailModal.id) ? () => setRequestFor(detailModal) : undefined}
+          partner={partnerById.get(detailModal.id)}
+          rating={patientRatings[detailModal.id]}
           onClose={() => {
             setDetailModal(null);
             if (urlHospital) {

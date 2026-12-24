@@ -2,18 +2,13 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
-import { AudienceTabs } from "@/components/auth/AuthUi";
-import { SignInForm, type SignedInUser, type SignInRole } from "@/components/auth/SignInForm";
+import { BedDouble, ShieldCheck } from "lucide-react";
+import { SignInForm, type SignedInUser } from "@/components/auth/SignInForm";
 
-const COPY: Record<SignInRole, { en: string; hi: string }> = {
+const COPY: Record<"patient" | "admin", { en: string; hi: string }> = {
   patient: {
     en: "Open your plans, reports and appointments.",
     hi: "अपने प्लान, रिपोर्ट और अपॉइंटमेंट खोलें।",
-  },
-  hospital: {
-    en: "Open patient requests, beds and emergency alerts.",
-    hi: "मरीज़ों के अनुरोध, बेड और इमरजेंसी अलर्ट खोलें।",
   },
   admin: {
     en: "For the SehatSaarthi team only.",
@@ -23,13 +18,12 @@ const COPY: Record<SignInRole, { en: string; hi: string }> = {
 
 interface Props {
   lang: "en" | "hi";
-  initialIntent?: SignInRole;
+  initialIntent?: "patient" | "admin";
   nextUrl?: string | null;
   headingId?: string;
   autoFocus?: boolean;
   initialError?: string | null;
   onSignedIn?: (user: SignedInUser, target: string) => boolean | void;
-  onIntentChange?: (intent: SignInRole) => void;
   /** In a dialog: close it. On a page: omit to link home. */
   onGuest?: () => void;
 }
@@ -42,15 +36,10 @@ export function SignInPanel({
   autoFocus = false,
   initialError = null,
   onSignedIn,
-  onIntentChange,
   onGuest,
 }: Props) {
   const hi = lang === "hi";
-  const [intent, setIntentState] = useState<SignInRole>(initialIntent);
-  const setIntent = (next: SignInRole) => {
-    setIntentState(next);
-    onIntentChange?.(next);
-  };
+  const [intent, setIntent] = useState(initialIntent);
 
   const guestLabel = hi ? "बिना खाते के जारी रखें" : "Continue without an account";
   const guestClass =
@@ -65,8 +54,6 @@ export function SignInPanel({
         <p className="mt-1 text-sm text-slate-600">{COPY[intent][lang]}</p>
       </div>
 
-      <AudienceTabs lang={lang} value={intent === "admin" ? null : intent} onChange={setIntent} />
-
       {/* Not remounted on a tab change: what was typed stays. */}
       <SignInForm
         lang={lang}
@@ -79,16 +66,12 @@ export function SignInPanel({
 
       {intent !== "admin" && (
         <p className="rounded-xl bg-brand-50/70 px-4 py-3 text-center text-sm text-slate-700 ring-1 ring-brand-900/5">
-          {intent === "hospital"
-            ? hi ? "आपका अस्पताल अभी नहीं जुड़ा?" : "Hospital not registered yet?"
-            : hi ? "नए हैं?" : "New here?"}{" "}
+          {hi ? "नए हैं?" : "New here?"}{" "}
           <Link
-            href={intent === "hospital" ? "/signup?for=hospital" : nextUrl && nextUrl !== "/" ? `/signup?next=${encodeURIComponent(nextUrl)}` : "/signup"}
+            href={nextUrl && nextUrl !== "/" ? `/signup?next=${encodeURIComponent(nextUrl)}` : "/signup"}
             className="font-extrabold text-brand-800 hover:underline"
           >
-            {intent === "hospital"
-              ? hi ? "अस्पताल जोड़ें" : "Register your hospital"
-              : hi ? "मुफ़्त खाता बनाएँ" : "Create a free account"}
+            {hi ? "मुफ़्त खाता बनाएँ" : "Create a free account"}
           </Link>
         </p>
       )}
@@ -103,6 +86,9 @@ export function SignInPanel({
             {guestLabel}
           </Link>
         )}
+        <Link href="/hospital/login" className={guestClass}>
+          <BedDouble className="mr-2 h-4 w-4 text-brand-700" /> {hi ? "अस्पताल लॉगिन" : "Hospital login"}
+        </Link>
         <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs font-semibold text-slate-500">
           <Link href="/demo" className="inline-flex min-h-[32px] items-center hover:text-slate-800 hover:underline">
             {hi ? "डेमो खाते" : "Demo accounts"}

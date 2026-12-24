@@ -1,4 +1,4 @@
-import type { LeadStatus } from "@/lib/business";
+import type { DiscountOn, LeadStatus, PremiumOffer } from "@/lib/business";
 
 export interface PortalAlert {
   alert_id: string;
@@ -76,6 +76,9 @@ export interface Lead {
   reason: string | null;
   consult_tier: "premium" | "free" | null;
   consult_minutes: number | null;
+  /** The Premium discount this patient was promised. */
+  discount_pct: number | null;
+  discount_on: DiscountOn | null;
   consent_at: string;
   status: LeadStatus;
   created_at: string;
@@ -98,12 +101,14 @@ export interface BusinessPayload {
   demand: { cityOpens: number; yourOpens: number; departments: Array<{ name: string; count: number }> } | null;
   payments: Array<{ id: string; plan: string; amountInr: number; createdAt: string }>;
   averageFeeInr: number | null;
+  offer: PremiumOffer | null;
+  ratings: { avg: number; count: number; recent: Array<{ stars: number; comment: string | null; created_at: string }> };
 }
 
 export type DashTab = "home" | "requests" | "emergency" | "details" | "prices" | "reports" | "plan" | "help";
 
-/** "admin" can look and correct facts; "sample" is example data that cannot be changed. */
-export type DashMode = "hospital" | "admin" | "sample";
+/** "admin" can look and correct facts, but never answers a patient. */
+export type DashMode = "hospital" | "admin";
 
 export interface SectionProps {
   portal: PortalPayload;

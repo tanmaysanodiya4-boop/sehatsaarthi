@@ -21,7 +21,7 @@ export interface SignedInUser {
 export function safeNextPath(next: string | null | undefined): string | null {
   if (!next) return null;
   if (!next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return null;
-  if (next.startsWith("/login") || next.startsWith("/signup") || next.startsWith("/reset-password")) return null;
+  if (next.startsWith("/login") || next.startsWith("/hospital/login") || next.startsWith("/signup") || next.startsWith("/reset-password")) return null;
   return next;
 }
 
@@ -36,7 +36,7 @@ export function resolveSignInTarget(
   const next = safeNextPath(nextUrl);
   // Chose the Hospital / Admin tab? Open the portal, unless a portal page was asked for.
   const nextIsPortal = Boolean(next && (next.startsWith("/portal") || next.startsWith("/admin")));
-  if (intent === "admin" && user.role === "admin" && !nextIsPortal) return "/admin";
+  if (user.role === "admin" && intent !== "patient" && !nextIsPortal) return "/admin";
   if (intent === "hospital" && !nextIsPortal) {
     // Hospital staff without an approved hospital yet: show their request, not a patient page.
     return user.role === "patient" ? "/hospital/register" : "/portal";

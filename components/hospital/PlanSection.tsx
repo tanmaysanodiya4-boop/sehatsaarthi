@@ -101,7 +101,7 @@ export function PlanSection({ biz, hi, mode, busy, saveBusiness, portal }: Secti
             <ShieldCheck className="h-5 w-5 text-brand-700" /> {hi ? "पैसे से क्या नहीं मिलता" : "What money cannot buy here"}
           </h2>
           <ul className="mt-3 space-y-2 text-sm text-slate-700">
-            <li>{hi ? "ऊपर की रैंक। खोज में सब बराबर हैं।" : "A higher rank. Search treats every hospital the same."}</li>
+            <li>{hi ? "सबसे ऊपर की जगह। प्लान से सिर्फ़ थोड़ी बढ़त मिलती है, और ख़राब रेटिंग उसे हटा देती है।" : "The top spot. A plan gives only a small boost, and bad patient ratings take it away."}</li>
             <li>{hi ? "मरीज़ का नंबर, जब तक वह खुद सहमति न दे।" : "A patient's number, unless the patient agrees."}</li>
             <li>{hi ? "इमरजेंसी मरीज़। अलर्ट सबसे पास वाले को जाता है।" : "Emergency patients. Alerts go to the nearest hospitals."}</li>
           </ul>

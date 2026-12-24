@@ -45,7 +45,7 @@ import {
 import { CountUp, Reveal, useInView } from "@/components/home/HomeMotion";
 import { useDataTrust } from "@/lib/dataProvider";
 import { useDoctorSpecialties } from "@/lib/useDoctorSpecialties";
-import { FREE_CONSULT_MINUTES, PREMIUM_CONSULT_MINUTES, PREMIUM_PRICE_INR } from "@/lib/business";
+import { FREE_CONSULT_MINUTES, PREMIUM_CONSULT_MINUTES, PREMIUM_CONSULTS_PER_MONTH, PREMIUM_PRICE_INR } from "@/lib/business";
 
 type L = { lang: "en" | "hi" };
 
@@ -492,7 +492,7 @@ export function TrustSection({ lang }: L) {
   ].filter((s) => s.v > 0);
   const promises = [
     { icon: Lock, en: ["Your data is yours", "Health details stay on your device. We share with a hospital only when you say yes."], hi: ["आपका डेटा आपका है", "सेहत की जानकारी आपके फ़ोन में रहती है। अस्पताल से सिर्फ़ आपकी हाँ पर साझा होती है।"] },
-    { icon: Scale, en: ["No paid rankings", "Hospitals can't pay to rank higher. Partners are clearly labelled."], hi: ["पैसे से रैंकिंग नहीं", "कोई अस्पताल पैसे देकर ऊपर नहीं आ सकता। पार्टनर साफ़ लिखे होते हैं।"] },
+    { icon: Scale, en: ["We say who pays us", "Trusted partners show a little higher, always with a tag. Never in an emergency, and bad ratings remove it."], hi: ["कौन पैसे देता है, हम बताते हैं", "भरोसेमंद पार्टनर थोड़ा ऊपर दिखते हैं, हमेशा टैग के साथ। इमरजेंसी में कभी नहीं, और ख़राब रेटिंग पर टैग हट जाता है।"] },
     { icon: BadgeCheck, en: ["Honest about our data", "Every number says where it came from: official, modeled or demo."], hi: ["डेटा पर ईमानदारी", "हर आँकड़ा बताता है कि वह कहाँ से आया: सरकारी, अनुमान या डेमो।"] },
     { icon: ShieldCheck, en: ["Safety first", "Danger signs always point you to 108 or the nearest hospital, fast."], hi: ["सुरक्षा सबसे पहले", "ख़तरे के संकेत पर हमेशा तुरंत 108 या पास का अस्पताल।"] },
   ];
@@ -579,8 +579,8 @@ export function PlansSection({ lang }: L) {
             <p className="mt-1 text-3xl font-extrabold">₹{PREMIUM_PRICE_INR}<span className="text-base font-medium text-brand-100">{hi ? "/महीना" : "/month"}</span></p>
             <ul className="mt-4 flex-1 space-y-2 text-sm text-brand-50">
               {(hi
-                ? ["हर महीने एक तुरंत डॉक्टर कॉल", `डॉक्टर से ${PREMIUM_CONSULT_MINUTES} मिनट तक बात`, "मुफ़्त की सारी सुविधाएँ"]
-                : ["One instant doctor call every month", `Up to ${PREMIUM_CONSULT_MINUTES} minutes with a doctor`, "Everything in Free"]
+                ? [`हर महीने ${PREMIUM_CONSULTS_PER_MONTH} तुरंत डॉक्टर कॉल, ${PREMIUM_CONSULT_MINUTES} मिनट तक`, "पार्टनर अस्पतालों में छूट", "अपॉइंटमेंट का अनुरोध सूची में ऊपर", "पूरे परिवार के लिए"]
+                : [`${PREMIUM_CONSULTS_PER_MONTH} instant doctor calls a month, up to ${PREMIUM_CONSULT_MINUTES} minutes`, "Discounts at partner hospitals", "Your visit requests go to the top", "For your whole family"]
               ).map((t) => (
                 <li key={t} className="flex gap-2.5"><CircleCheck className="h-5 w-5 shrink-0 text-amber-200" />{t}</li>
               ))}
@@ -597,7 +597,7 @@ export function PlansSection({ lang }: L) {
               {hi ? "पार्टनर बनिए और ऐप से सीधे मरीज़ों के अपॉइंटमेंट पाइए, उनकी सहमति के साथ।" : "Become a partner and receive appointment requests directly, always with the patient's consent."}
             </p>
             <ul className="mt-4 flex-1 space-y-2 text-sm text-slate-700">
-              {(hi ? ["तय मासिक फ़ीस, कोई कमीशन नहीं", "हॉस्पिटल डैशबोर्ड", "सत्यापित बैज"] : ["Fixed monthly fee, no commission", "Hospital dashboard", "Verified badge"]).map((t) => (
+              {(hi ? ["तय मासिक फ़ीस, कोई कमीशन नहीं", "हॉस्पिटल डैशबोर्ड", "भरोसेमंद टैग और सूची में थोड़ी बढ़त"] : ["Fixed monthly fee, no commission", "Hospital dashboard", "Trusted tag and a small boost in the list"]).map((t) => (
                 <li key={t} className="flex gap-2.5"><CircleCheck className="h-5 w-5 shrink-0 text-amber-700" />{t}</li>
               ))}
             </ul>

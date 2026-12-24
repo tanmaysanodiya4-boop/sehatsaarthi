@@ -6,21 +6,26 @@ import { HeartPulse, LogOut, Moon, Sun } from "lucide-react";
 import { LanguageCapsule } from "@/components/LanguageCapsule";
 import { setTheme, useTheme } from "@/lib/theme";
 
-/** Top bar for the hospital dashboard and the admin page: work tools only, nothing sold to patients. */
+/** Top bar for every hospital page and the admin page: work tools only, nothing sold to patients. */
 export function WorkspaceHeader({
   area,
   hi,
   brand,
+  signedIn,
+  hasDashboard,
   onSignOut,
 }: {
   area: "hospital" | "admin";
   hi: boolean;
   brand: string;
+  signedIn: boolean;
+  /** False until the hospital is approved. */
+  hasDashboard: boolean;
   onSignOut: () => void;
 }) {
   const theme = useTheme();
-  const home = area === "admin" ? "/admin" : "/portal";
-  const label = area === "admin" ? (hi ? "एडमिन" : "Admin") : hi ? "अस्पताल डैशबोर्ड" : "Hospital dashboard";
+  const home = area === "admin" ? "/admin" : hasDashboard ? "/portal" : "/hospital/login";
+  const label = area === "admin" ? (hi ? "एडमिन" : "Admin") : hasDashboard ? (hi ? "अस्पताल डैशबोर्ड" : "Hospital dashboard") : hi ? "अस्पतालों के लिए" : "For hospitals";
   const button = "inline-flex h-10 min-w-[40px] items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 px-2.5 text-xs font-bold text-white hover:bg-white/20";
   return (
     <header className="sticky top-0 z-40 border-b border-brand-500/20 bg-night/95 text-white backdrop-blur-md">
@@ -44,10 +49,10 @@ export function WorkspaceHeader({
           >
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
-          <Link href="/" className={`${button} hidden sm:inline-flex`}>{hi ? "मरीज़ों की साइट" : "Patient site"}</Link>
-          <button type="button" className={button} onClick={onSignOut} aria-label={hi ? "साइन आउट" : "Sign out"}>
+          <Link href="/" className={signedIn ? `${button} hidden sm:inline-flex` : button}>{hi ? "मरीज़ों की साइट" : "Patient site"}</Link>
+          {signedIn && <button type="button" className={button} onClick={onSignOut} aria-label={hi ? "साइन आउट" : "Sign out"}>
             <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">{hi ? "साइन आउट" : "Sign out"}</span>
-          </button>
+          </button>}
         </div>
       </div>
     </header>

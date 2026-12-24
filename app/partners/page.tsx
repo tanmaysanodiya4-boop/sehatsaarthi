@@ -2,69 +2,13 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, CheckCircle2, ChevronDown, Loader2 } from "lucide-react";
-import { card, inr, input, primaryBtn, quietBtn } from "@/components/hospital/ui";
+import { ArrowRight, Check, ChevronDown } from "lucide-react";
+import { CallMeForm } from "@/components/hospital/CallMeForm";
+import { card, inr, primaryBtn, quietBtn } from "@/components/hospital/ui";
 import { usePartners } from "@/components/PartnerRequestDialog";
 import { TeamNoPlans } from "@/components/TeamNoPlans";
 import { FREE_LISTING, PARTNER_PLANS, patientsToCover, type PartnerPlanId } from "@/lib/business";
 import { useLang } from "@/lib/i18n";
-
-const EMPTY = { hospitalName: "", city: "", contactName: "", contactPhone: "", contactEmail: "", plan: "standard" as PartnerPlanId, message: "" };
-
-function CallMe({ hi }: { hi: boolean }) {
-  const [form, setForm] = useState(EMPTY);
-  const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      const r = await fetch("/api/business/partners", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error);
-      setSent(true);
-    } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : hi ? "नहीं भेजा जा सका। फिर कोशिश करें।" : "Could not send. Please try again.");
-    }
-    setBusy(false);
-  };
-
-  if (sent) {
-    return (
-      <p className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
-        <CheckCircle2 className="h-5 w-5" /> {hi ? "मिल गया। हमारी टीम आपको कॉल करेगी।" : "Got it. Our team will call you."}
-      </p>
-    );
-  }
-  const fields = [
-    ["hospitalName", hi ? "अस्पताल का नाम" : "Hospital name", "organization", true],
-    ["city", hi ? "शहर" : "City", "address-level2", true],
-    ["contactName", hi ? "आपका नाम" : "Your name", "name", true],
-    ["contactPhone", hi ? "मोबाइल" : "Mobile", "tel", true],
-  ] as const;
-  return (
-    <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
-      {fields.map(([k, label, ac, req]) => (
-        <label key={k} className="block space-y-1 text-sm font-semibold text-slate-700">
-          <span>{label}</span>
-          <input required={req} autoComplete={ac} type={k === "contactPhone" ? "tel" : "text"} maxLength={140} value={form[k]} onChange={set(k)} className={input} />
-        </label>
-      ))}
-      <label className="block space-y-1 text-sm font-semibold text-slate-700 sm:col-span-2">
-        <span>{hi ? "कुछ पूछना है? (ज़रूरी नहीं)" : "Anything to ask? (optional)"}</span>
-        <textarea rows={3} maxLength={800} value={form.message} onChange={set("message")} className={`${input} py-2.5`} />
-      </label>
-      {error && <p role="alert" className="text-sm font-semibold text-red-700 sm:col-span-2">{error}</p>}
-      <button type="submit" disabled={busy} className={`${primaryBtn} sm:col-span-2 sm:justify-self-start`}>
-        {busy && <Loader2 className="h-4 w-4 animate-spin" />} {hi ? "मुझे कॉल करें" : "Call me"}
-      </button>
-    </form>
-  );
-}
 
 export default function PartnersPage() {
   const { lang } = useLang();
@@ -117,7 +61,8 @@ export default function PartnersPage() {
           <Link href={staff ? "/portal" : start()} className={primaryBtn}>
             {staff ? (hi ? "मेरा डैशबोर्ड खोलें" : "Open my dashboard") : hi ? "मुफ़्त डैशबोर्ड पाएँ" : "Get your free dashboard"} <ArrowRight className="h-4 w-4" />
           </Link>
-          <Link href="/partners/sample" className={quietBtn}>{hi ? "नमूना डैशबोर्ड देखें" : "See a sample dashboard"}</Link>
+          <Link href="/hospital/demo" className={quietBtn}>{hi ? "डेमो अस्पताल चलाकर देखें" : "Try the demo hospital"}</Link>
+          {!staff && <Link href="/hospital/login" className="inline-flex min-h-[44px] items-center px-2 text-sm font-bold text-brand-800 hover:underline">{hi ? "अस्पताल लॉगिन" : "Hospital login"}</Link>}
         </div>
       </header>
 
@@ -191,8 +136,8 @@ export default function PartnersPage() {
         <h2 className="text-xl font-bold text-slate-900">{hi ? "पैसे से क्या नहीं मिलता" : "What money cannot buy here"}</h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-700">
           {hi
-            ? "ऊपर की रैंक नहीं मिलती। मरीज़ का नंबर तभी मिलता है जब वह खुद सहमति दे। इमरजेंसी अलर्ट हर जाँचे हुए अस्पताल को मुफ़्त मिलता है, सबसे पास वाले को पहले।"
-            : "Not a higher rank. Not a patient's number, unless the patient agrees. Emergency alerts are free for every checked hospital and go to the nearest ones first."}
+            ? "सबसे ऊपर की जगह नहीं मिलती: प्लान से सूची में सिर्फ़ थोड़ी बढ़त मिलती है, और मरीज़ों की ख़राब रेटिंग उसे हटा देती है। मरीज़ का नंबर तभी मिलता है जब वह खुद सहमति दे। इमरजेंसी अलर्ट हर जाँचे हुए अस्पताल को मुफ़्त मिलता है, सबसे पास वाले को पहले।"
+            : "Not the top spot: a plan gives only a small, labelled boost, and bad patient ratings take it away. Not a patient's number, unless the patient agrees. Emergency alerts are free for every checked hospital and go to the nearest ones first."}
         </p>
         {partners.length > 0 && (
           <p className="mt-3 text-sm text-slate-600">
@@ -208,7 +153,7 @@ export default function PartnersPage() {
             {hi ? "पहले बात करना चाहते हैं? हम कॉल करेंगे" : "Want to talk first? We will call you"}
             <ChevronDown className="h-5 w-5 transition-transform group-open:rotate-180" />
           </summary>
-          <div className="mt-4"><CallMe hi={hi} /></div>
+          <div className="mt-4"><CallMeForm hi={hi} /></div>
         </details>
       )}
     </div>

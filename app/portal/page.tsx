@@ -5,29 +5,11 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Volume2, VolumeX } from "lucide-react";
 import { DASH_TABS, HospitalDashboard } from "@/components/hospital/HospitalDashboard";
+import { playBeep } from "@/components/hospital/sound";
 import type { BusinessPayload, DashTab, PortalPayload } from "@/components/hospital/types";
 import { openAlerts, quietBtn } from "@/components/hospital/ui";
 import { useLang } from "@/lib/i18n";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
-
-function playBeep() {
-  try {
-    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const ctx = new Ctx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.frequency.value = 880;
-    gain.gain.value = 0.08;
-    osc.connect(gain).connect(ctx.destination);
-    osc.start();
-    setTimeout(() => {
-      osc.stop();
-      void ctx.close();
-    }, 220);
-  } catch {
-    // The browser may block sound until the first click
-  }
-}
 
 function Loading() {
   return (

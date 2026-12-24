@@ -25,9 +25,8 @@ const SERVICES: Record<string, { en: string; hi: string }> = {
 };
 
 /** Facts a hospital keeps correct about itself. Free on every plan. */
-export function DetailsSection({ portal, hi, busy, mode, savePortal }: SectionProps) {
+export function DetailsSection({ portal, hi, busy, savePortal }: SectionProps) {
   const a = portal.availability;
-  const locked = busy || mode === "sample";
   const [er, setEr] = useState(a?.er_status ?? "open");
   const [icu, setIcu] = useState(String(a?.icu_beds_free ?? ""));
   const [general, setGeneral] = useState(String(a?.general_beds_free ?? ""));
@@ -55,7 +54,7 @@ export function DetailsSection({ portal, hi, busy, mode, savePortal }: SectionPr
             <button
               key={id}
               type="button"
-              disabled={locked}
+              disabled={busy}
               aria-pressed={er === id}
               onClick={() => setEr(id)}
               className={`min-h-[46px] rounded-xl text-sm font-bold ${er === id ? `${color} text-white` : "border border-slate-300 bg-white text-slate-700"}`}
@@ -67,16 +66,16 @@ export function DetailsSection({ portal, hi, busy, mode, savePortal }: SectionPr
         <div className="mt-4 grid grid-cols-2 gap-3 text-sm font-semibold text-slate-700">
           <label className="space-y-1">
             <span>{hi ? "ICU बेड खाली" : "ICU beds free"}</span>
-            <input type="number" min={0} disabled={locked} value={icu} onChange={(e) => setIcu(e.target.value)} className={input} />
+            <input type="number" min={0} disabled={busy} value={icu} onChange={(e) => setIcu(e.target.value)} className={input} />
           </label>
           <label className="space-y-1">
             <span>{hi ? "सामान्य बेड खाली" : "General beds free"}</span>
-            <input type="number" min={0} disabled={locked} value={general} onChange={(e) => setGeneral(e.target.value)} className={input} />
+            <input type="number" min={0} disabled={busy} value={general} onChange={(e) => setGeneral(e.target.value)} className={input} />
           </label>
         </div>
         <button
           type="button"
-          disabled={locked || icu === "" || general === ""}
+          disabled={busy || icu === "" || general === ""}
           onClick={() => savePortal({ action: "update_availability", icuBedsFree: Number(icu), generalBedsFree: Number(general), erStatus: er }, hi ? "बेड अपडेट हो गए।" : "Beds updated.")}
           className={`${primaryBtn} mt-4 w-full`}
         >
@@ -89,16 +88,16 @@ export function DetailsSection({ portal, hi, busy, mode, savePortal }: SectionPr
         <div className="mt-4 space-y-3 text-sm font-semibold text-slate-700">
           <label className="block space-y-1">
             <span>{hi ? "मरीज़ों के लिए फ़ोन" : "Phone for patients"}</span>
-            <input type="tel" disabled={locked} value={phone} onChange={(e) => setPhone(e.target.value)} className={input} />
+            <input type="tel" disabled={busy} value={phone} onChange={(e) => setPhone(e.target.value)} className={input} />
           </label>
           <label className="block space-y-1">
             <span>{hi ? "वेबसाइट" : "Website"}</span>
-            <input type="url" disabled={locked} value={website} onChange={(e) => setWebsite(e.target.value)} className={input} />
+            <input type="url" disabled={busy} value={website} onChange={(e) => setWebsite(e.target.value)} className={input} />
           </label>
         </div>
         <button
           type="button"
-          disabled={locked}
+          disabled={busy}
           onClick={() => savePortal({ action: "update_profile", phone, website }, hi ? "जानकारी सेव हो गई।" : "Details saved.")}
           className={`${primaryBtn} mt-4 w-full`}
         >
@@ -121,7 +120,7 @@ export function DetailsSection({ portal, hi, busy, mode, savePortal }: SectionPr
                   role="switch"
                   aria-checked={on}
                   aria-label={label}
-                  disabled={locked}
+                  disabled={busy}
                   onClick={() => savePortal({ action: "update_profile", toggleService: s.service, toggleAvailable: !on }, hi ? "सेवा अपडेट हुई।" : "Service updated.")}
                   className="flex min-h-[44px] items-center gap-2 text-xs font-bold text-slate-600"
                 >
@@ -150,7 +149,6 @@ export function DetailsSection({ portal, hi, busy, mode, savePortal }: SectionPr
             </li>
           ))}
         </ul>
-        {mode !== "sample" && (
           <form
             className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4"
             onSubmit={async (e) => {
@@ -167,7 +165,6 @@ export function DetailsSection({ portal, hi, busy, mode, savePortal }: SectionPr
             <input required type="number" min={0} aria-label={hi ? "फ़ीस" : "Fee"} placeholder={hi ? "फ़ीस ₹" : "Fee ₹"} value={doctor.fee} onChange={(e) => setDoctor({ ...doctor, fee: e.target.value })} className={input} />
             <button type="submit" disabled={busy} className={`${quietBtn} col-span-2`}>{hi ? "डॉक्टर जोड़ें" : "Add doctor"}</button>
           </form>
-        )}
       </section>
     </div>
   );

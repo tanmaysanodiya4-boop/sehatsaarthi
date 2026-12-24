@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { queryDb } from "@/lib/db";
 import { getServerAuthUser } from "@/lib/supabase/server";
 import { checkActionRateLimit } from "@/lib/authSecurity";
-import { activePlan, cleanText, LEAD_STATUSES, maskPhone, planById } from "@/lib/business";
+import { activePlan, cleanText, DISCOUNT_STEPS, LEAD_STATUSES, maskPhone, planById, readOffer } from "@/lib/business";
 
 async function scope(req: NextRequest) {
   const user = await getServerAuthUser();
@@ -22,16 +22,18 @@ export async function GET(req: NextRequest) {
   if ("status" in s) return NextResponse.json({ error: "Authorized hospital staff session required." }, { status: s.status });
   const adminView = s.user.role === "admin";
 
-  const [partner, leads, messages, events, asks, payments, fee] = await Promise.all([
-    queryDb<{ plan: string; status: string }>(
-      `SELECT facility_id, display_name, plan, monthly_fee_inr, status, accepts_online_consults, is_demo, joined_at
-       FROM public.partner_hospitals WHERE facility_id = $1;`,
+  const [partner, leads, messages, events, asks, payments, fee, ratings] = await Promise.all([
+    queryDb<{ plan: string; status: string; pct: string | null; pct_on: string | null }>(
+      `SELECT facility_id, display_name, plan, monthly_fee_inr, status, accepts_online_consults, is_demo, joined_at,
+              to_jsonb(p)->>'premium_discount_pct' AS pct, to_jsonb(p)->>'premium_discount_on' AS pct_on
+       FROM public.partner_hospitals p WHERE facility_id = $1;`,
       [s.facilityId]
     ),
     queryDb<{ patient_phone: string }>(
       `SELECT id::text, kind, patient_name, patient_phone, preferred_date, department, treatment_id, reason,
-              consult_tier, consult_minutes, priority, consent_text, consent_at, status, created_at
-       FROM public.hospital_leads WHERE facility_id = $1
+              consult_tier, consult_minutes, priority, consent_text, consent_at, status, created_at,
+              (to_jsonb(l)->>'discount_pct')::int AS discount_pct, to_jsonb(l)->>'discount_on' AS discount_on
+       FROM public.hospital_leads l WHERE facility_id = $1
        ORDER BY (status IN ('new','contacted')) DESC, priority DESC, created_at DESC LIMIT 100;`,
       [s.facilityId]
     ),
@@ -67,6 +69,12 @@ export async function GET(req: NextRequest) {
     queryDb<{ fee: string | null }>(
       `SELECT ROUND(AVG(d.consultation_fee))::text AS fee FROM public.doctors d
        JOIN public.doctor_affiliations da ON da.doctor_id = d.id WHERE da.facility_id = $1;`,
+      [s.facilityId]
+    ),
+    // Stars and words only: the hospital never gets the name of the patient who wrote them.
+    queryDb<{ stars: number; comment: string | null; created_at: string; avg: number; count: number }>(
+      `SELECT stars, comment, updated_at AS created_at, ROUND(AVG(stars) OVER (), 1)::float8 AS avg, COUNT(*) OVER ()::int AS count
+         FROM public.hospital_ratings WHERE facility_id = $1 ORDER BY updated_at DESC LIMIT 20;`,
       [s.facilityId]
     ),
   ]);
@@ -105,8 +113,15 @@ export async function GET(req: NextRequest) {
     };
   }
 
+  const stars = ratings.ok ? ratings.rows : [];
   return NextResponse.json({
     adminView,
+    offer: readOffer(row?.pct, row?.pct_on),
+    ratings: {
+      avg: Number(stars[0]?.avg ?? 0),
+      count: Number(stars[0]?.count ?? 0),
+      recent: stars.map((r) => ({ stars: r.stars, comment: r.comment, created_at: r.created_at })),
+    },
     partner: row,
     leads: leads.ok ? leads.rows.map((l) => (adminView ? { ...l, patient_phone: maskPhone(l.patient_phone) } : l)) : [],
     messages: messages.ok ? messages.rows : [],
@@ -214,7 +229,7 @@ async function changePlan(facilityId: string, actor: string, planId: string) {
   return NextResponse.json({ ok: true, demo: true, plan: plan.id, paid: res.rows[0].paid });
 }
 
-/** POST /api/portal/business: change the plan, or message the SehatSaarthi team. */
+/** POST /api/portal/business: change the plan, set the Premium discount, or message the SehatSaarthi team. */
 export async function POST(req: NextRequest) {
   const s = await scope(req);
   if ("status" in s) return NextResponse.json({ error: "Not allowed." }, { status: s.status });
@@ -228,6 +243,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Too many changes. Please try later." }, { status: 429 });
     }
     return changePlan(s.facilityId, s.user.email || s.user.id, String(body.plan ?? ""));
+  }
+
+  if (body.action === "set_discount") {
+    if (!checkActionRateLimit(`partner-offer:${s.user.id}`, 30, 60 * 60_000)) {
+      return NextResponse.json({ error: "Too many changes. Please try later." }, { status: 429 });
+    }
+    const pct = Number(body.pct);
+    if (!(DISCOUNT_STEPS as readonly number[]).includes(pct)) {
+      return NextResponse.json({ error: "Please choose a discount from the list." }, { status: 400 });
+    }
+    const saved = await queryDb(
+      `UPDATE public.partner_hospitals SET premium_discount_pct = $2, premium_discount_on = $3
+        WHERE facility_id = $1 AND status = 'active' RETURNING facility_id;`,
+      [s.facilityId, pct, body.on === "bill" ? "bill" : "consultation"]
+    );
+    if (!saved.ok) return NextResponse.json({ error: "Could not save. Please try again." }, { status: 503 });
+    if (saved.rows.length === 0) return NextResponse.json({ error: "A discount needs an active plan." }, { status: 409 });
+    return NextResponse.json({ ok: true });
   }
 
   if (!checkActionRateLimit(`partner-msg:${s.user.id}`, 10, 60 * 60_000)) {

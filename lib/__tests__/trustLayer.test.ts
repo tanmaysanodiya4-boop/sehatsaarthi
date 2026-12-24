@@ -84,7 +84,7 @@ async function runTests() {
     nabhStatus: i === 0 ? null : "accredited",
   }));
   const trt = getTreatmentById("trt-04")!;
-  const ranked = rankHospitals(
+  const rank = (trustedIds?: Set<string>) => rankHospitals(
     hospitals.map((h, idx) => ({
       hospital: h,
       distanceKm: 2 + idx * 3,
@@ -102,9 +102,17 @@ async function runTests() {
     })),
     trt,
     DEFAULT_PREFERENCES,
-    { useRealCost: false }
+    { useRealCost: false, trustedIds }
   );
+  const ranked = rank();
   assert.equal(ranked.length, 3);
+  assert.ok(ranked.every((r) => r.partnerBonus === 0));
+  // A trusted partner gains 3 points at most, and only with the right department.
+  for (const r of rank(new Set(hospitals.map((h) => h.id)))) {
+    const before = ranked.find((x) => x.candidate.hospital.id === r.candidate.hospital.id)!;
+    assert.equal(r.partnerBonus, r.hasSpecialty ? 3 : 0);
+    assert.ok(r.totalScore - before.totalScore <= 3.001 && r.totalScore <= 100);
+  }
   assert.equal(ranked[0].rank, 1);
   assert.ok(ranked[0].explanation.en.length > 10);
   console.log(`[PASS] Recommendation unit test: Top=${ranked[0].candidate.hospital.name}, score=${ranked[0].totalScore}`);

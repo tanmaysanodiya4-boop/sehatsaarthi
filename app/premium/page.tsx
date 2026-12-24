@@ -2,9 +2,9 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, Clock, Crown, Loader2, Stethoscope, Video, X, Zap } from "lucide-react";
+import { ArrowUpToLine, BadgePercent, Check, Clock, Crown, Loader2, Stethoscope, Users, Video, X, Zap } from "lucide-react";
 import { useLang } from "@/lib/i18n";
-import { FREE_CONSULT_MINUTES, PREMIUM_CONSULT_MINUTES, PREMIUM_CONSULTS_PER_MONTH, PREMIUM_PRICE_INR } from "@/lib/business";
+import { offerText, FREE_CONSULT_MINUTES, PREMIUM_CONSULT_MINUTES, PREMIUM_CONSULTS_PER_MONTH, PREMIUM_PRICE_INR } from "@/lib/business";
 import { TeamNoPlans } from "@/components/TeamNoPlans";
 import { PartnerRequestDialog, usePartners } from "@/components/PartnerRequestDialog";
 
@@ -19,12 +19,14 @@ export default function PremiumPage() {
   const { lang } = useLang();
   const hi = lang === "hi";
   const { partners, loaded } = usePartners();
+  const offers = partners.filter((p) => p.offer).sort((a, b) => b.offer!.pct - a.offer!.pct);
   const consultPartners = partners.filter((p) => p.accepts_online_consults);
   const [state, setState] = useState<PremiumState | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [pick, setPick] = useState("");
   const [consultFor, setConsultFor] = useState<{ id: string; name: string } | null>(null);
+  const [visitTo, setVisitTo] = useState<{ id: string; name: string } | null>(null);
 
   const load = useCallback(async () => {
     const r = await fetch("/api/business/premium").then((x) => x.json()).catch(() => null);
@@ -64,13 +66,17 @@ export default function PremiumPage() {
   const rows: Array<[string, string, string]> = hi
     ? [
         ["ऑनलाइन डॉक्टर से बात", `कतार में, ${FREE_CONSULT_MINUTES} मिनट`, `महीने में ${PREMIUM_CONSULTS_PER_MONTH} तुरंत कॉल, ${PREMIUM_CONSULT_MINUTES} मिनट`],
-        ["पार्टनर अस्पताल में अपॉइंटमेंट अनुरोध", "हाँ", "हाँ"],
+        ["पार्टनर अस्पतालों में छूट", "नहीं", "हाँ, जितनी अस्पताल तय करे"],
+        ["पार्टनर अस्पताल में अपॉइंटमेंट अनुरोध", "हाँ", "हाँ, सूची में ऊपर"],
+        ["परिवार के लिए", "हाँ", "हाँ, वही कॉल और छूट"],
         ["Health Check, Asli Kharcha, बिल जाँच", "हाँ", "हाँ"],
         ["आपातकालीन मदद (108/112)", "हमेशा मुफ़्त", "हमेशा मुफ़्त"],
       ]
     : [
-        ["Talk to a doctor online", `Queued, ${FREE_CONSULT_MINUTES} min call`, `${PREMIUM_CONSULTS_PER_MONTH} instant call a month, ${PREMIUM_CONSULT_MINUTES} min`],
-        ["Appointment requests at partner hospitals", "Yes", "Yes"],
+        ["Talk to a doctor online", `Queued, ${FREE_CONSULT_MINUTES} min call`, `${PREMIUM_CONSULTS_PER_MONTH} instant calls a month, ${PREMIUM_CONSULT_MINUTES} min`],
+        ["Discount at partner hospitals", "No", "Yes, set by each hospital"],
+        ["Appointment requests at partner hospitals", "Yes", "Yes, at the top of their list"],
+        ["For your family", "Yes", "Yes, same calls and discounts"],
         ["Health Check, Asli Kharcha, bill check", "Yes", "Yes"],
         ["Emergency help (108/112)", "Always free", "Always free"],
       ];
@@ -90,8 +96,8 @@ export default function PremiumPage() {
         </h1>
         <p className="max-w-2xl text-sm text-slate-600">
           {hi
-            ? "Premium में हर महीने एक बार आप तुरंत किसी पार्टनर अस्पताल के डॉक्टर से ऑनलाइन बात कर सकते हैं। मुफ़्त में भी डॉक्टर से बात होती है, बस कतार में और कम समय के लिए।"
-            : "Premium gives you one instant online call with a partner-hospital doctor every month. Free users can talk to a doctor too, just in a queue and for a shorter call."}
+            ? `हर महीने ${PREMIUM_CONSULTS_PER_MONTH} तुरंत डॉक्टर कॉल, और पार्टनर अस्पतालों में छूट जो सिर्फ़ यहीं मिलती है। मुफ़्त में भी डॉक्टर से बात होती है, बस कतार में और कम समय के लिए।`
+            : `${PREMIUM_CONSULTS_PER_MONTH} instant doctor calls every month, and discounts at partner hospitals that you get only here. Free users can talk to a doctor too, just in a queue and for a shorter call.`}
         </p>
       </header>
 
@@ -123,8 +129,11 @@ export default function PremiumPage() {
             <span className="text-sm font-semibold text-slate-500"> / {hi ? "महीना (डेमो)" : "month (demo)"}</span>
           </p>
           <ul className="space-y-1.5 text-sm text-slate-700">
-            <li className="flex gap-2"><Zap className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />{hi ? `महीने में ${PREMIUM_CONSULTS_PER_MONTH} बार तुरंत डॉक्टर से ऑनलाइन बात` : `${PREMIUM_CONSULTS_PER_MONTH} instant online doctor call every month`}</li>
+            <li className="flex gap-2"><Zap className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />{hi ? `महीने में ${PREMIUM_CONSULTS_PER_MONTH} बार तुरंत डॉक्टर से ऑनलाइन बात` : `${PREMIUM_CONSULTS_PER_MONTH} instant online doctor calls every month`}</li>
             <li className="flex gap-2"><Video className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />{hi ? `${PREMIUM_CONSULT_MINUTES} मिनट तक की कॉल` : `Calls up to ${PREMIUM_CONSULT_MINUTES} minutes`}</li>
+            <li className="flex gap-2"><BadgePercent className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />{hi ? "पार्टनर अस्पतालों में सिर्फ़ Premium वाली छूट" : "Premium-only discounts at partner hospitals"}</li>
+            <li className="flex gap-2"><ArrowUpToLine className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />{hi ? "अपॉइंटमेंट का अनुरोध अस्पताल की सूची में ऊपर" : "Your visit request goes to the top of the hospital's list"}</li>
+            <li className="flex gap-2"><Users className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />{hi ? "पूरे परिवार के लिए एक ही प्लान" : "One plan for your whole family"}</li>
             <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />{hi ? "मुफ़्त प्लान की सभी सुविधाएँ" : "Everything in Free"}</li>
           </ul>
 
@@ -171,6 +180,40 @@ export default function PremiumPage() {
         </p>
       )}
 
+      {/* Discounts, set by the hospitals themselves */}
+      {loaded && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+            <BadgePercent className="h-5 w-5 text-brand-700" />
+            {hi ? "Premium सदस्यों के लिए छूट" : "Discounts for Premium members"}
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            {hi ? "हर अस्पताल अपनी छूट खुद तय करता है। हमारी साइट से अपॉइंटमेंट माँगने पर ही मिलती है।" : "Each hospital sets its own. You get it only when you ask for the visit through our site."}
+          </p>
+          {offers.length === 0 ? (
+            <p className="mt-3 text-sm font-semibold text-slate-700">{hi ? "अभी कोई अस्पताल छूट नहीं दे रहा।" : "No hospital is giving a discount right now."}</p>
+          ) : (
+            <ul className="mt-2 divide-y divide-slate-100">
+              {offers.map((p) => (
+                <li key={p.facility_id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <span className="text-sm">
+                    <span className="block font-bold text-slate-900">{p.display_name}{p.is_demo ? (hi ? " (डेमो)" : " (demo)") : ""}</span>
+                    <span className="font-semibold text-amber-900">{offerText(p.offer!, hi)}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setVisitTo({ id: p.facility_id, name: p.display_name })}
+                    className="min-h-[44px] rounded-xl border border-brand-700 px-4 text-sm font-bold text-brand-700 hover:bg-brand-50"
+                  >
+                    {hi ? "अपॉइंटमेंट माँगें" : "Request appointment"}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
       {/* Talk to a doctor */}
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
@@ -180,8 +223,8 @@ export default function PremiumPage() {
         <p className="text-xs text-slate-600">
           {active
             ? hi
-              ? "आप Premium पर हैं: महीने की एक कॉल तुरंत, लगभग 5 मिनट में। उसके बाद की कॉल कतार में।"
-              : "You're on Premium: one call a month comes in about 5 minutes. After that, calls join the queue."
+              ? `आप Premium पर हैं: महीने की ${PREMIUM_CONSULTS_PER_MONTH} कॉल तुरंत, लगभग 5 मिनट में। उसके बाद की कॉल कतार में।`
+              : `You're on Premium: ${PREMIUM_CONSULTS_PER_MONTH} calls a month come in about 5 minutes. After that, calls join the queue.`
             : hi
               ? `मुफ़्त प्लान: आप कतार में होंगे और ${FREE_CONSULT_MINUTES} मिनट की कॉल मिलेगी।`
               : `Free plan: you join the queue and get a ${FREE_CONSULT_MINUTES}-minute call.`}
@@ -260,6 +303,7 @@ export default function PremiumPage() {
           : "Prototype: no payment is taken and partner hospitals are demo partners. In an emergency, always call 108/112."}
       </p>
 
+      {visitTo && <PartnerRequestDialog hospital={visitTo} kind="appointment" onClose={() => setVisitTo(null)} />}
       {consultFor && (
         <PartnerRequestDialog hospital={consultFor} kind="online_consult" onClose={() => setConsultFor(null)} />
       )}

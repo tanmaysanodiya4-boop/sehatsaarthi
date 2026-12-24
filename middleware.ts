@@ -213,7 +213,8 @@ export async function middleware(req: NextRequest) {
   const session = await verifyTokenAndRole(req);
 
   if (!session.userId) {
-    const loginUrl = new URL("/login", req.url);
+    // Hospitals have their own login page.
+    const loginUrl = new URL(pathname.startsWith("/portal") ? "/hospital/login" : "/login", req.url);
     loginUrl.searchParams.set("next", `${pathname}${search}`);
     if (!session.reachable) {
       loginUrl.searchParams.set("auth_unavailable", "1");

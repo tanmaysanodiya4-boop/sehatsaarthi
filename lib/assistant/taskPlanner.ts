@@ -46,6 +46,8 @@ export interface TaskInput {
   urgent: boolean;
   /** Specialty the symptom engine suggests, used when no problem is named. */
   symptomSpecialty?: string;
+  /** Trusted partner hospitals. Mentioned as partners, and never when the case is urgent. */
+  partners?: Array<{ facility_id: string; is_demo: boolean }>;
 }
 
 const COST_RE = /\b(cost|price|kharch\w*|rate|fees?|charges?|kitne\s+(?:ka|ki|me|mein|paise|rupay\w*|lag\w*)|kitna\s+(?:lag\w*|paisa|kharch\w*|hoga|bill)|kitni\s+fees?|paisa\s+lagega|estimate|how\s+much|bill)\b|खर्च|कीमत|कितने (?:का|की|में|पैसे)|कितना (?:लगेगा|पैसा|होगा)|फीस|रेट/i;
@@ -297,6 +299,12 @@ export function planTask(input: TaskInput): TaskPlan | null {
     const urgentNote = input.urgent ? say("Please see a doctor today. ", "Aaj hi doctor ko dikhaiye. ", "आज ही डॉक्टर को दिखाइए। ") : "";
     const what = problem ? say(`for ${pName}`, `${pName} ke liye`, `${pName} के लिए`) : specialty ? say(`for ${specialty}`, `${specialty} ke liye`, `${specialty} के लिए`) : "";
     const where = (cities[0] ? say(` in ${city}`, `${city} ke `, `${city} के `) : "") + (GOVT_RE.test(text) ? say(" (government)", "sarkari ", "सरकारी ") : "");
+    // One trusted partner in the same city with the same department, always called a partner.
+    const partner = !input.urgent && city && !GOVT_RE.test(text)
+      ? input.partners?.map((p) => ({ demo: p.is_demo, h: index?.list.find((h) => h.id === p.facility_id) }))
+          .find((p) => p.h && p.h.city === city && (!search || p.h.specialties.includes(search)))
+      : undefined;
+    const demo = partner?.demo ? say(" (demo)", " (demo)", " (डेमो)") : "";
     const order = sort === "cheapest" ? say(", cheapest first", ", saste pehle", ", सस्ते पहले") : sort === "rating" ? say(", best quality score first", ", achhe quality score wale pehle", ", अच्छे क्वालिटी स्कोर वाले पहले") : "";
     return make({
       reply: urgentNote + say(
@@ -306,12 +314,19 @@ export function planTask(input: TaskInput): TaskPlan | null {
         (search !== specialty ? say(
           ` My data does not list ${specialty} departments yet, so I am showing ${search}. That doctor can check you first and refer you.`,
           ` Mere data mein abhi ${specialty} department darj nahi hai, isliye ${search} wale dikha raha hoon. Wo doctor pehle dekh kar aage bhej denge.`,
-          ` मेरे डेटा में अभी ${specialty} विभाग दर्ज नहीं है, इसलिए ${search} वाले दिखा रहा हूं। वे डॉक्टर पहले देखकर आगे भेज देंगे।`) : ""),
+          ` मेरे डेटा में अभी ${specialty} विभाग दर्ज नहीं है, इसलिए ${search} वाले दिखा रहा हूं। वे डॉक्टर पहले देखकर आगे भेज देंगे।`) : "") +
+        (partner?.h ? say(
+          ` ${withCity(partner.h)} is our partner hospital${demo}, so you can ask for a visit there in the app.`,
+          ` ${withCity(partner.h)} hamara partner hospital hai${demo}, wahan app se hi appointment maang sakte hain.`,
+          ` ${withCity(partner.h)} हमारा पार्टनर अस्पताल है${demo}, वहां ऐप से ही अपॉइंटमेंट मांग सकते हैं।`) : ""),
       task: {
         kind: "find_care", titleEn: "See hospitals", titleHi: "अस्पताल देखें", autoOpen: true,
         href: query("/find-care", { tab: "hospitals", specialty: search, treatment: treatmentId, city: cities[0], sort, type: GOVT_RE.test(text) ? "government" : undefined }),
       },
-      links: treatmentId ? [{ href: costLink(treatmentId, undefined, cities[0]), labelEn: "See the cost", labelHi: "खर्च देखें" }] : [],
+      links: [
+        ...(partner?.h ? [{ href: query("/find-care", { hospital: partner.h.id, treatment: treatmentId }), labelEn: `Partner: ${shortName(partner.h)}`, labelHi: `पार्टनर: ${shortName(partner.h)}` }] : []),
+        ...(treatmentId ? [{ href: costLink(treatmentId, undefined, cities[0]), labelEn: "See the cost", labelHi: "खर्च देखें" }] : []),
+      ],
       specialty,
     }, { awaiting: undefined });
   }

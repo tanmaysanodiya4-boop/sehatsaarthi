@@ -8,6 +8,9 @@ export const quietBtn =
 export const input =
   "min-h-[46px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-200 disabled:opacity-60";
 
+/** Demo and admin numbers are hidden ("98••••••10") and cannot be called. */
+export const canCall = (phone: string) => !phone.includes("•");
+
 export const inr = (n: number) => Math.round(Number.isFinite(n) ? n : 0).toLocaleString("en-IN");
 
 export function agoText(iso: string | null | undefined, hi: boolean): string {

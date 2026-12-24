@@ -1,8 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Handshake, ShieldCheck, Video } from "lucide-react";
+import { RateVisit } from "@/components/RateVisit";
+import { OfferTag } from "@/components/TrustedPartner";
+import { readOffer } from "@/lib/business";
 import { useLang } from "@/lib/i18n";
 
 interface MyLead {
@@ -15,19 +18,40 @@ interface MyLead {
   consent_text: string;
   created_at: string;
   hospital_name: string;
+  discount_pct: string | null;
+  discount_on: string | null;
+  can_rate: boolean;
+  my_rating: { stars: number; comment: string | null } | null;
 }
+
+const STATUS: Record<string, [string, string]> = {
+  new: ["Sent", "भेजा गया"],
+  contacted: ["Hospital called", "अस्पताल ने कॉल की"],
+  booked: ["Booked", "बुक"],
+  completed: ["Visited", "मिल लिए"],
+  closed: ["Closed", "बंद"],
+};
 
 /** Signed-in patient's requests to partner hospitals, with exactly what they agreed to share. */
 export function MyHospitalRequests() {
   const { lang } = useLang();
   const hi = lang === "hi";
   const [leads, setLeads] = useState<MyLead[]>([]);
-  useEffect(() => {
-    fetch("/api/business/leads")
+  const load = useCallback(() => {
+    fetch("/api/business/leads", { cache: "no-store" })
       .then((r) => r.json())
       .then((d: { leads?: MyLead[] }) => setLeads(d.leads ?? []))
       .catch(() => {});
   }, []);
+  useEffect(load, [load]);
+  // Two visits to one hospital share one rating, so ask only on the newest.
+  const askOn = new Set<string>();
+  const seen = new Set<string>();
+  for (const l of leads) {
+    if (!l.can_rate || seen.has(l.hospital_name)) continue;
+    seen.add(l.hospital_name);
+    askOn.add(l.id);
+  }
 
   return (
     <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -68,12 +92,14 @@ export function MyHospitalRequests() {
                     {l.preferred_date ? ` · ${l.preferred_date}` : ""}
                   </span>
                 )}
-                <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-700">{l.status}</span>
+                <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-700">{STATUS[l.status]?.[hi ? 1 : 0] ?? l.status}</span>
+                {readOffer(l.discount_pct, l.discount_on) && <OfferTag offer={readOffer(l.discount_pct, l.discount_on)!} hi={hi} />}
               </p>
               <p className="mt-1 flex items-start gap-1 text-[11px] text-slate-500">
                 <ShieldCheck className="mt-0.5 h-3 w-3 shrink-0" />
                 {hi ? "आपकी सहमति: " : "You agreed: "}“{l.consent_text}”
               </p>
+              {askOn.has(l.id) && <RateVisit leadId={l.id} hospital={l.hospital_name} mine={l.my_rating} hi={hi} onSaved={load} />}
             </li>
           ))}
         </ul>

@@ -43,6 +43,8 @@ import { LocationChip } from "@/components/LocationChip";
 import { useSituation } from "@/lib/situation";
 import { SituationBar } from "@/components/SituationBar";
 import { useCompare } from "@/lib/compareStore";
+import { usePartners } from "@/components/PartnerRequestDialog";
+import { PatientRating, TrustedTag } from "@/components/TrustedPartner";
 import { useLang } from "@/lib/i18n";
 import { countFacilityEvent } from "@/lib/facilityEvents";
 import {
@@ -335,12 +337,14 @@ function CompareContent() {
     liveFacilities,
   ]);
 
+  const { trustedIds, byId: partnerById, ratings: patientRatings } = usePartners();
   const ranked = useMemo<RankedHospital[]>(() => {
     if (!selectedTreatment || candidates.length === 0) return [];
     return rankHospitals(candidates, selectedTreatment, preferences, {
       useRealCost: useRealCostRanking,
+      trustedIds,
     });
-  }, [candidates, selectedTreatment, preferences, useRealCostRanking]);
+  }, [candidates, selectedTreatment, preferences, useRealCostRanking, trustedIds]);
 
   const topPick = ranked[0];
 
@@ -362,6 +366,15 @@ function CompareContent() {
           {cmp.badges.nearest}
         </span>
       )}
+      {trustedIds.has(item.candidate.hospital.id) && (
+        <TrustedTag hi={lang === "hi"} demo={partnerById.get(item.candidate.hospital.id)?.is_demo ?? true} />
+      )}
+      {item.partnerBonus > 0 && (
+        <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700">
+          {lang === "hi" ? `स्कोर में पार्टनर के +${item.partnerBonus}` : `Score includes +${item.partnerBonus} as partner`}
+        </span>
+      )}
+      {patientRatings[item.candidate.hospital.id] && <PatientRating rating={patientRatings[item.candidate.hospital.id]} hi={lang === "hi"} />}
     </div>
   );
 

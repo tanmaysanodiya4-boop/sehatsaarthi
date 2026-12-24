@@ -41,6 +41,18 @@ href("indore me kidney stone ka hospital dikhao", /find-care.*Urology.*city=Indo
 href("scan my bill", /scan\?mode=bill/);
 href("emergency page kholo", /^\/emergency$/);
 
+// A trusted partner is named only as a partner, only for the right city and department, and never when urgent
+const partners = [{ facility_id: "choithram", is_demo: true }];
+const offer = (text: string, extra = {}) => ask(text, undefined, { partners, ...extra });
+const asked = "indore me dialysis ke liye hospital dikhao";
+assert.match(offer(asked)?.reply ?? "", /Choithram.*partner hospital hai \(demo\)/);
+assert.match(offer(asked)?.links[0]?.href ?? "", /hospital=choithram/);
+assert.doesNotMatch(offer(asked, { urgent: true })?.reply ?? "", /partner/i, "urgent: no partner is pushed");
+assert.doesNotMatch(offer("bhopal me dialysis ke liye hospital dikhao")?.reply ?? "", /partner/i, "other city");
+assert.doesNotMatch(offer("indore me knee replacement ke liye hospital dikhao")?.reply ?? "", /partner/i, "no such department there");
+assert.doesNotMatch(offer("indore me sarkari hospital dikhao dialysis ke liye")?.reply ?? "", /partner/i, "asked for government");
+assert.doesNotMatch(ask(asked)?.reply ?? "", /partner/i, "no partners known");
+
 // Same name in two cities: ask, then finish the task with what was already said
 const which = ask("mujhe dialysis bansal hospital me karwana hai");
 assert.equal(which?.task, undefined);

@@ -1,5 +1,6 @@
 import type { Hospital, Treatment } from "./types";
 import type { Lang } from "./i18n";
+import { PARTNER_BOOST_POINTS } from "./business";
 
 export interface PreferenceSliders {
   lowCost: number; // 0-5
@@ -69,6 +70,8 @@ export interface RankedHospital {
   matchedFacilities: string[];
   missingFacilities: string[];
   hasSpecialty: boolean;
+  /** Points added because the hospital is a trusted partner. Always shown on screen. */
+  partnerBonus: number;
   badges: {
     bestValue: boolean;
     lowestCost: boolean;
@@ -372,7 +375,7 @@ export function rankHospitals(
   candidates: CompareCandidate[],
   treatment: Treatment,
   preferences: PreferenceSliders = DEFAULT_PREFERENCES,
-  options?: { useRealCost?: boolean }
+  options?: { useRealCost?: boolean; trustedIds?: ReadonlySet<string> }
 ): RankedHospital[] {
   if (candidates.length === 0) return [];
 
@@ -449,7 +452,9 @@ export function rankHospitals(
       normalized.emergency * weights.emergency +
       normalized.specialty * weights.specialty;
 
-    const totalScore = Math.round(weightedSum * 1000) / 10;
+    // Only a partner that has the right department gets the small boost.
+    const partnerBonus = hasSpecialty && options?.trustedIds?.has(candidate.hospital.id) ? PARTNER_BOOST_POINTS : 0;
+    const totalScore = Math.min(100, Math.round(weightedSum * 1000 + partnerBonus * 10) / 10);
 
     return {
       candidate,
@@ -461,6 +466,7 @@ export function rankHospitals(
       matchedFacilities,
       missingFacilities,
       hasSpecialty,
+      partnerBonus,
       badges: {
         bestValue: false,
         lowestCost: effectiveCost === minCost,

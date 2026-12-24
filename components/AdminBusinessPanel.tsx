@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { planById } from "@/lib/business";
+import { offerText, planById, type PremiumOffer, type RatingSummary } from "@/lib/business";
 import { agoText, card, inr, input, primaryBtn, quietBtn } from "@/components/hospital/ui";
 
 interface HospitalRow {
@@ -18,6 +18,9 @@ interface HospitalRow {
   opened: number;
   asked: number;
   waiting: number;
+  trusted: boolean;
+  offer: PremiumOffer | null;
+  rating: RatingSummary | null;
 }
 interface MessageRow { id: string; hospital: string | null; subject: string; body: string; status: string; reply: string | null; created_at: string }
 interface ApplicationRow {
@@ -162,6 +165,11 @@ export function AdminBusinessPanel({ view }: { view: "hospitals" | "messages" })
                     {inr(h.opened)} page views · {inr(h.asked)} requests
                     {h.waiting > 0 && <strong className="text-amber-900"> · {h.waiting} not called yet</strong>}
                     {h.staff === 0 && " · no staff login"}
+                  </p>
+                  <p className="mt-1 text-sm text-slate-700">
+                    {h.rating ? `★ ${h.rating.avg.toFixed(1)} from ${h.rating.count} ${h.rating.count === 1 ? "patient" : "patients"}` : "No ratings yet"}
+                    {h.offer && ` · Premium: ${offerText(h.offer, false)}`}
+                    {h.status === "active" && !h.trusted && <strong className="text-red-700"> · trusted tag removed, low ratings</strong>}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">

@@ -81,6 +81,8 @@ const EXISTING_ROUTES = new Set<string>([
   "/signup",
   "/reset-password",
   "/hospital/register",
+  "/hospital/login",
+  "/hospital/demo",
   "/portal",
   "/admin",
 ]);
@@ -613,7 +615,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isTeam = authUser?.role === "hospital_staff" || authUser?.role === "admin";
   const teamHome = authUser?.role === "admin" ? "/admin" : "/portal";
 
-  const workspace = pathname?.match(/^\/(portal|admin)(\/|$)/)?.[1];
+  const workspace = pathname?.match(/^\/(portal|admin|hospital)(\/|$)/)?.[1];
   if (workspace) {
     return (
       <div className="flex min-h-screen flex-col overflow-x-clip bg-cream text-slate-900">
@@ -621,6 +623,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           area={workspace === "admin" || authUser?.role === "admin" ? "admin" : "hospital"}
           hi={lang === "hi"}
           brand={t.brandName}
+          signedIn={Boolean(authUser)}
+          hasDashboard={isTeam}
           onSignOut={handleSignOut}
         />
         <main className="mx-auto w-full max-w-shell flex-1 px-3 py-5 sm:px-6 md:py-8 lg:px-8">
@@ -1213,15 +1217,15 @@ export function AppShell({ children }: { children: ReactNode }) {
               </button>
             )}
             {!isTeam && <Link
-              href="/hospital/register"
+              href="/hospital/login"
               onClick={() => setDashboardOpen(false)}
               className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/10 px-3 py-2 text-[11px] font-semibold text-brand-200/80 hover:bg-white/5"
             >
               <Building2 className="h-3.5 w-3.5" />
               <span>
                 {lang === "hi"
-                  ? "अस्पताल लिस्टिंग का दावा करें"
-                  : "Claim Hospital Listing"}
+                  ? "अस्पताल लॉगिन"
+                  : "Hospital login"}
               </span>
             </Link>}
           </div>

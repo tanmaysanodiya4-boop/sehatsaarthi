@@ -132,7 +132,7 @@ function SignupContent() {
               <Notice kind="error">
                 {AUTH_ERRORS[error][l]}{" "}
                 {error === "cannot_create" && (
-                  <Link href={hospital ? "/login?next=/hospital/register" : "/login"} className="font-extrabold underline">
+                  <Link href={hospital ? "/hospital/login?next=/hospital/register" : "/login"} className="font-extrabold underline">
                     {hi ? "साइन इन" : "Sign in"}
                   </Link>
                 )}
@@ -235,7 +235,7 @@ function SignupContent() {
             <Link
               href={
                 hospital
-                  ? "/login?next=/hospital/register"
+                  ? "/hospital/login?next=/hospital/register"
                   : nextUrl
                   ? `/login?next=${encodeURIComponent(nextUrl)}`
                   : "/login"

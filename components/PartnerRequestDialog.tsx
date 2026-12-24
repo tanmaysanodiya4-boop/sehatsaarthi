@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Loader2, ShieldCheck, X } from "lucide-react";
+import { CheckCircle2, Crown, Loader2, ShieldCheck, X } from "lucide-react";
 import { useLang } from "@/lib/i18n";
-import { consentText, consentTextHi } from "@/lib/business";
+import { consentText, consentTextHi, offerText, type PremiumOffer, type RatingSummary } from "@/lib/business";
 
 export interface PartnerHospital {
   facility_id: string;
@@ -13,18 +13,23 @@ export interface PartnerHospital {
   plan: string;
   accepts_online_consults: boolean;
   is_demo: boolean;
+  trusted: boolean;
+  offer: PremiumOffer | null;
 }
 
-/** Active partner hospitals (public list). Empty when the DB is offline. */
+/** Active partner hospitals and patient ratings (public list). Empty when the DB is offline. */
 export function usePartners() {
   const [partners, setPartners] = useState<PartnerHospital[]>([]);
+  const [ratings, setRatings] = useState<Record<string, RatingSummary>>({});
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     let alive = true;
     fetch("/api/business/partners")
       .then((r) => r.json())
-      .then((d: { partners?: PartnerHospital[] }) => {
-        if (alive) setPartners(d.partners ?? []);
+      .then((d: { partners?: PartnerHospital[]; ratings?: Record<string, RatingSummary> }) => {
+        if (!alive) return;
+        setPartners(d.partners ?? []);
+        setRatings(d.ratings ?? {});
       })
       .catch(() => {})
       .finally(() => alive && setLoaded(true));
@@ -32,7 +37,10 @@ export function usePartners() {
       alive = false;
     };
   }, []);
-  return { partners, loaded, partnerIds: new Set(partners.map((p) => p.facility_id)) };
+  return useMemo(() => {
+    const byId = new Map(partners.map((p) => [p.facility_id, p]));
+    return { partners, ratings, loaded, byId, partnerIds: new Set(byId.keys()), trustedIds: new Set(partners.filter((p) => p.trusted).map((p) => p.facility_id)) };
+  }, [partners, ratings, loaded]);
 }
 
 interface Props {
@@ -48,6 +56,7 @@ interface Result {
   kind: string;
   consult: { tier: string; minutes: number; waitEn: string; waitHi: string } | null;
   premiumUsed?: boolean;
+  offer?: PremiumOffer | null;
   queuePosition: number | null;
 }
 
@@ -66,6 +75,18 @@ export function PartnerRequestDialog({ hospital, kind, department, treatmentId, 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Result | null>(null);
+  const offer = usePartners().byId.get(hospital.id)?.offer ?? null;
+  const [premium, setPremium] = useState(false);
+  useEffect(() => {
+    fetch("/api/business/premium")
+      .then((r) => r.json())
+      .then((d: { active?: boolean }) => {
+        // The consent sentence changes with the plan, so a tick given before must be given again.
+        if (d.active) setConsent(false);
+        setPremium(Boolean(d.active));
+      })
+      .catch(() => {});
+  }, []);
   const firstRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -99,6 +120,7 @@ export function PartnerRequestDialog({ hospital, kind, department, treatmentId, 
           treatmentId,
           reason,
           consent: true,
+          sharePremium: premium,
         }),
       });
       const data = await res.json();
@@ -158,6 +180,12 @@ export function PartnerRequestDialog({ hospital, kind, department, treatmentId, 
                 ? `${done.hospitalName} को आपका नाम, फ़ोन और अनुरोध मिल गया है। वे सीधे आपसे संपर्क करेंगे।`
                 : `${done.hospitalName} now has your name, phone and request. They will contact you directly.`}
             </p>
+            {done.offer && (
+              <p className="flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900">
+                <Crown className="h-4 w-4 shrink-0" aria-hidden />
+                {hi ? `आपकी Premium छूट: ${offerText(done.offer, true)}। अस्पताल को पता है।` : `Your Premium discount: ${offerText(done.offer, false)}. The hospital can see it.`}
+              </p>
+            )}
             {done.consult && (
               <div
                 className={`rounded-xl px-3 py-2 text-xs font-semibold ${
@@ -166,7 +194,7 @@ export function PartnerRequestDialog({ hospital, kind, department, treatmentId, 
               >
                 {hi ? done.consult.waitHi : done.consult.waitEn}
                 {done.queuePosition ? ` · ${hi ? "कतार में स्थान" : "Queue position"} ${done.queuePosition}` : ""}
-                {done.premiumUsed && (hi ? " · इस महीने की तुरंत कॉल इस्तेमाल हो चुकी है।" : " · You have used this month's instant call.")}
+                {done.premiumUsed && (hi ? " · इस महीने की तुरंत कॉल इस्तेमाल हो चुकी हैं।" : " · You have used this month's instant calls.")}
                 {done.consult.tier === "free" && !done.premiumUsed && (
                   <>
                     {" · "}
@@ -241,6 +269,21 @@ export function PartnerRequestDialog({ hospital, kind, department, treatmentId, 
               />
             </label>
 
+            {premium ? (
+              <p className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-xs font-bold text-amber-900">
+                <Crown className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
+                <span>
+                  {offer && (hi ? `आपकी Premium छूट: ${offerText(offer, true)}। ` : `Your Premium discount: ${offerText(offer, false)}. `)}
+                  {hi ? "आपका अनुरोध सूची में ऊपर जाएगा।" : "Your request goes to the top of their list."}
+                </span>
+              </p>
+            ) : offer && (
+              <p className="rounded-xl bg-amber-50 px-3 py-2.5 text-xs font-semibold text-amber-900">
+                {hi ? `Premium सदस्यों को यहाँ ${offerText(offer, true)} मिलती है। ` : `Premium members get ${offerText(offer, false)} here. `}
+                <Link href="/premium" className="font-bold underline">{hi ? "Premium देखें" : "See Premium"}</Link>
+              </p>
+            )}
+
             <label className="flex items-start gap-2 rounded-xl border border-brand-200 bg-brand-50/60 p-3 text-xs text-slate-800">
               <input
                 type="checkbox"
@@ -250,7 +293,7 @@ export function PartnerRequestDialog({ hospital, kind, department, treatmentId, 
               />
               <span>
                 <ShieldCheck className="mr-1 inline h-3.5 w-3.5 text-brand-700" aria-hidden />
-                {hi ? consentTextHi(hospital.name) : consentText(hospital.name)}
+                {hi ? consentTextHi(hospital.name, premium) : consentText(hospital.name, premium)}
               </span>
             </label>
 

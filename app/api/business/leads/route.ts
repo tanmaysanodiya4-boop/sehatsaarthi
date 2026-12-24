@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { queryDb } from "@/lib/db";
 import { getServerAuthUser } from "@/lib/supabase/server";
 import { checkActionRateLimit, extractClientIp } from "@/lib/authSecurity";
-import { cleanText, consentText, consultTerms, PREMIUM_CONSULTS_PER_MONTH, normalizeIndianMobile } from "@/lib/business";
-import { loadActivePartner, loadPremium, premiumConsultsUsed } from "@/lib/businessServer";
+import { cleanText, consentText, consultTerms, PREMIUM_CONSULTS_PER_MONTH, PREMIUM_VISIT_PRIORITY, normalizeIndianMobile, readOffer } from "@/lib/business";
+import { loadActivePartner, loadPremium, premiumConsultsUsed, VISITED_SQL } from "@/lib/businessServer";
 
 /**
  * POST /api/business/leads
@@ -61,16 +61,19 @@ export async function POST(req: NextRequest) {
   const treatmentId = cleanText(body.treatmentId, 40);
   const reason = cleanText(body.reason, 400);
 
-  const premium = kind === "online_consult" && user ? (await loadPremium(user.id)).active : false;
-  const premiumUsed = premium && user ? (await premiumConsultsUsed(user.id)) >= PREMIUM_CONSULTS_PER_MONTH : false;
+  const premium = user ? (await loadPremium(user.id)).active : false;
+  // The hospital learns about the membership only when the patient agreed to the sentence that says so.
+  const shared = premium && body.sharePremium === true;
+  const offer = shared ? readOffer(partner.pct, partner.pct_on) : null;
+  const premiumUsed = kind === "online_consult" && premium && user ? (await premiumConsultsUsed(user.id)) >= PREMIUM_CONSULTS_PER_MONTH : false;
   const terms = kind === "online_consult" ? consultTerms(premium && !premiumUsed) : null;
 
   const res = await queryDb<{ id: string; created_at: string }>(
     `INSERT INTO public.hospital_leads
        (facility_id, user_id, kind, patient_name, patient_phone, preferred_date, department, treatment_id, reason,
-        consult_tier, consult_minutes, priority, consent_share, consent_text)
+        consult_tier, consult_minutes, priority, consent_share, consent_text${offer ? ", discount_pct, discount_on" : ""})
      VALUES ($1, $2::uuid, $3, $4, $5, NULLIF($6,''), NULLIF($7,''), NULLIF($8,''), NULLIF($9,''),
-        $10, $11, $12, TRUE, $13)
+        $10, $11, $12, TRUE, $13${offer ? ", $14, $15" : ""})
      RETURNING id::text, created_at::text;`,
     [
       partner.facility_id,
@@ -82,10 +85,11 @@ export async function POST(req: NextRequest) {
       department,
       treatmentId,
       reason,
-      terms?.tier ?? null,
+      terms?.tier ?? (shared ? "premium" : null),
       terms?.minutes ?? null,
-      terms?.priority ?? 0,
-      consentText(partner.display_name),
+      terms?.priority ?? (shared ? PREMIUM_VISIT_PRIORITY : 0),
+      consentText(partner.display_name, shared),
+      ...(offer ? [offer.pct, offer.on] : []),
     ]
   );
   if (!res.ok) {
@@ -110,6 +114,7 @@ export async function POST(req: NextRequest) {
     kind,
     consult: terms,
     premiumUsed,
+    offer,
     queuePosition,
   });
 }
@@ -118,12 +123,27 @@ export async function POST(req: NextRequest) {
 export async function GET() {
   const user = await getServerAuthUser();
   if (!user) return NextResponse.json({ leads: [] });
-  const res = await queryDb(
-    `SELECT l.id::text, l.kind, l.status, l.preferred_date, l.department, l.reason, l.consult_tier,
-            l.consult_minutes, l.consent_text, l.created_at, p.display_name AS hospital_name
+  const [res, mine] = await Promise.all([
+    queryDb<{ facility_id: string; visited: boolean }>(
+    `SELECT l.id::text, l.facility_id, l.kind, l.status, l.preferred_date, l.department, l.reason, l.consult_tier,
+            l.consult_minutes, l.consent_text, l.created_at, p.display_name AS hospital_name,
+            to_jsonb(l)->>'discount_pct' AS discount_pct, to_jsonb(l)->>'discount_on' AS discount_on,
+            ${VISITED_SQL} AS visited
      FROM public.hospital_leads l JOIN public.partner_hospitals p ON p.facility_id = l.facility_id
      WHERE l.user_id = $1::uuid ORDER BY l.created_at DESC LIMIT 50;`,
     [user.id]
-  );
-  return NextResponse.json({ leads: res.ok ? res.rows : [] });
+    ),
+    queryDb<{ facility_id: string; stars: number; comment: string | null }>(
+      `SELECT facility_id, stars, comment FROM public.hospital_ratings WHERE user_id = $1::uuid;`,
+      [user.id]
+    ),
+  ]);
+  const rated = new Map((mine.ok ? mine.rows : []).map((r) => [r.facility_id, { stars: r.stars, comment: r.comment }]));
+  return NextResponse.json({
+    leads: (res.ok ? res.rows : []).map(({ visited, ...l }) => ({
+      ...l,
+      can_rate: visited && mine.ok && user.role === "patient",
+      my_rating: rated.get(l.facility_id) ?? null,
+    })),
+  });
 }

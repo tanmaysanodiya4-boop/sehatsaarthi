@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { CheckCircle2, MapPin, PhoneCall } from "lucide-react";
 import type { SectionProps } from "./types";
-import { agoText, card, quietBtn } from "./ui";
+import { agoText, canCall, card, quietBtn } from "./ui";
 
 const CONDITION: Record<string, { en: string; hi: string }> = {
   cardiac: { en: "Heart / chest pain", hi: "दिल / सीने में दर्द" },
@@ -54,7 +54,7 @@ export function EmergencySection({ portal, hi, mode, busy, savePortal }: Section
             {a.notes_short && <p className="text-sm text-slate-800">{a.notes_short}</p>}
             <div className="flex flex-wrap gap-2">
               {a.contact_phone?.trim() &&
-                (mode === "hospital" ? (
+                (mode === "hospital" && canCall(a.contact_phone) ? (
                   <a href={`tel:${a.contact_phone}`} className={quietBtn}><PhoneCall className="h-4 w-4" /> {a.contact_phone}</a>
                 ) : (
                   <span className={quietBtn}><PhoneCall className="h-4 w-4" /> {a.contact_phone}</span>
