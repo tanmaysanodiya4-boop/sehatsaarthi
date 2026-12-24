@@ -49,19 +49,20 @@ export default function AssistantMemoryDrawer({
   return (
     <section
       aria-label={copy.privacyBarTitle}
-      className="rounded-2xl border border-slate-200/80 bg-white shadow-sm"
+      className="rounded-2xl border border-slate-200/80 bg-white"
     >
       {/* Compact Header Summary Row */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-1.5 sm:px-5 sm:py-3">
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
-          className="inline-flex min-h-[40px] items-center gap-2 text-left text-xs font-bold text-slate-800 sm:text-sm"
+          className="flex min-h-[44px] flex-1 items-center gap-2.5 text-left text-sm font-semibold text-slate-800 sm:flex-none"
         >
           <ShieldCheck className="h-4 w-4 shrink-0 text-brand-700" />
-          <span>{copy.privacyBarTitle}</span>
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+          <span className="max-sm:hidden">{copy.privacyBarTitle}</span>
+          <span className="flex-1 sm:hidden">{lang === "hi" ? "गोपनीयता" : "Privacy"}</span>
+          <span className="whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-2xs font-semibold text-slate-600">
             {prefs.localMemoryConsent
               ? lang === "hi"
                 ? "मेमोरी चालू"
@@ -71,7 +72,7 @@ export default function AssistantMemoryDrawer({
               : "Memory Off"}
           </span>
           <span
-            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+            className={`whitespace-nowrap rounded-full px-2 py-0.5 text-2xs font-semibold ${
               prefs.cloudAiConsent
                 ? "bg-brand-50 text-brand-700 ring-1 ring-brand-200"
                 : "bg-slate-100 text-slate-600"
@@ -86,7 +87,7 @@ export default function AssistantMemoryDrawer({
           )}
         </button>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={`flex-wrap items-center gap-2 pb-2 sm:flex sm:pb-0 ${expanded || inspection.hasStoredData || prefs.localMemoryConsent ? "flex" : "hidden"}`}>
           <button
             type="button"
             onClick={() => {
@@ -239,7 +240,7 @@ export default function AssistantMemoryDrawer({
                 )}
               </div>
               {inspection.turnsPreview.length > 0 && (
-                <ul className="max-h-36 space-y-1 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2.5 text-[11px]">
+                <ul className="max-h-36 space-y-1 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2.5 text-2xs">
                   {inspection.turnsPreview.map((item, idx) => (
                     <li key={idx} className="leading-relaxed">
                       <strong className="uppercase text-slate-500">

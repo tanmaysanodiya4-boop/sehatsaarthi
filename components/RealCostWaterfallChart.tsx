@@ -241,7 +241,7 @@ export function RealCostWaterfallChart({
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/90 px-3.5 py-2.5 text-xs">
         <div className="flex flex-wrap items-center gap-3">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            <span className="text-2xs font-bold uppercase tracking-wider text-slate-500">
               {labels.sticker}
             </span>
             <div className="font-bold text-slate-800">{formatInr(sticker)}</div>
@@ -250,7 +250,7 @@ export function RealCostWaterfallChart({
             →
           </span>
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-brand-700">
+            <span className="text-2xs font-bold uppercase tracking-wider text-brand-700">
               {labels.real}
             </span>
             <div className="font-extrabold text-brand-700">
@@ -258,7 +258,7 @@ export function RealCostWaterfallChart({
             </div>
           </div>
           <span
-            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-bold ${
               isNetSaving
                 ? "bg-emerald-100 text-emerald-800"
                 : "bg-amber-100 text-amber-900"
@@ -279,7 +279,7 @@ export function RealCostWaterfallChart({
         <div
           role="group"
           aria-label="Chart display mode"
-          className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-[11px] font-bold"
+          className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-2xs font-bold"
         >
           <button
             type="button"
@@ -383,7 +383,7 @@ export function RealCostWaterfallChart({
                           {formatInr(Math.abs(pt.signedDelta))}
                         </span>
                       </div>
-                      <div className="mt-0.5 flex items-center justify-between gap-4 border-t border-slate-700/80 pt-1 text-[11px]">
+                      <div className="mt-0.5 flex items-center justify-between gap-4 border-t border-slate-700/80 pt-1 text-2xs">
                         <span className="text-slate-400">Running cost</span>
                         <span className="font-bold text-white">
                           {formatInr(pt.balance)}
@@ -475,7 +475,7 @@ export function RealCostWaterfallChart({
                         {pt.kind === "drop" ? "−" : pt.kind === "rise" ? "+" : ""}
                         {formatInr(Math.abs(pt.signedDelta))}
                       </div>
-                      <div className="text-[11px] text-slate-300">
+                      <div className="text-2xs text-slate-300">
                         Running cost: {formatInr(pt.balance)}
                       </div>
                     </div>
@@ -514,7 +514,7 @@ export function RealCostWaterfallChart({
                   : "border-slate-200 bg-slate-50/60"
               }`}
             >
-              <div className="truncate text-[11px] font-medium text-slate-600">
+              <div className="truncate text-2xs font-medium text-slate-600">
                 {pt.fullLabel}
               </div>
               <div

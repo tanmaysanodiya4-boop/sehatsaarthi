@@ -37,7 +37,7 @@ export function EmergencyHospitalPrefs({ lang }: { lang: "en" | "hi" }) {
             ({prefs.length}/{MAX_EMERGENCY_PREFS})
           </span>
         </p>
-        <p className="mt-0.5 text-[11px] text-slate-600">
+        <p className="mt-0.5 text-2xs text-slate-600">
           {hi
             ? "ये अस्पताल हर अलर्ट में सबसे पहले शामिल होंगे। सिर्फ़ इसी डिवाइस पर सेव होते हैं।"
             : "These always get your alert first, along with the nearest hospitals. Saved on this device only."}

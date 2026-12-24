@@ -81,7 +81,7 @@ export default function InsightsMap({
         })}
       </MapContainer>
 
-      <div className="pointer-events-none absolute bottom-3 left-3 z-20 flex flex-wrap gap-2 rounded-xl bg-white/95 px-3 py-1.5 text-[11px] font-medium text-slate-700 shadow-sm ring-1 ring-slate-200">
+      <div className="pointer-events-none absolute bottom-3 left-3 z-20 flex flex-wrap gap-2 rounded-xl bg-white/95 px-3 py-1.5 text-2xs font-medium text-slate-700 shadow-sm ring-1 ring-slate-200">
         <span className="inline-flex items-center gap-1">
           <span className="h-2.5 w-2.5 rounded-full bg-brand-700" /> Has Medical College
         </span>

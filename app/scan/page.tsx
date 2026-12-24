@@ -374,7 +374,7 @@ function ScanContent() {
       {/* Sample Document Privacy Banner (Preserved Safety Rule) */}
       <div
         role="note"
-        className="flex items-start gap-3 rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-xs font-bold text-amber-950 sm:text-sm"
+        className="flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3.5 text-sm font-semibold text-amber-950"
       >
         <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
         <span>
@@ -385,34 +385,34 @@ function ScanContent() {
       </div>
 
       {/* Shared Situation Bar (compact in report mode, full in bill mode) */}
-      <SituationBar compact={mode === "report"} />
+      <SituationBar compact={mode === "report"} className={mode === "report" ? "max-sm:hidden" : ""} />
 
       {/* Header + 2-Mode Switch */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
+      <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center sm:rounded-2xl sm:border sm:border-slate-200 sm:bg-white sm:p-6">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
             {lang === "hi"
-              ? "स्कैन: मेडिकल रिपोर्ट और अस्पताल बिल जांच"
-              : "Scan: Medical Report & Hospital Bill Check"}
+              ? "रिपोर्ट या बिल जाँचें"
+              : "Check a report or bill"}
           </h1>
-          <p className="mt-1 text-xs text-slate-600 sm:text-sm">
+          <p className="mt-1.5 text-sm text-slate-600">
             {lang === "hi"
-              ? "एक ही गोपनीयता-प्रथम स्कैनर में लैब रिपोर्ट या अस्पताल बिल की जांच करें।"
-              : "One privacy-first scanner running entirely in your browser."}
+              ? "फ़ोटो आपके फ़ोन या कंप्यूटर से बाहर नहीं जाती।"
+              : "The photo never leaves your device."}
           </p>
         </div>
 
         <div
           role="tablist"
           aria-label="Scan mode"
-          className="grid grid-cols-2 gap-1.5 rounded-2xl border border-slate-200 bg-slate-100 p-1.5 shrink-0"
+          className="grid shrink-0 grid-cols-2 gap-1.5 rounded-2xl bg-slate-200/60 p-1.5"
         >
           <button
             type="button"
             role="tab"
             aria-selected={mode === "report"}
             onClick={() => switchMode("report")}
-            className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold transition ${
+            className={`inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 text-sm font-bold transition sm:px-5 ${
               mode === "report"
                 ? "bg-brand-700 text-white shadow-xs"
                 : "text-slate-700 hover:bg-white/70"
@@ -426,7 +426,7 @@ function ScanContent() {
             role="tab"
             aria-selected={mode === "bill"}
             onClick={() => switchMode("bill")}
-            className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold transition ${
+            className={`inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 text-sm font-bold transition sm:px-5 ${
               mode === "bill"
                 ? "bg-brand-700 text-white shadow-xs"
                 : "text-slate-700 hover:bg-white/70"
@@ -482,9 +482,9 @@ function ScanContent() {
           )}
 
           {/* Editable Report Values Table */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-slate-900">
+          <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-bold text-slate-900">
                 {rp.editableTitle}
               </h2>
               <button
@@ -574,7 +574,7 @@ function ScanContent() {
                       </td>
                       <td className="px-2 py-2">
                         <span
-                          className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ring-1 ${
+                          className={`inline-flex rounded-full px-2.5 py-0.5 text-2xs font-bold uppercase ring-1 ${
                             REPORT_BADGES[item.status]
                           }`}
                         >
@@ -638,7 +638,7 @@ function ScanContent() {
                         {f.normalizedName}: {f.value} {f.unit}
                       </span>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ring-1 ${
+                        className={`rounded-full px-2 py-0.5 text-2xs font-bold uppercase ring-1 ${
                           REPORT_BADGES[f.status]
                         }`}
                       >
@@ -931,7 +931,7 @@ function ScanContent() {
                       </td>
                       <td className="px-2 py-2">
                         <span
-                          className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ring-1 ${
+                          className={`inline-flex rounded-full px-2 py-0.5 text-2xs font-bold uppercase ring-1 ${
                             BILL_BADGES[row.status]
                           }`}
                         >

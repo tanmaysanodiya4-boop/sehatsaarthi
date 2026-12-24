@@ -38,15 +38,21 @@ const config: Config = {
       },
       keyframes: {
         "page-in": {
-          "0%": { opacity: "0", transform: "translateY(12px)" },
+          "0%": { opacity: "0", transform: "translateY(6px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
       },
       animation: {
-        "page-in": "page-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards",
+        "page-in": "page-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards",
       },
       maxWidth: {
         shell: "1440px",
+      },
+      // Comfortable reading sizes. Nothing on the site is smaller than 12px.
+      fontSize: {
+        "2xs": ["0.75rem", { lineHeight: "1.15rem" }],
+        xs: ["0.8125rem", { lineHeight: "1.3rem" }],
+        sm: ["0.9375rem", { lineHeight: "1.5rem" }],
       },
       fontFamily: {
         display: ["var(--font-display)", "var(--font-devanagari)", "Georgia", "serif"],

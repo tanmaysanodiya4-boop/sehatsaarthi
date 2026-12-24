@@ -11,13 +11,11 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  IndianRupee,
   Info,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
   TrendingDown,
-  Users,
   Wallet,
   Calculator,
 } from "lucide-react";
@@ -55,6 +53,7 @@ import {
   HospitalPicker,
 } from "@/components/HospitalPicker";
 import { SituationBar } from "@/components/SituationBar";
+import { PhoneFold } from "@/components/PhoneFold";
 
 type CostViewTab = "sticker" | "real" | "cities";
 
@@ -440,12 +439,12 @@ function MergedCostContent() {
 
   return (
     <div className="min-w-0 space-y-6">
-      {/* Shared Situation Bar */}
-      <SituationBar />
+      {/* Shared Situation Bar. On phones the form below has the same choices. */}
+      <SituationBar className="max-sm:hidden" />
 
       {/* Page Title */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
-        <div className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3.5 py-1 text-xs font-semibold text-brand-700 ring-1 ring-brand-200">
+      <div className="sm:rounded-2xl sm:border sm:border-slate-200/80 sm:bg-white sm:p-6">
+        <div className="hidden items-center sm:inline-flex gap-2 rounded-full bg-brand-50 px-3.5 py-1 text-xs font-semibold text-brand-700 ring-1 ring-brand-200">
           <Sparkles className="h-3.5 w-3.5" />
           <span>
             {lang === "hi"
@@ -458,15 +457,14 @@ function MergedCostContent() {
             </span>
           )}
         </div>
-        <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-          {lang === "hi"
-            ? "असली खर्च: अनुमान और वास्तविक लागत"
-            : "Asli Kharcha: Cost Estimator & Real Cost"}
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:mt-2.5 sm:text-3xl">
+          {lang === "hi" ? "असली खर्च" : "Asli Kharcha"}
+          <span className="max-sm:hidden">{lang === "hi" ? ": अनुमान और वास्तविक लागत" : ": what treatment will really cost"}</span>
         </h1>
-        <p className="mt-1.5 max-w-3xl text-xs leading-relaxed text-slate-600 sm:text-sm">
+        <p className="mt-1.5 max-w-3xl text-sm text-slate-600">
           {lang === "hi"
-            ? "एक ही फॉर्म से अस्पताल का अनुमानित बिल (Sticker Price), आयुष्मान/जन औषधि कटौती, यात्रा, ठहरने व खाने के खर्च के बाद असली खर्च देखें।"
-            : "One unified calculator for ML hospital sticker estimates, PM-JAY & Jan Aushadhi reductions, and travel, food and lodging costs."}
+            ? "अस्पताल का बिल, योजना की छूट, और आने-जाने, रहने-खाने का खर्च। सब जोड़कर।"
+            : "Hospital bill, minus schemes, plus travel, food and stay."}
         </p>
       </div>
 
@@ -475,44 +473,43 @@ function MergedCostContent() {
         <section className="rounded-2xl border border-brand-200 bg-gradient-to-br from-brand-700 to-brand-800 p-5 text-white shadow-md sm:p-6">
           <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
             <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-brand-100">
-                <span>{calcTreatment?.name}</span>
-                <span>·</span>
-                <span>{calcHospital?.name}</span>
-                <span>·</span>
-                <span>{cp.roomTypes[situation.roomType]}</span>
+              <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-brand-100">
+                <span>
+                  {[calcTreatment?.name, calcHospital?.name, cp.roomTypes[situation.roomType]].filter(Boolean).join(" · ")}
+                </span>
                 {realResult.pmjayEmpanelled && (
-                  <span className="rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-100 ring-1 ring-emerald-300/40">
+                  <span className="rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-2xs font-bold text-emerald-100 ring-1 ring-emerald-300/40">
                     PM-JAY Empanelled
                   </span>
                 )}
               </div>
 
-              <div className="flex flex-wrap items-baseline gap-2.5 text-2xl font-extrabold sm:text-3xl">
-                <span className="text-brand-200 line-through decoration-white/60 text-lg sm:text-xl">
-                  {lang === "hi" ? "अनुमानित बिल" : "Sticker price"}{" "}
-                  {formatInr(realResult.stickerPrice.expected)}
-                </span>
-                <span aria-hidden="true">→</span>
-                <span>
-                  {lang === "hi" ? "आपका संभावित असली खर्च" : "Your likely real cost"}{" "}
+              <div className="pt-2">
+                <p className="text-base font-semibold text-white">
+                  {lang === "hi" ? "आपका संभावित असली खर्च" : "Your likely real cost"}
+                </p>
+                <p className="mt-1 text-[1.7rem] font-extrabold leading-tight sm:text-4xl">
                   {formatInr(realResult.realOutOfPocket.low)} –{" "}
                   {formatInr(
                     worstCase
                       ? realResult.realOutOfPocket.p90
                       : realResult.realOutOfPocket.high
                   )}
-                </span>
+                </p>
+                <p className="mt-2 text-sm text-brand-100">
+                  {lang === "hi" ? "अस्पताल का बिल" : "Hospital bill"}{" "}
+                  <span className="line-through decoration-white/60">{formatInr(realResult.stickerPrice.expected)}</span>
+                </p>
               </div>
 
-              <p className="text-xs text-brand-100">
+              <p className="text-sm text-brand-100 max-sm:hidden">
                 {lang === "hi"
-                  ? `अपेक्षित (P50): ${formatInr(realResult.realOutOfPocket.expected)} · दूरी: ${realResult.distanceKm} किमी (${realResult.homeTownName} से)`
-                  : `Expected (P50): ${formatInr(realResult.realOutOfPocket.expected)} · Travel from ${realResult.homeTownName}: ${realResult.distanceKm} km`}
+                  ? `सबसे संभावित: ${formatInr(realResult.realOutOfPocket.expected)} · दूरी: ${realResult.distanceKm} किमी (${realResult.homeTownName} से)`
+                  : `Most likely: ${formatInr(realResult.realOutOfPocket.expected)} · Travel from ${realResult.homeTownName}: ${realResult.distanceKm} km`}
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div className="flex shrink-0 flex-wrap items-center gap-3 max-sm:[&>*]:flex-1 max-sm:[&>*]:justify-center">
               <AddToPlanFlow
                 treatmentId={calcTreatment!.id}
                 treatmentName={calcTreatment!.name}
@@ -524,21 +521,24 @@ function MergedCostContent() {
                 estimateHigh={stickerResult.range.high}
                 realOutOfPocketBudget={budgetForPlan}
                 buttonLabel={lang === "hi" ? "प्लान में जोड़ें" : "Add to plan"}
-                buttonClassName="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-bold text-brand-700 shadow-xs hover:bg-brand-50"
+                buttonClassName="inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white px-4 text-sm font-bold text-brand-700 hover:bg-brand-50"
               />
               <Link
                 href={`/find-care?treatment=${encodeURIComponent(
                   calcTreatment!.id
                 )}`}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2 text-xs font-bold text-white hover:bg-white/20"
+                className="inline-flex min-h-[48px] items-center gap-2 whitespace-nowrap rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-bold text-white hover:bg-white/20"
               >
-                <Building2 className="h-4 w-4" />
-                <span>{cp.findHospitalsBtn}</span>
+                <Building2 className="h-4 w-4 max-sm:hidden" />
+                <span className="sm:hidden">{lang === "hi" ? "अस्पताल देखें" : "See hospitals"}</span>
+                <span className="max-sm:hidden">{cp.findHospitalsBtn}</span>
               </Link>
             </div>
           </div>
         </section>
       )}
+      {/* Keeps the place while the first result loads, so the page does not jump */}
+      {!(stickerResult && realResult) && <div aria-hidden className="h-[310px] animate-pulse rounded-2xl bg-brand-800/15 sm:h-44" />}
 
       {/* Sensitive Care Banner when applicable */}
       {selectedTreatment?.sensitive && <SensitiveCareBanner />}
@@ -546,16 +546,14 @@ function MergedCostContent() {
       {/* Main Grid: Progressive 3-Step Form + Segmented Output */}
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left: Progressive Form */}
-        <section className="min-w-0 space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-4 h-fit lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100vh-6rem)] lg:flex-col 2xl:col-span-3">
+        <section className="min-w-0 space-y-5 rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-4 h-fit lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100vh-6rem)] lg:flex-col 2xl:col-span-3">
           {/* Only the fields scroll on desktop; the Calculate button stays below them. */}
           <div className="space-y-5 lg:-mr-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3 lg:[scrollbar-width:thin]">
           {/* Step 1: Treatment & Place */}
-          <div className="space-y-3 border-b border-slate-100 pb-4">
-            <div className="text-xs font-extrabold uppercase tracking-wider text-brand-700">
-              {lang === "hi" ? "चरण 1 · इलाज और शहर" : "Step 1 · Treatment & Place"}
-            </div>
+          <div className="space-y-5 border-b border-slate-100 pb-5">
+            <h2 className="text-lg font-bold text-slate-900">{lang === "hi" ? "1. इलाज और शहर" : "1. Treatment and place"}</h2>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">
                 {cp.treatmentLabel}
               </label>
               <TreatmentPicker
@@ -581,8 +579,8 @@ function MergedCostContent() {
             />
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
-                {lang === "hi" ? "इलाज का शहर चुनें / खोजें" : "Treatment City (Search All)"}
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                {lang === "hi" ? "इलाज किस शहर में" : "Treatment city"}
               </label>
               <TreatmentCityPicker
                 cities={allTreatmentCities}
@@ -594,13 +592,16 @@ function MergedCostContent() {
           </div>
 
           {/* Step 2: Hospital & Room */}
-          <div className="space-y-3 border-b border-slate-100 pb-4">
-            <div className="text-xs font-extrabold uppercase tracking-wider text-brand-700">
-              {lang === "hi" ? "चरण 2 · अस्पताल और कमरा" : "Step 2 · Hospital & Room"}
-            </div>
+          <PhoneFold
+            from="lg"
+            title={lang === "hi" ? "2. अस्पताल और कमरा" : "2. Hospital and room"}
+            hint={[selectedHospital?.name, cp.roomTypes[situation.roomType]].filter(Boolean).join(" · ")}
+            className="border-b border-slate-100 pb-5"
+            bodyClassName="space-y-5"
+          >
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">
                 {ak.hospitalLabel}
               </label>
               <HospitalPicker
@@ -623,7 +624,7 @@ function MergedCostContent() {
               />
               {treatmentCityFilter !== "All" &&
                 cityFilteredHospitals.length === 0 && (
-                  <p className="mt-1.5 text-[11px] text-amber-700">
+                  <p className="mt-1.5 text-2xs text-amber-700">
                     {lang === "hi"
                       ? `${treatmentCityFilter} के लिए ऑफ़लाइन अस्पताल सूचीबद्ध नहीं हैं। सभी शहरों में खोजें या लाइव डेटा जोड़ें।`
                       : `No hospitals found in ${treatmentCityFilter}. Use "Show all cities" above to search everywhere.`}
@@ -632,10 +633,10 @@ function MergedCostContent() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">
                 {cp.hospitalTypeLabel}
               </label>
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="grid grid-cols-3 gap-2">
                 {HOSPITAL_TYPES.map((ht) => (
                   <button
                     key={ht}
@@ -649,7 +650,7 @@ function MergedCostContent() {
                         preferredHospitalId: inCity?.id ?? null,
                       });
                     }}
-                    className={`min-h-[38px] rounded-xl border px-2 py-1 text-xs font-bold ${
+                    className={`min-h-[46px] rounded-xl border px-2 py-1 text-sm font-semibold leading-tight ${
                       (selectedHospital?.type ?? situation.hospitalType) === ht
                         ? "border-slate-900 bg-slate-900 text-white"
                         : "border-slate-200 bg-slate-50 text-slate-700"
@@ -662,16 +663,16 @@ function MergedCostContent() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">
                 {cp.roomTypeLabel}
               </label>
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="grid grid-cols-3 gap-2">
                 {ROOM_TYPES.map((rt) => (
                   <button
                     key={rt}
                     type="button"
                     onClick={() => updateSituation({ roomType: rt })}
-                    className={`min-h-[38px] rounded-xl border px-2 py-1 text-xs font-bold ${
+                    className={`min-h-[46px] rounded-xl border px-2 py-1 text-sm font-semibold leading-tight ${
                       situation.roomType === rt
                         ? "border-brand-700 bg-brand-700 text-white"
                         : "border-slate-200 bg-slate-50 text-slate-700"
@@ -684,10 +685,10 @@ function MergedCostContent() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">
                 {cp.ageBandLabel}
               </label>
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="grid grid-cols-4 gap-2">
                 {AGE_BANDS.map((ab) => (
                   <button
                     key={ab}
@@ -698,7 +699,7 @@ function MergedCostContent() {
                         age70Plus: ab === "56+" ? situation.age70Plus : false,
                       })
                     }
-                    className={`min-h-[36px] rounded-xl border px-1.5 py-1 text-xs font-semibold ${
+                    className={`min-h-[46px] rounded-xl border px-1.5 py-1 text-sm font-semibold ${
                       situation.ageBand === ab
                         ? "border-brand-700 bg-brand-50 text-brand-700"
                         : "border-slate-200 bg-slate-50 text-slate-700"
@@ -709,7 +710,7 @@ function MergedCostContent() {
                 ))}
               </div>
             </div>
-          </div>
+          </PhoneFold>
 
           {/* Step 3: Check my real cost (Expandable, synced to Situation) */}
           <div className="space-y-3">
@@ -717,26 +718,27 @@ function MergedCostContent() {
               type="button"
               onClick={() => setStep3Open((v) => !v)}
               aria-expanded={step3Open}
-              className="flex w-full items-center justify-between text-left"
+              className="flex min-h-[48px] w-full items-center justify-between gap-3 text-left"
             >
-              <span className="text-xs font-extrabold uppercase tracking-wider text-brand-700">
-                {lang === "hi"
-                  ? "चरण 3 · मेरा असली खर्च जांचें (वैकल्पिक)"
-                  : "Step 3 · Check My Real Cost"}
+              <span>
+                <span className="block text-base font-bold text-slate-900 lg:text-lg">{lang === "hi" ? "3. योजना और बचत" : "3. Schemes and savings"}</span>
+                {!step3Open && (
+                  <span className="mt-0.5 block text-sm text-slate-600">{lang === "hi" ? "आयुष्मान, बीमा, बचत" : "Ayushman, insurance, savings"}</span>
+                )}
               </span>
               {step3Open ? (
-                <ChevronUp className="h-4 w-4 text-slate-500" />
+                <ChevronUp className="h-5 w-5 shrink-0 text-slate-400" />
               ) : (
-                <ChevronDown className="h-4 w-4 text-slate-500" />
+                <ChevronDown className="h-5 w-5 shrink-0 text-slate-400" />
               )}
             </button>
 
             {step3Open && (
-              <div className="space-y-3 text-xs">
-                <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-5 text-sm">
+                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
                   <div>
-                    <label className="mb-1 block font-semibold text-slate-700">
-                      Ayushman Card
+                    <label className="mb-1.5 block font-medium text-slate-700">
+                      {lang === "hi" ? "आयुष्मान कार्ड" : "Ayushman card"}
                     </label>
                     <select
                       value={situation.hasAyushmanCard}
@@ -745,7 +747,7 @@ function MergedCostContent() {
                           hasAyushmanCard: e.target.value as AyushmanCardStatus,
                         })
                       }
-                      className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 font-semibold"
+                      className="min-h-[48px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-base"
                     >
                       <option value="yes">{ak.cardYes}</option>
                       <option value="no">{ak.cardNo}</option>
@@ -753,8 +755,8 @@ function MergedCostContent() {
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block font-semibold text-slate-700">
-                      Income Band
+                    <label className="mb-1.5 block font-medium text-slate-700">
+                      {lang === "hi" ? "परिवार की आमदनी" : "Family income"}
                     </label>
                     <select
                       value={situation.incomeBand}
@@ -763,7 +765,7 @@ function MergedCostContent() {
                           incomeBand: e.target.value as IncomeBand,
                         })
                       }
-                      className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 font-semibold"
+                      className="min-h-[48px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-base"
                     >
                       <option value="low">{ak.incomeLow}</option>
                       <option value="lower_middle">{ak.incomeLowerMid}</option>
@@ -772,7 +774,7 @@ function MergedCostContent() {
                   </div>
                 </div>
 
-                <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-semibold text-slate-800">
+                <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 font-medium text-slate-800">
                   <span>{ak.age70Label}</span>
                   <input
                     type="checkbox"
@@ -780,13 +782,13 @@ function MergedCostContent() {
                     onChange={(e) =>
                       updateSituation({ age70Plus: e.target.checked })
                     }
-                    className="h-4 w-4 accent-brand-700"
+                    className="h-5 w-5 shrink-0 accent-brand-700"
                   />
                 </label>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
                   <div>
-                    <label className="mb-1 block font-semibold text-slate-700">
+                    <label className="mb-1.5 block font-medium text-slate-700">
                       {ak.savingsLabel}
                     </label>
                     <input
@@ -798,11 +800,11 @@ function MergedCostContent() {
                           savings: Math.max(0, Number(e.target.value) || 0),
                         })
                       }
-                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-2.5 font-semibold"
+                      className="min-h-[48px] w-full rounded-xl border border-slate-200 px-3 text-base"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block font-semibold text-slate-700">
+                    <label className="mb-1.5 block font-medium text-slate-700">
                       {ak.privateInsLabel}
                     </label>
                     <input
@@ -817,11 +819,11 @@ function MergedCostContent() {
                           ),
                         })
                       }
-                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-2.5 font-semibold"
+                      className="min-h-[48px] w-full rounded-xl border border-slate-200 px-3 text-base"
                     />
                   </div>
-                  <div className="col-span-2">
-                    <label className="mb-1 block font-semibold text-slate-700">
+                  <div className="sm:col-span-2 lg:col-span-1">
+                    <label className="mb-1.5 block font-medium text-slate-700">
                       {ak.attendantsLabel}
                     </label>
                     <input
@@ -837,7 +839,7 @@ function MergedCostContent() {
                           ),
                         })
                       }
-                      className="min-h-[38px] w-full rounded-xl border border-slate-200 px-2.5 font-semibold"
+                      className="min-h-[48px] w-full rounded-xl border border-slate-200 px-3 text-base"
                     />
                   </div>
                 </div>
@@ -852,7 +854,7 @@ function MergedCostContent() {
             <button
               type="button"
               onClick={handleCalculate}
-              className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-extrabold shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-300 ${
+              className={`inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl px-4 text-base font-bold shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-300 ${
                 isDirty || !calc
                   ? "bg-brand-700 text-white hover:bg-brand-800"
                   : "border border-brand-200 bg-brand-50 text-brand-700"
@@ -864,8 +866,8 @@ function MergedCostContent() {
                   ? "खर्च कैलकुलेट करें"
                   : "Calculate cost"
                 : lang === "hi"
-                  ? "नतीजे अप-टू-डेट हैं"
-                  : "Results are up to date"}
+                  ? "नतीजे तैयार हैं"
+                  : "Results are ready"}
             </button>
           </div>
         </section>
@@ -924,8 +926,8 @@ function MergedCostContent() {
             {[
               {
                 id: "sticker" as const,
-                en: "Sticker price",
-                hi: "अनुमानित बिल",
+                en: "Hospital bill",
+                hi: "अस्पताल बिल",
               },
               {
                 id: "real" as const,
@@ -934,8 +936,8 @@ function MergedCostContent() {
               },
               {
                 id: "cities" as const,
-                en: "Across cities",
-                hi: "शहरों की तुलना",
+                en: "Other cities",
+                hi: "दूसरे शहर",
               },
             ].map((tab) => (
               <button
@@ -944,7 +946,7 @@ function MergedCostContent() {
                 role="tab"
                 aria-selected={activeView === tab.id}
                 onClick={() => setViewAndSyncUrl(tab.id)}
-                className={`min-h-[44px] rounded-xl px-3 py-2 text-xs font-extrabold transition sm:text-sm ${
+                className={`min-h-[48px] rounded-xl px-2 text-sm font-bold leading-tight transition ${
                   activeView === tab.id
                     ? "bg-brand-700 text-white shadow-xs"
                     : "text-slate-600 hover:bg-slate-50"
@@ -959,16 +961,16 @@ function MergedCostContent() {
           {activeView === "sticker" && stickerResult && (
             <div className="space-y-5">
               {/* Estimate Range + Confidence Meter */}
-              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+              <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-5">
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="text-base font-bold text-slate-900">
                         {cp.estimatedRangeTitle}
                       </span>
                       <Link
                         href="/trust#model-card"
-                        className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-100"
+                        className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline max-sm:hidden"
                       >
                         <Info className="h-3 w-3 shrink-0" />
                         <span>
@@ -982,7 +984,7 @@ function MergedCostContent() {
                       {formatInr(stickerResult.range.low)} –{" "}
                       {formatInr(stickerResult.range.high)}
                     </div>
-                    <p className="mt-1 text-xs text-slate-600">
+                    <p className="mt-2 text-sm text-slate-600 max-sm:hidden">
                       {lang === "hi" ? "मॉडल अपेक्षित अनुमान:" : "ML expected estimate:"}{" "}
                       <strong className="text-brand-700">
                         {formatInr(stickerResult.mlEstimate)}
@@ -990,44 +992,62 @@ function MergedCostContent() {
                       ({lang === "hi" ? "फॉर्मूला आधार:" : "formula baseline:"}{" "}
                       {formatInr(stickerResult.formulaBaseline)})
                     </p>
-                    <p className="mt-1 max-w-xl text-[11px] leading-relaxed text-slate-500">
+                    <p className="mt-1 max-w-xl text-xs text-slate-500 max-sm:hidden">
                       {championSentence(lang === "hi" ? "hi" : "en")}
                     </p>
                   </div>
-                  <div className="rounded-2xl bg-slate-50 px-4 py-3 text-right ring-1 ring-slate-200">
-                    <div className="text-xs font-semibold text-slate-700">
+                  <div className="w-full rounded-2xl bg-slate-50 px-4 py-4 sm:w-auto sm:text-right">
+                    <div className="text-sm font-medium text-slate-700">
                       {cp.confidenceTitle}:{" "}
                       <span className="font-extrabold text-brand-700">
                         {stickerResult.confidencePercent}%
                       </span>
                     </div>
-                    <div className="mt-1.5 h-2 w-32 overflow-hidden rounded-full bg-slate-200">
+                    <div className="mt-2 h-2 w-full overflow-hidden sm:w-32 rounded-full bg-slate-200">
                       <div
                         className="h-full rounded-full bg-brand-700"
                         style={{ width: `${stickerResult.confidencePercent}%` }}
                       />
                     </div>
-                    <div className="mt-1 text-[11px] text-slate-500">
+                    <div className="mt-1.5 text-xs text-slate-600">
                       {cp.confidenceLevels[stickerResult.confidenceLabel]}
                     </div>
                   </div>
                 </div>
 
-                <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500">
+                <p className="mt-4 hidden items-center gap-1.5 text-xs text-slate-500 sm:flex">
                   <Info className="h-3.5 w-3.5 shrink-0" />
                   <DataSources variant="cost" />
                 </p>
+                {/* Phone: the same details, one tap away */}
+                <details className="mt-3 text-sm text-slate-600 sm:hidden">
+                  <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold text-brand-700">
+                    {lang === "hi" ? "यह अनुमान कैसे निकलता है?" : "How is this estimated?"}
+                  </summary>
+                  <div className="space-y-3 pb-1">
+                    <p>
+                      {lang === "hi" ? "मॉडल का अनुमान" : "Model estimate"} <strong>{formatInr(stickerResult.mlEstimate)}</strong>,{" "}
+                      {lang === "hi" ? "फॉर्मूले का" : "formula"} {formatInr(stickerResult.formulaBaseline)}.
+                    </p>
+                    <p>{championSentence(lang === "hi" ? "hi" : "en")}</p>
+                    <p><DataSources variant="cost" /></p>
+                    <Link href="/trust#model-card" className="inline-flex min-h-[44px] items-center font-semibold text-brand-700 underline">
+                      {lang === "hi" ? "मॉडल के बारे में पूरा पढ़ें" : "Read everything about the model"}
+                    </Link>
+                  </div>
+                </details>
               </section>
 
               {/* Itemized Table + Donut */}
-              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
-                <h2 className="text-base font-bold text-slate-900">
+              <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                <h2 className="text-lg font-bold text-slate-900">
                   {cp.itemizedTitle}
                 </h2>
                 <CostBreakdownDonut data={breakdownRows} />
 
-                <div className="overflow-x-auto rounded-xl border border-slate-200">
-                  <table className="w-full text-left text-xs sm:text-sm">
+                {/* Phone: the list next to the chart already shows these same numbers */}
+                <div className="hidden overflow-x-auto rounded-xl border border-slate-200 md:block">
+                  <table className="w-full text-left text-sm">
                     <thead className="bg-slate-50 text-slate-600">
                       <tr>
                         <th className="px-4 py-2.5 font-semibold">Component</th>
@@ -1056,25 +1076,23 @@ function MergedCostContent() {
 
               {/* Possible Hidden Costs */}
               {stickerResult.hiddenCosts.length > 0 && (
-                <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                  <h2 className="text-base font-bold text-slate-900">
-                    {cp.hiddenCostsTitle}
-                  </h2>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    {cp.hiddenCostsSub}
-                  </p>
-                  <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                <PhoneFold
+                  title={lang === "hi" ? "ये खर्च भी आ सकते हैं" : "Costs that may be added"}
+                  hint={stickerResult.hiddenCosts.map((h) => (lang === "hi" ? h.labelHi : h.labelEn)).join(", ")}
+                  className="rounded-2xl border border-slate-200 bg-white px-5 py-3 sm:p-6"
+                >
+                  <div className="grid gap-x-10 sm:grid-cols-2">
                     {stickerResult.hiddenCosts.map((hc) => (
                       <div
                         key={hc.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-amber-200/80 bg-amber-50/50 px-3.5 py-2.5 text-xs"
+                        className="flex items-center justify-between gap-4 border-t border-slate-100 py-3.5 text-sm"
                       >
                         <div>
                           <div className="font-semibold text-slate-900">
                             {lang === "hi" ? hc.labelHi : hc.labelEn}
                           </div>
-                          <div className="text-[11px] text-amber-800">
-                            ~{hc.probabilityPct}% chance
+                          <div className="mt-0.5 text-slate-600">
+                            {lang === "hi" ? `100 में ${hc.probabilityPct} लोगों को` : `${hc.probabilityPct} in 100 people`}
                           </div>
                         </div>
                         <div className="font-extrabold text-slate-900">
@@ -1083,7 +1101,7 @@ function MergedCostContent() {
                       </div>
                     ))}
                   </div>
-                </section>
+                </PhoneFold>
               )}
             </div>
           )}
@@ -1092,29 +1110,29 @@ function MergedCostContent() {
           {activeView === "real" && realResult && (
             <div className="space-y-5">
               {/* Worst-case toggle & Scheme status */}
-              <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+              <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-start gap-3">
                       {realResult.schemeCoverage.active ? (
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
                       ) : (
-                        <AlertTriangle className="h-4 w-4 text-amber-600" />
+                        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
                       )}
-                      <span className="text-sm font-bold text-slate-900">
+                      <span className="text-sm font-semibold text-slate-900">
                         {lang === "hi"
                           ? realResult.schemeCoverage.statusNoteHi
                           : realResult.schemeCoverage.statusNoteEn}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-2 pl-8 text-sm text-slate-600">
                       {lang === "hi"
                         ? realResult.medicinesSaving.noteHi
                         : realResult.medicinesSaving.noteEn}
                     </p>
                   </div>
 
-                  <label className="flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-900">
+                  <label className="flex min-h-[48px] cursor-pointer items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 text-sm font-semibold text-amber-900">
                     <input
                       type="checkbox"
                       checked={worstCase}
@@ -1135,8 +1153,8 @@ function MergedCostContent() {
 
               {/* Waterfall + Indirect Costs + Affordability */}
               <div className="grid gap-5 md:grid-cols-12">
-                <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:col-span-7">
-                  <h2 className="mb-3 text-base font-bold text-slate-900">
+                <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 md:col-span-7">
+                  <h2 className="mb-4 text-lg font-bold text-slate-900">
                     {ak.waterfallTitle}
                   </h2>
                   <RealCostWaterfallChart
@@ -1147,37 +1165,37 @@ function MergedCostContent() {
                 </section>
 
                 <div className="space-y-4 md:col-span-5">
-                  <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm text-xs">
-                    <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                      <Users className="h-4 w-4 text-brand-700" />
-                      <span>{ak.indirectBreakdownTitle}</span>
-                    </div>
-                    <div className="mt-3 space-y-2">
+                  <PhoneFold
+                    title={lang === "hi" ? "आने-जाने और रहने का खर्च" : "Travel, food and stay"}
+                    hint={formatInr(realResult.indirectCosts.travel + realResult.indirectCosts.lodgingAndFood)}
+                    className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm sm:p-6"
+                  >
+                    <div className="space-y-3">
                       <div className="flex justify-between">
                         <span className="text-slate-600">
-                          Travel ({realResult.distanceKm} km × {realResult.indirectCosts.trips} trips)
+                          {lang === "hi" ? "यात्रा" : "Travel"} ({realResult.distanceKm} km × {realResult.indirectCosts.trips})
                         </span>
                         <span className="font-bold">
                           {formatInr(realResult.indirectCosts.travel)}
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-slate-600">Food & lodging</span>
+                        <span className="text-slate-600">{lang === "hi" ? "खाना और ठहरना" : "Food and stay"}</span>
                         <span className="font-bold">
                           {formatInr(realResult.indirectCosts.lodgingAndFood)}
                         </span>
                       </div>
                     </div>
-                  </section>
+                  </PhoneFold>
 
-                  <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                        <Wallet className="h-4 w-4 text-brand-700" />
+                  <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 text-base font-bold text-slate-900">
+                        <Wallet className="h-5 w-5 shrink-0 text-brand-700" />
                         <span>{ak.affordabilityTitle}</span>
                       </div>
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        className={`rounded-full px-2.5 py-0.5 text-2xs font-bold ${
                           realResult.affordability.status === "Comfortable"
                             ? "bg-emerald-100 text-emerald-800"
                             : realResult.affordability.status === "Tight"
@@ -1188,7 +1206,7 @@ function MergedCostContent() {
                         {realResult.affordability.status}
                       </span>
                     </div>
-                    <p className="mt-2 text-xs text-slate-700">
+                    <p className="mt-3 text-sm text-slate-700">
                       {ak.affordabilityStatuses[realResult.affordability.status]}
                     </p>
                     <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
@@ -1217,7 +1235,7 @@ function MergedCostContent() {
                       />
                     </div>
                     {realResult.affordability.shortfallP90 > 0 && (
-                      <p className="mt-2 text-xs font-bold text-red-700">
+                      <p className="mt-3 text-sm font-semibold text-red-700">
                         {ak.shortfallLabel}:{" "}
                         {formatInr(realResult.affordability.shortfallP90)}
                       </p>
@@ -1228,33 +1246,32 @@ function MergedCostContent() {
 
               {/* Ranked Levers */}
               {realResult.levers.length > 0 && (
-                <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <div className="flex items-center gap-2">
+                <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                  <div className="flex items-center gap-2.5">
                     <TrendingDown className="h-5 w-5 text-brand-700" />
-                    <h2 className="text-base font-bold text-slate-900">
+                    <h2 className="text-lg font-bold text-slate-900">
                       {ak.leversTitle}
                     </h2>
                   </div>
-                  <p className="mt-1 text-xs text-slate-600">{ak.leversSub}</p>
-                  <div className="mt-4 grid gap-3 md:grid-cols-2">
+                  <p className="mt-1.5 text-sm text-slate-600 max-sm:hidden">{ak.leversSub}</p>
+                  <div className="mt-5 grid gap-4 md:grid-cols-2">
                     {realResult.levers.map((lever) => (
                       <div
                         key={lever.id}
-                        className="flex flex-col justify-between gap-3 rounded-xl border border-brand-200/80 bg-brand-50/40 p-4"
+                        className="flex flex-col justify-between gap-4 rounded-xl bg-brand-50/60 p-5"
                       >
-                        <p className="text-xs font-semibold text-slate-800 sm:text-sm">
+                        <p className="text-sm font-medium text-slate-800">
                           {lang === "hi" ? lever.titleHi : lever.titleEn}
                         </p>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-xs font-extrabold text-emerald-800">
-                            <IndianRupee className="h-3 w-3" />−
-                            {formatInr(lever.savingsInr)}
+                          <span className="inline-flex items-center gap-1 text-base font-bold text-emerald-800">
+                            {lang === "hi" ? "बचत" : "Save"} {formatInr(lever.savingsInr)}
                           </span>
                           {(lever.targetHospitalId || lever.targetRoomType) && (
                             <button
                               type="button"
                               onClick={() => handleApplyLever(lever)}
-                              className="min-h-[34px] rounded-xl bg-brand-700 px-3 py-1 text-xs font-bold text-white hover:bg-brand-800"
+                              className="min-h-[44px] rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
                             >
                               {ak.applyLever}
                             </button>
@@ -1289,17 +1306,24 @@ function MergedCostContent() {
       {/* Synthetic Data & Eligibility Disclaimer */}
       <div
         role="note"
-        className="space-y-1.5 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-xs font-medium text-amber-900"
+        className="rounded-2xl border border-amber-200 bg-amber-50/80 px-5 py-4 text-sm text-amber-950"
       >
-        <div className="flex items-center gap-2 font-bold">
-          <ShieldCheck className="h-4 w-4 shrink-0 text-amber-700" />
-          <span>DATA &amp; ELIGIBILITY NOTICE</span>
+        <div className="flex items-start gap-3 font-semibold">
+          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+          <span>
+            {lang === "hi"
+              ? "यह अनुमान है, अस्पताल का कोटेशन नहीं। योजना की पात्रता अस्पताल के हेल्प डेस्क पर पक्की करें।"
+              : "This is an estimate, not a hospital quote. Check scheme eligibility at the hospital help desk."}
+          </span>
         </div>
-        <ul className="list-disc space-y-1 pl-5">
-          {ak.disclaimers.map((d, i) => (
-            <li key={i}>{d}</li>
-          ))}
-        </ul>
+        <details className="pl-8">
+          <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold text-amber-900 underline">{lang === "hi" ? "पूरा पढ़ें" : "Read more"}</summary>
+          <ul className="list-disc space-y-2 pb-2 pl-5">
+            {ak.disclaimers.map((d, i) => (
+              <li key={i}>{d}</li>
+            ))}
+          </ul>
+        </details>
       </div>
     </div>
   );

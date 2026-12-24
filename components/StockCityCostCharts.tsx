@@ -529,21 +529,21 @@ export function StockCityCostCharts({
             <button
               type="button"
               onClick={applyPresetTierY}
-              className="rounded-xl border border-brand-200 bg-brand-50 px-2.5 py-1.5 text-[11px] font-bold text-brand-700 hover:bg-brand-100"
+              className="rounded-xl border border-brand-200 bg-brand-50 px-2.5 py-1.5 text-2xs font-bold text-brand-700 hover:bg-brand-100"
             >
               Major cities (Y)
             </button>
             <button
               type="button"
               onClick={applyPresetTierZ}
-              className="rounded-xl border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-800 hover:bg-sky-100"
+              className="rounded-xl border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-2xs font-bold text-sky-800 hover:bg-sky-100"
             >
               District towns (Z)
             </button>
             <button
               type="button"
               onClick={applyPresetNearby}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+              className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-2xs font-bold text-slate-700 hover:bg-slate-100"
             >
               Nearby
             </button>
@@ -584,7 +584,7 @@ export function StockCityCostCharts({
                   <span>{c.name}</span>
                 </button>
                 {c.isTierFallback && (
-                  <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
+                  <span className="rounded bg-amber-50 px-1.5 py-0.5 text-2xs font-medium text-amber-800">
                     tier-level estimate
                   </span>
                 )}
@@ -657,7 +657,7 @@ export function StockCityCostCharts({
                           >
                             <span>
                               {opt.name}{" "}
-                              <span className="text-[10px] text-slate-400">
+                              <span className="text-2xs text-slate-400">
                                 Tier {opt.tierLabel}
                               </span>
                             </span>
@@ -1000,7 +1000,7 @@ export function StockCityCostCharts({
                 ? "मॉडल आधारित रुझान, वास्तविक बाज़ार डेटा नहीं।"
                 : "Modeled trend, not real market data."}
             </span>
-            <span className="text-[11px] font-normal text-amber-900">
+            <span className="text-2xs font-normal text-amber-900">
               {lang === "hi"
                 ? "ऊपर शहर चिप्स पर क्लिक करके लाइन दिखाएं/छुपाएं।"
                 : "Click city chips above to toggle individual lines."}
@@ -1051,7 +1051,7 @@ export function StockCityCostCharts({
                             </span>
                           </div>
                           {pt.isTierFallback && (
-                            <div className="text-[10px] font-semibold text-amber-800">
+                            <div className="text-2xs font-semibold text-amber-800">
                               Tier-level estimate
                             </div>
                           )}

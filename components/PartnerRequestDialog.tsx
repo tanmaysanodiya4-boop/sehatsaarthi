@@ -207,7 +207,7 @@ export function PartnerRequestDialog({ hospital, kind, department, treatmentId, 
                 )}
               </div>
             )}
-            <p className="text-[11px] text-slate-500">
+            <p className="text-2xs text-slate-500">
               {hi
                 ? "डेमो: अस्पताल अभी असली पार्टनर नहीं हैं, इसलिए असली कॉल नहीं आएगी।"
                 : "Demo: these hospitals are not real partners yet, so no real call will come."}
@@ -327,7 +327,7 @@ export function PartnerRequestDialog({ hospital, kind, department, treatmentId, 
                   ? "अनुरोध भेजें"
                   : "Send request"}
             </button>
-            <p className="text-center text-[11px] text-slate-500">
+            <p className="text-center text-2xs text-slate-500">
               {hi ? "बिना सहमति के कुछ भी साझा नहीं होता।" : "Nothing is shared unless you tick the box."}
             </p>
           </form>

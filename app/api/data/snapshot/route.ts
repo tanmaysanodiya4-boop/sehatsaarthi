@@ -15,6 +15,6 @@ export async function GET(req: NextRequest) {
   );
   if (!body) return buildSnapshot(req);
   return new NextResponse(body, {
-    headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=60, stale-while-revalidate=600" },
+    headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=3600" },
   });
 }

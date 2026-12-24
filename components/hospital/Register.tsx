@@ -91,7 +91,7 @@ function Row({ id, v, p, open, onToggle }: { id: string; v: Visit; p: SectionPro
 
 function Tag({ icon: Icon, children }: { icon: typeof Crown; children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-[11px] font-bold text-amber-900 ring-1 ring-amber-200">
+    <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-2xs font-bold text-amber-900 ring-1 ring-amber-200">
       <Icon className="h-3 w-3" aria-hidden /> {children}
     </span>
   );

@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
+import { PhoneFold } from "@/components/PhoneFold";
 import ProvenanceBadge from "@/components/ProvenanceBadge";
 import {
   buildCityComparisonCsv,
@@ -354,9 +355,15 @@ function InsightsContent() {
     URL.revokeObjectURL(url);
   };
 
-  const exportPng = () => {
-    const svg = facilitiesChartRef.current?.querySelector("svg");
-    if (!svg) return;
+  const exportPng = (retried = false) => {
+    const svg = facilitiesChartRef.current?.querySelector("svg.recharts-surface");
+    if (!svg) {
+      // The chart is only drawn when it is near the screen: go there first, then export.
+      if (!facilitiesChartRef.current || retried) return;
+      facilitiesChartRef.current.scrollIntoView({ block: "center" });
+      window.setTimeout(() => exportPng(true), 1200);
+      return;
+    }
     const svgData = new XMLSerializer().serializeToString(svg);
     const canvas = document.createElement("canvas");
     const rect = svg.getBoundingClientRect();
@@ -380,35 +387,35 @@ function InsightsContent() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-7xl space-y-6">
       {/* Header Banner */}
-      <div className="rounded-2xl border border-brand-200 bg-gradient-to-br from-brand-900 via-brand-800 to-slate-900 p-6 text-white shadow-sm">
+      <div className="rounded-2xl border border-brand-200 bg-gradient-to-br from-brand-900 via-brand-800 to-slate-900 p-5 text-white sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
+            <div className="hidden items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold sm:inline-flex">
               <BarChart3 className="h-3.5 w-3.5" />
               {lang === "hi"
                 ? "शहर स्वास्थ्य तुलना और गहराई रिपोर्ट"
                 : "Madhya Pradesh City Health Insights"}
             </div>
-            <h1 className="mt-2.5 text-2xl font-extrabold sm:text-3xl">
+            <h1 className="text-2xl font-extrabold sm:mt-2.5 sm:text-3xl">
               {lang === "hi"
                 ? "शहर-दर-शहर स्वास्थ्य सेवा तुलना"
-                : "Compare Cities & Inspect Deep Care Reports"}
+                : "Compare cities"}
             </h1>
             <p className="mt-1.5 text-sm text-brand-100">
               {lang === "hi"
                 ? "भोपाल, प्रमुख शहर (Y) और जिला कस्बों (Z) में अस्पताल, आपातकालीन तैयारी व डेटा गुणवत्ता की पारदर्शी तुलना।"
-                : "Compare up to 6 cities across major regional hubs and district towns by hospitals, emergency services, specialists and estimated cost."}
+                : "Hospitals, emergency care and doctors, side by side. Up to 6 cities."}
             </p>
           </div>
-          <div className="flex flex-col items-end gap-2">
-            <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
+          <div className="flex flex-col gap-3 sm:items-end">
+            <span className="text-xs text-brand-100">
               {data?.exportedAt
                 ? `${lang === "hi" ? "अपडेट" : "Updated"} ${new Date(data.exportedAt).toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" })}`
                 : lang === "hi" ? "मध्य प्रदेश" : "Madhya Pradesh"}
             </span>
-            <div className="flex gap-2">
+            <div className="hidden gap-2 sm:flex">
               <button
                 type="button"
                 onClick={exportCsv}
@@ -420,7 +427,7 @@ function InsightsContent() {
               </button>
               <button
                 type="button"
-                onClick={exportPng}
+                onClick={() => exportPng()}
                 disabled={selectedCities.length === 0}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-white/30 bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/20 disabled:opacity-50"
               >
@@ -432,8 +439,14 @@ function InsightsContent() {
         </div>
       </div>
 
-      {/* Honesty Banners */}
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+      {/* Honesty notes: one tap away on phones */}
+      <PhoneFold
+        heading="div"
+        title={lang === "hi" ? "इन आंकड़ों को कैसे पढ़ें" : "How to read these numbers"}
+        className="rounded-2xl border border-amber-200 bg-amber-50/70 px-5 py-1 md:border-0 md:bg-transparent md:p-0 md:[&>div:first-child]:hidden"
+        bodyClassName="max-md:pb-4 max-md:pt-1 md:!pt-0"
+      >
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-900">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
           <div>
@@ -453,21 +466,27 @@ function InsightsContent() {
           </div>
         </div>
       </div>
+      </PhoneFold>
 
       {/* Compare Builder Bar */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+        <PhoneFold
+          title={lang === "hi" ? "शहर चुनें" : "Choose cities"}
+          hint={selectedCities.map((c) => c.city_name).join(", ")}
+          bodyClassName="max-md:pb-2"
+        >
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Base city + quick presets */}
           <div className="space-y-3 lg:col-span-5">
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                {lang === "hi" ? "आधार शहर (Base City)" : "Base City (Default Bhopal)"}
+              <label className="text-sm font-medium text-slate-700">
+                {lang === "hi" ? "आधार शहर (Base City)" : "Main city"}
               </label>
               <select
                 value={baseCitySlug}
                 onChange={(e) => handleBaseCityChange(e.target.value)}
                 aria-label="Base city selector"
-                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-900"
+                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-base text-slate-900"
               >
                 {(data?.cityStats ?? []).map((c) => (
                   <option key={c.city_id} value={c.slug}>
@@ -481,14 +500,14 @@ function InsightsContent() {
               <button
                 type="button"
                 onClick={applyPresetTierY}
-                className="rounded-xl border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-800 hover:bg-brand-100"
+                className="min-h-[44px] rounded-xl bg-brand-50 px-4 text-sm font-semibold text-brand-800 hover:bg-brand-100"
               >
                 + {lang === "hi" ? "अन्य प्रमुख शहर (Y)" : "Major cities (Y)"}
               </button>
               <button
                 type="button"
                 onClick={applyPresetTierZ}
-                className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-800 hover:bg-sky-100"
+                className="min-h-[44px] rounded-xl bg-sky-50 px-4 text-sm font-semibold text-sky-800 hover:bg-sky-100"
               >
                 + {lang === "hi" ? "जिला कस्बे (Z)" : "District towns (Z)"}
               </button>
@@ -497,13 +516,13 @@ function InsightsContent() {
 
           {/* Search box over every MP city/town */}
           <div className="space-y-2 lg:col-span-7">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            <label className="text-sm font-medium text-slate-700">
               {lang === "hi"
                 ? "सभी 62 MP शहर और कस्बे खोजें (अधिकतम 6 जोड़ें)"
-                : `Search all ${data?.cityStats.length ?? 0} MP cities & towns (max 6 in comparison)`}
+                : `Add from ${data?.cityStats.length ?? 0} cities and towns`}
             </label>
             <div className="relative">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <Search className="absolute left-3 top-4 h-4 w-4 text-slate-400" />
               <input
                 type="search"
                 value={searchTerm}
@@ -511,20 +530,20 @@ function InsightsContent() {
                 placeholder={
                   lang === "hi"
                     ? "शहर या जिला खोजें (जैसे इंदौर, सागर, मंडला)..."
-                    : "Search city, town or district (e.g., Indore, Sagar, Mandla)..."
+                    : "Indore, Sagar, Mandla"
                 }
-                className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-brand-600 focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-3 text-base text-slate-900 focus:border-brand-600 focus:outline-none"
               />
             </div>
 
             {/* Typeahead list with Add + View Deep Report */}
-            <div className="max-h-44 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/50 divide-y divide-slate-100">
+            <div className="max-h-60 overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-slate-50/50 divide-y divide-slate-100">
               {searchMatches.map((c) => {
                 const isAdded = selectedSlugs.includes(c.slug);
                 return (
                   <div
                     key={c.city_id}
-                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs hover:bg-white"
+                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-white"
                   >
                     <div>
                       <span className="font-bold text-slate-900">{c.city_name}</span>{" "}
@@ -537,7 +556,7 @@ function InsightsContent() {
                         type="button"
                         disabled={isAdded || selectedSlugs.length >= 6}
                         onClick={() => addCityToComparison(c.slug)}
-                        className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold ${
+                        className={`inline-flex items-center min-h-[36px] gap-1 rounded-lg px-3 font-semibold ${
                           isAdded
                             ? "bg-emerald-50 text-emerald-700"
                             : "bg-brand-700 text-white hover:bg-brand-800 disabled:opacity-40"
@@ -549,15 +568,15 @@ function InsightsContent() {
                           </>
                         ) : (
                           <>
-                            <Plus className="h-3 w-3" /> Add to comparison
+                            <Plus className="h-3.5 w-3.5" /> Add
                           </>
                         )}
                       </button>
                       <Link
                         href={`/insights/city/${encodeURIComponent(c.slug)}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50"
+                        className="inline-flex items-center min-h-[36px] gap-1 rounded-lg border border-slate-200 bg-white px-3 font-semibold text-slate-700 hover:bg-slate-50"
                       >
-                        View deep report
+                        Full report
                         <ExternalLink className="h-3 w-3" />
                       </Link>
                     </div>
@@ -568,10 +587,11 @@ function InsightsContent() {
           </div>
         </div>
 
+        </PhoneFold>
         {/* Active comparison pills + View Toggles */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold text-slate-500">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="text-sm font-medium text-slate-600">
               Comparing ({selectedCities.length}/6):
             </span>
             {selectedCities.map((c) => {
@@ -579,7 +599,7 @@ function InsightsContent() {
               return (
                 <div
                   key={c.city_id}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50/70 py-1 pl-3 pr-2 text-xs font-semibold text-brand-900"
+                  className="inline-flex items-center min-h-[40px] gap-2 rounded-full bg-brand-50 pl-4 pr-2.5 text-sm font-semibold text-brand-900"
                 >
                   <Link
                     href={`/insights/city/${encodeURIComponent(c.slug)}`}
@@ -587,12 +607,12 @@ function InsightsContent() {
                   >
                     {c.city_name}
                   </Link>
-                  <span className="text-[10px] text-brand-700">
+                  <span className="text-2xs text-brand-700 max-sm:hidden">
                     Tier {c.tier_label}
                   </span>
                   {comp?.limited_map_data && (
                     <span
-                      className="rounded bg-amber-100 px-1 text-[10px] font-bold text-amber-800"
+                      className="rounded bg-amber-100 px-1 text-2xs font-bold text-amber-800"
                       title="Limited OpenStreetMap data for this city"
                     >
                       Limited map data
@@ -603,9 +623,9 @@ function InsightsContent() {
                       type="button"
                       onClick={() => removeCityFromComparison(c.slug)}
                       aria-label={`Remove ${c.city_name}`}
-                      className="rounded-full p-0.5 text-brand-700 hover:bg-brand-200"
+                      className="rounded-full p-1.5 text-brand-700 hover:bg-brand-200"
                     >
-                      <X className="h-3 w-3" />
+                      <X className="h-4 w-4" />
                     </button>
                   )}
                 </div>
@@ -617,7 +637,7 @@ function InsightsContent() {
             <button
               type="button"
               onClick={() => setNormalized((v) => !v)}
-              className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+              className={`min-h-[44px] rounded-xl border px-4 text-sm font-semibold transition ${
                 normalized
                   ? "border-brand-700 bg-brand-700 text-white"
                   : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
@@ -626,21 +646,21 @@ function InsightsContent() {
               {normalized
                 ? lang === "hi"
                   ? "दृश्य: % सामान्यीकृत"
-                  : "View: Normalized (%)"
+                  : "Showing: %"
                 : lang === "hi"
                 ? "दृश्य: वास्तविक संख्या"
-                : "View: Raw Counts"}
+                : "Showing: counts"}
             </button>
             <button
               type="button"
               onClick={() => setTierView((v) => !v)}
-              className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+              className={`min-h-[44px] rounded-xl border px-4 text-sm font-semibold transition ${
                 tierView
                   ? "border-slate-900 bg-slate-900 text-white"
                   : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
               }`}
             >
-              {lang === "hi" ? "टीयर तुलना दृश्य" : "Tier Comparison View"}
+              {lang === "hi" ? "टीयर तुलना दृश्य" : "Big cities vs towns"}
             </button>
           </div>
         </div>
@@ -683,14 +703,14 @@ function InsightsContent() {
       )}
 
       {/* Key Takeaways (Code-generated + optional Gemini plain-language rewrite) */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-brand-700" />
-            <h2 className="text-base font-bold text-slate-900">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <Sparkles className="h-5 w-5 shrink-0 text-brand-700" />
+            <h2 className="text-lg font-bold text-slate-900">
               {lang === "hi"
                 ? "मुख्य निष्कर्ष (तथ्य-आधारित)"
-                : "Key Takeaways (Derived from City Numbers)"}
+                : "What the numbers say"}
             </h2>
             <ProvenanceBadge
               provenance={rewriteSource === "gemini" ? "derived" : "derived"}
@@ -701,7 +721,7 @@ function InsightsContent() {
             type="button"
             onClick={handleGeminiRewrite}
             disabled={rewriting || deterministicTakeaways.length === 0}
-            className="rounded-xl border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-800 hover:bg-brand-100 disabled:opacity-50"
+            className="min-h-[44px] rounded-xl bg-brand-50 px-4 text-sm font-semibold text-brand-800 hover:bg-brand-100 disabled:opacity-50"
           >
             {rewriting
               ? "Simplifying..."
@@ -710,11 +730,11 @@ function InsightsContent() {
               : "Simplify wording (AI)"}
           </button>
         </div>
-        <ul className="mt-3 space-y-2 text-xs text-slate-700">
+        <ul className="mt-4 divide-y divide-slate-100 text-sm text-slate-700">
           {deterministicTakeaways.map((t) => (
             <li
               key={t.id}
-              className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5"
+              className="flex flex-wrap items-start justify-between gap-2.5 py-4"
             >
               <span className="max-w-4xl">
                 {rewrittenTakeaways[t.id] ??
@@ -727,19 +747,19 @@ function InsightsContent() {
       </div>
 
       {/* Pricing Redirect Note (Price trends consolidated in /cost?view=cities) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-200 bg-brand-50/70 px-4 py-3 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-brand-50/70 p-5 text-sm">
         <span className="font-semibold text-brand-950">
           {lang === "hi"
             ? "इलाज व शहर-वार मूल्य तुलना अब एकीकृत 'खर्च और असली लागत' टूल में उपलब्ध है।"
-            : "Looking for treatment costs & city price trends? Compare sticker prices, real cost & trends in one place."}
+            : "Want treatment prices city by city?"}
         </span>
         <Link
           href="/cost?view=cities"
-          className="inline-flex items-center gap-1 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-brand-800"
+          className="inline-flex items-center min-h-[44px] gap-1 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white hover:bg-brand-800"
         >
           {lang === "hi"
             ? "शहरवार खर्च तुलना खोलें"
-            : "Compare treatment prices on /cost"} →
+            : "Compare prices"} →
         </Link>
       </div>
 
@@ -756,15 +776,13 @@ function InsightsContent() {
       )}
 
       {/* Specialty x City Coverage Heatmap Table */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <PhoneFold
+        title={lang === "hi" ? "किस शहर में कौन सा विभाग" : "Departments in each city"}
+        className="rounded-2xl border border-slate-200 bg-white px-5 py-3 sm:p-6"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-bold text-slate-900">
-              {lang === "hi"
-                ? "विशेषज्ञता × शहर कवरेज हीटमैप"
-                : "Specialty × City Coverage Heatmap"}
-            </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm text-slate-600">
               {lang === "hi"
                 ? "प्रत्येक शहर में विभागों वाली सुविधाओं की संख्या"
                 : "Count of mapped facilities offering each department across compared cities"}
@@ -774,7 +792,7 @@ function InsightsContent() {
         </div>
 
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
                 <th className="px-3 py-2 font-semibold">Specialty</th>
@@ -814,25 +832,25 @@ function InsightsContent() {
             </tbody>
           </table>
         </div>
-      </div>
+      </PhoneFold>
 
       {/* Collapsible 55-District MP Map Matrix (preserves D4 explorer) */}
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <button
           type="button"
           onClick={() => setShowDistrictMatrix((v) => !v)}
-          className="flex w-full items-center justify-between text-left"
+          className="flex min-h-[44px] w-full items-center justify-between gap-3 text-left"
         >
           <div className="flex items-center gap-2">
             <MapIcon className="h-4 w-4 text-brand-700" />
-            <span className="text-sm font-bold text-slate-900">
+            <span className="text-base font-bold text-slate-900">
               {lang === "hi"
                 ? `मध्य प्रदेश 55-जिला मानचित्र व दूरी तालिका (${data?.districts.length ?? 0} जिले)`
-                : `Statewide 55-District Coverage Map & Matrix (${data?.districts.length ?? 0} districts)`}
+                : `All ${data?.districts.length ?? 0} districts on the map`}
             </span>
           </div>
-          <span className="text-xs font-semibold text-brand-700">
-            {showDistrictMatrix ? "Hide" : "Show"}
+          <span className="text-sm font-semibold text-brand-700">
+            {showDistrictMatrix ? (lang === "hi" ? "बंद करें" : "Hide") : lang === "hi" ? "देखें" : "Show"}
           </span>
         </button>
 
@@ -841,6 +859,15 @@ function InsightsContent() {
             <InsightsMap districts={data.districts} />
           </div>
         )}
+      </div>
+
+      <div className="flex gap-3 sm:hidden">
+        <button type="button" onClick={exportCsv} disabled={selectedCities.length === 0} className="min-h-[48px] flex-1 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 disabled:opacity-50">
+          Export CSV
+        </button>
+        <button type="button" onClick={() => exportPng()} disabled={selectedCities.length === 0} className="min-h-[48px] flex-1 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 disabled:opacity-50">
+          Export PNG
+        </button>
       </div>
     </div>
   );

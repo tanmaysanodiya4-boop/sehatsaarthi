@@ -95,7 +95,7 @@ export function DataSources({ variant = "compact", className = "" }: { variant?:
     <div className={`overflow-x-auto ${className}`}>
       <table className="min-w-[720px] w-full text-left text-xs">
         <caption className="sr-only">Where do these numbers come from?</caption>
-        <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-600">
+        <thead className="bg-slate-50 text-2xs uppercase tracking-wide text-slate-600">
           <tr>
             <th scope="col" className="px-3 py-2">Data element</th>
             <th scope="col" className="px-3 py-2">Source</th>
@@ -111,7 +111,7 @@ export function DataSources({ variant = "compact", className = "" }: { variant?:
               <th scope="row" className="px-3 py-2 font-semibold text-slate-900">{r.element}</th>
               <td className="px-3 py-2 text-slate-700">{r.source}</td>
               <td className="px-3 py-2">
-                <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${TRUST_STYLES[r.trust]}`}>
+                <span className={`inline-block rounded-full px-2 py-0.5 text-2xs font-semibold ring-1 ${TRUST_STYLES[r.trust]}`}>
                   {r.trust}
                 </span>
               </td>
@@ -124,7 +124,7 @@ export function DataSources({ variant = "compact", className = "" }: { variant?:
           ))}
         </tbody>
       </table>
-      <p className="mt-2 text-[11px] text-slate-500">
+      <p className="mt-2 text-2xs text-slate-500">
         {p.mode === "live"
           ? savedAt
             ? `Counts are from our saved copy of ${new Date(savedAt).toLocaleDateString("en-IN")}, because the database is slow right now.`

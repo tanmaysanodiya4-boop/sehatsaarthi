@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpToLine, BadgePercent, Check, Clock, Crown, Loader2, Repeat, Stethoscope, Users, Video, X, Zap } from "lucide-react";
+import { PhoneFold } from "@/components/PhoneFold";
 import { useLang } from "@/lib/i18n";
 import { offerText, FREE_CONSULT_MINUTES, PREMIUM_CONSULT_MINUTES, PREMIUM_CONSULTS_PER_MONTH, PREMIUM_PRICE_INR } from "@/lib/business";
 import { FOLLOWUP_DAYS, FOLLOWUP_MAX_PCT, followupFee, followupText } from "@/lib/followup";
@@ -90,7 +91,7 @@ export default function PremiumPage() {
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <p className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-900 ring-1 ring-amber-200">
+        <p className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-2xs font-bold text-amber-900 ring-1 ring-amber-200">
           {hi ? "डेमो प्लान: कोई भुगतान नहीं लिया जाता" : "Demo plan: no payment is taken"}
         </p>
         <h1 className="flex items-center gap-2 text-2xl font-extrabold text-slate-900 sm:text-3xl">
@@ -122,7 +123,7 @@ export default function PremiumPage() {
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-slate-900">Premium</h2>
             {active && (
-              <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-brand-700 ring-1 ring-brand-200">
+              <span className="rounded-full bg-brand-50 px-2.5 py-1 text-2xs font-bold text-brand-700 ring-1 ring-brand-200">
                 {hi ? "चालू" : "Active"}
               </span>
             )}
@@ -304,7 +305,8 @@ export default function PremiumPage() {
       </section>
 
       {/* Comparison */}
-      <section className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <PhoneFold title={hi ? "मुफ़्त और Premium में फ़र्क" : "Free and Premium, side by side"} className="rounded-2xl border border-slate-200 bg-white px-5 py-3 sm:p-6">
+        <div className="-mx-5 overflow-x-auto sm:mx-0">
         <table className="w-full min-w-[480px] text-left text-sm">
           <thead className="bg-slate-50 text-xs uppercase text-slate-600">
             <tr>
@@ -323,7 +325,8 @@ export default function PremiumPage() {
             ))}
           </tbody>
         </table>
-      </section>
+        </div>
+      </PhoneFold>
 
       <p className="flex items-start gap-2 text-xs text-slate-500">
         <X className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />

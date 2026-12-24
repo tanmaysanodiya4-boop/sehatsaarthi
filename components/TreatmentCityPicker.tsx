@@ -88,7 +88,7 @@ export function TreatmentCityPicker({
                 : selectedOption?.name ?? value}
             </span>
             {selectedOption && selectedOption.hospitalCount > 0 && (
-              <span className="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-700">
+              <span className="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-2xs font-bold text-brand-700">
                 {selectedOption.hospitalCount}{" "}
                 {lang === "hi" ? "अस्पताल" : "hosp."}
               </span>
@@ -175,7 +175,7 @@ export function TreatmentCityPicker({
                       >
                         <span className="min-w-0 truncate">{city.name}</span>
                         <span className="flex shrink-0 items-center gap-1.5">
-                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-2xs font-semibold text-slate-600">
                             {city.hospitalCount}
                           </span>
                           {active && (
@@ -201,7 +201,7 @@ export function TreatmentCityPicker({
               key={hub}
               type="button"
               onClick={() => onChange(hub)}
-              className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+              className={`rounded-lg border px-2.5 py-1 text-2xs font-bold transition ${
                 active
                   ? "border-brand-700 bg-brand-700 text-white"
                   : "border-slate-200 bg-slate-50 text-slate-700 hover:border-brand-300"

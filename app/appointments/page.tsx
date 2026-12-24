@@ -260,7 +260,7 @@ export default function AppointmentsPage() {
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${st.cls}`}
+                          className={`rounded-full border px-2.5 py-0.5 text-2xs font-bold ${st.cls}`}
                         >
                           {lang === "hi" ? st.hi : st.en}
                         </span>
@@ -292,7 +292,7 @@ export default function AppointmentsPage() {
                     </div>
 
                     <div className="rounded-xl bg-brand-50/70 px-3.5 py-2 text-right ring-1 ring-brand-100">
-                      <div className="text-[11px] font-medium text-brand-800">
+                      <div className="text-2xs font-medium text-brand-800">
                         {lang === "hi" ? "नियोजित बजट" : "Planned Budget"}
                       </div>
                       <div className="inline-flex items-center text-base font-extrabold text-slate-900">

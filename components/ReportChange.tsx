@@ -31,7 +31,7 @@ export function ReportChange({ report, hi }: { report: FollowupReport; hi: boole
       )}
       {rows.length > 0 && (
         <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-          <table className="w-full text-left text-[13px] sm:text-sm">
+          <table className="w-full text-left text-xs sm:text-sm">
             <thead className="bg-slate-50 text-xs text-slate-600">
               <tr>
                 <th scope="col" className="py-2 pl-3 pr-1 font-semibold">{hi ? "जाँच" : "Test"}</th>

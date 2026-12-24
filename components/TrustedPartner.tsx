@@ -5,7 +5,7 @@ import { BadgeCheck, Crown, Repeat, Star } from "lucide-react";
 import { offerText, type PremiumOffer, type RatingSummary } from "@/lib/business";
 import { followupText } from "@/lib/followup";
 
-const chip = "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ring-1";
+const chip = "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-bold ring-1";
 
 /** "demo" stays on the tag until the hospital has really signed with us. */
 export function TrustedTag({ hi, demo }: { hi: boolean; demo: boolean }) {

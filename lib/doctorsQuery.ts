@@ -2,6 +2,7 @@ import { inMpSql } from "@/lib/mpFilter";
 import { getAllHospitals, getConditionBySlug, matchesSpecialty } from "@/lib/data";
 import { queryDb } from "@/lib/db";
 import { CITY_CENTERS, computeDistanceMetrics } from "@/lib/geo";
+import { REAL_DOCTOR_HOSPITALS } from "@/lib/realDoctors";
 import type { City, DoctorListItem, HospitalType } from "@/lib/types";
 
 export interface DoctorsQueryParams {
@@ -423,6 +424,8 @@ export async function queryDoctorsPaginated(
       WHERE ${inMpSql("f")}
         -- Village sub-centres are run by health workers, not specialists.
         AND f.name_display !~* '\\ysub[ -]?cent(re|er)'
+        -- These hospitals show their real doctors (lib/realDoctors.ts), so no made-up names there.
+        AND f.id NOT IN (${REAL_DOCTOR_HOSPITALS.map((h) => `'${h.facilityId}'`).join(", ")})
         AND ($3::text[] = '{}'::text[] OR LOWER(d.specialty) = ANY($3::text[]))
         AND ($5 = 'All' OR LOWER(d.gender) = LOWER($5))
         AND d.consultation_fee BETWEEN $6 AND $7

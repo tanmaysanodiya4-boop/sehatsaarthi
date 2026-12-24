@@ -2,27 +2,8 @@
 
 import React, { useState } from "react";
 import type { SectionProps } from "./types";
+import { serviceName } from "@/lib/serviceNames";
 import { agoText, card, inr, input, primaryBtn, quietBtn } from "./ui";
-
-const SERVICES: Record<string, { en: string; hi: string }> = {
-  emergency_24x7: { en: "24-hour emergency", hi: "24 घंटे इमरजेंसी" },
-  icu: { en: "ICU", hi: "ICU" },
-  nicu: { en: "Newborn ICU", hi: "नवजात ICU" },
-  ot: { en: "Operation theatre", hi: "ऑपरेशन थिएटर" },
-  cath_lab: { en: "Heart cath lab", hi: "हार्ट कैथ लैब" },
-  dialysis: { en: "Dialysis", hi: "डायलिसिस" },
-  mri: { en: "MRI", hi: "MRI" },
-  ct: { en: "CT scan", hi: "CT स्कैन" },
-  xray: { en: "X-ray", hi: "एक्स-रे" },
-  trauma: { en: "Accident care", hi: "दुर्घटना इलाज" },
-  dental: { en: "Dental", hi: "दाँतों का इलाज" },
-  eye_ot: { en: "Eye operations", hi: "आँख का ऑपरेशन" },
-  lab: { en: "Lab tests", hi: "लैब जाँच" },
-  pharmacy: { en: "Medical store", hi: "दवा दुकान" },
-  blood_bank: { en: "Blood bank", hi: "ब्लड बैंक" },
-  ambulance: { en: "Ambulance", hi: "एम्बुलेंस" },
-  maternity: { en: "Delivery", hi: "डिलीवरी" },
-};
 
 /** Facts a hospital keeps correct about itself. Free on every plan. */
 export function DetailsSection({ portal, hi, busy, savePortal }: SectionProps) {
@@ -111,7 +92,7 @@ export function DetailsSection({ portal, hi, busy, savePortal }: SectionProps) {
         <ul className="mt-3 divide-y divide-slate-100">
           {portal.services.map((s) => {
             const on = s.available === true;
-            const label = SERVICES[s.service]?.[hi ? "hi" : "en"] ?? s.service.replace(/_/g, " ");
+            const label = serviceName(s.service, hi);
             return (
               <li key={s.service} className="flex min-h-[52px] items-center justify-between gap-3">
                 <span className="text-sm font-semibold text-slate-800">{label}</span>

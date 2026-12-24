@@ -420,8 +420,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [signInOpen, setSignInOpen] = useState(false);
   const [authToast, setAuthToast] = useState<string | null>(null);
 
-  const [mobileFactIdx, setMobileFactIdx] = useState(0);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
   const navBarRef = useRef<HTMLElement | null>(null);
   const avatarMenuRef = useRef<HTMLDivElement | null>(null);
@@ -446,15 +444,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     refreshAuth();
   }, [pathname, refreshAuth]);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setPrefersReducedMotion(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
 
   const provenance = useProvenance();
   const infoFacts = useMemo(() => {
@@ -489,15 +478,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       },
     ];
   }, [provenance]);
-
-  // Smooth mobile rotating highlight fact
-  useEffect(() => {
-    if (prefersReducedMotion) return;
-    const id = window.setInterval(() => {
-      setMobileFactIdx((prev) => (prev + 1) % infoFacts.length);
-    }, 4500);
-    return () => window.clearInterval(id);
-  }, [prefersReducedMotion, infoFacts.length]);
 
   // Close overlays on navigation
   useEffect(() => {
@@ -609,8 +589,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const userInitial =
     (authUser?.fullName?.trim()?.[0] || authUser?.email?.[0] || "U").toUpperCase();
 
-  const MobileFactIcon = infoFacts[mobileFactIdx]?.icon ?? Building2;
-
   // Hospitals and admins are not customers here: they never see patient plans, admins never see any plan.
   const isTeam = authUser?.role === "hospital_staff" || authUser?.role === "admin";
   const teamHome = authUser?.role === "admin" ? "/admin" : "/portal";
@@ -627,7 +605,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           hasDashboard={isTeam}
           onSignOut={handleSignOut}
         />
-        <main className="mx-auto w-full max-w-shell flex-1 px-3 py-5 sm:px-6 md:py-8 lg:px-8">
+        <main className="mx-auto min-h-[100svh] w-full max-w-shell flex-1 px-4 py-6 sm:px-6 md:py-8 lg:px-8">
           <SmoothMotion />
           {children}
         </main>
@@ -656,7 +634,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       {/* Sleek Dark-Emerald Header */}
-      <header className="sticky top-0 z-40 border-b border-brand-500/20 bg-night/95 text-white backdrop-blur-md shadow-sm">
+      <header className="sticky top-0 z-40 border-b border-brand-500/20 bg-night text-white shadow-sm md:bg-night/95 md:backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-shell items-center justify-between gap-1.5 px-2.5 sm:gap-2 sm:px-6 lg:px-8">
           {/* Left: Brand + Max 5 Compact Dropdown Tabs (Desktop) */}
           <div className="flex min-w-0 items-center gap-3 xl:gap-5">
@@ -694,7 +672,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       }}
                       aria-expanded={isOpen}
                       aria-haspopup="menu"
-                      className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[12.5px] font-semibold transition-all whitespace-nowrap 2xl:px-2.5 ${
+                      className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold transition-all whitespace-nowrap 2xl:px-2.5 ${
                         isOpen || isRouteActive
                           ? "bg-brand-500/20 text-brand-200 ring-1 ring-brand-400/35"
                           : "text-brand-50/85 hover:bg-white/10 hover:text-white"
@@ -721,19 +699,19 @@ export function AppShell({ children }: { children: ReactNode }) {
                               <span>
                                 {lang === "hi" ? group.labelHi : group.labelEn}
                               </span>
-                              <span className="text-[11px] font-medium text-brand-300/80">
+                              <span className="text-2xs font-medium text-brand-300/80">
                                 · {group.items.length}{" "}
                                 {lang === "hi" ? "सुविधाएं" : "tools"}
                               </span>
                             </div>
-                            <p className="truncate text-[11px] text-brand-100/65">
+                            <p className="truncate text-2xs text-brand-100/65">
                               {lang === "hi" ? group.summaryHi : group.summaryEn}
                             </p>
                           </div>
                           <Link
                             href={group.primaryHref}
                             onClick={() => setOpenTabId(null)}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-brand-400/30 bg-brand-500/15 px-2.5 py-1 text-[11px] font-bold text-brand-200 transition hover:bg-brand-500/30"
+                            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-brand-400/30 bg-brand-500/15 px-2.5 py-1 text-2xs font-bold text-brand-200 transition hover:bg-brand-500/30"
                           >
                             <span>{lang === "hi" ? group.ctaHi : group.ctaEn}</span>
                             <ArrowRight className="h-3 w-3" />
@@ -766,14 +744,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                                           : item.titleEn}
                                       </span>
                                       {item.badgeEn && (
-                                        <span className="shrink-0 rounded-full bg-brand-400/15 px-1.5 py-0.5 text-[10px] font-semibold text-brand-200 ring-1 ring-brand-400/25">
+                                        <span className="shrink-0 rounded-full bg-brand-400/15 px-1.5 py-0.5 text-2xs font-semibold text-brand-200 ring-1 ring-brand-400/25">
                                           {lang === "hi"
                                             ? item.badgeHi
                                             : item.badgeEn}
                                         </span>
                                       )}
                                     </span>
-                                    <span className="mt-0.5 block line-clamp-2 text-[11px] leading-snug text-brand-100/70">
+                                    <span className="mt-0.5 block line-clamp-2 text-2xs leading-snug text-brand-100/70">
                                       {lang === "hi"
                                         ? item.descHi
                                         : item.descEn}
@@ -798,7 +776,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               href="/emergency"
               aria-label={lang === "hi" ? "आपातकाल" : "Emergency"}
-              className="inline-flex h-9 w-9 items-center justify-center gap-1 rounded-full bg-red-600 text-[11px] font-bold text-white shadow-sm transition hover:bg-red-500 sm:h-auto sm:min-h-[36px] sm:w-auto sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs"
+              className="inline-flex h-9 w-9 items-center justify-center gap-1 rounded-full bg-red-600 text-2xs font-bold text-white shadow-sm transition hover:bg-red-500 sm:h-auto sm:min-h-[36px] sm:w-auto sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs"
             >
               <PhoneCall className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" />
               <span className="hidden sm:inline">{lang === "hi" ? "आपातकाल" : "Emergency"}</span>
@@ -817,7 +795,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               href="/premium"
               aria-label={lang === "hi" ? "सेहतसारथी प्रीमियम" : "SehatSaarthi Premium"}
-              className={`inline-flex h-9 items-center gap-1 rounded-full border px-2 text-[11px] font-bold shadow-xs transition sm:h-auto sm:min-h-[36px] sm:px-3 sm:py-1.5 sm:text-xs ${
+              className={`inline-flex h-9 items-center gap-1 rounded-full border px-2 text-2xs font-bold shadow-xs transition sm:h-auto sm:min-h-[36px] sm:px-3 sm:py-1.5 sm:text-xs ${
                 pathname.startsWith("/premium")
                   ? "border-amber-300 bg-amber-400 text-slate-950"
                   : "border-amber-300/35 bg-gradient-to-r from-amber-400/20 via-yellow-400/15 to-amber-500/20 text-amber-200 hover:border-amber-300/60 hover:bg-amber-400/25"
@@ -882,7 +860,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       <div className="truncate text-xs font-bold text-white">
                         {authUser.fullName || authUser.email}
                       </div>
-                      <div className="text-[11px] capitalize text-brand-200/80">
+                      <div className="text-2xs capitalize text-brand-200/80">
                         {authUser.role.replace("_", " ")}
                       </div>
                     </div>
@@ -955,12 +933,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
 
-        {/* Mobile Top Sub-Bar: Strictly Health Book + Cost Estimation above; everything else inside Left Dashboard */}
-        <div className="border-t border-white/10 bg-[#051614] px-3 py-2 xl:hidden">
-          <div className="mx-auto grid max-w-md grid-cols-2 gap-2">
+      </header>
+
+      {/* Phone sub-bar: two main tools. It scrolls away with the page, so only one bar stays on screen. */}
+        <div className="border-t border-white/10 bg-night px-3 py-2.5 text-white xl:hidden">
+          <div className="mx-auto grid max-w-md grid-cols-2 gap-3">
             <Link
               href="/health"
-              className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+              className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition ${
                 pathname.startsWith("/health")
                   ? "bg-brand-500 text-slate-950 shadow-xs"
                   : "border border-brand-500/25 bg-white/[0.06] text-brand-50 hover:bg-white/10"
@@ -971,7 +951,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
             <Link
               href="/cost"
-              className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+              className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition ${
                 pathname.startsWith("/cost")
                   ? "bg-brand-500 text-slate-950 shadow-xs"
                   : "border border-brand-500/25 bg-white/[0.06] text-brand-50 hover:bg-white/10"
@@ -982,17 +962,16 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
           </div>
         </div>
-      </header>
 
       {/* Sleek Smooth Ticker Strip (No Pause Button; Hover pauses gently) */}
       <div
         role="region"
         aria-label={lang === "hi" ? "प्लेटफ़ॉर्म जानकारी" : "Platform highlights"}
-        className="sehat-info-strip border-b border-brand-500/15 bg-night-soft text-[11px] text-brand-100/85"
+        className="sehat-info-strip hidden border-b border-brand-500/15 bg-night-soft text-2xs text-brand-100/85 md:block"
       >
         <div className="mx-auto flex h-8 max-w-shell items-center px-3 sm:px-6 lg:px-8">
           {/* Desktop Continuous Glide with Soft Edge Fade */}
-          <div className="hidden min-w-0 flex-1 overflow-hidden md:block [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
+          <div className="min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
             <div className="sehat-info-track items-center gap-7">
               {[...infoFacts, ...infoFacts].map((fact, idx) => {
                 const Icon = fact.icon;
@@ -1010,16 +989,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                 );
               })}
             </div>
-          </div>
-
-          {/* Mobile Single Rotating Pill */}
-          <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 overflow-hidden md:hidden">
-            <MobileFactIcon className="h-3 w-3 shrink-0 text-brand-300" />
-            <span className="truncate font-medium text-brand-100/90">
-              {lang === "hi"
-                ? infoFacts[mobileFactIdx]?.hi
-                : infoFacts[mobileFactIdx]?.en}
-            </span>
           </div>
         </div>
       </div>
@@ -1058,7 +1027,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <div className="text-sm font-extrabold leading-none text-white">
                   {t.brandName}
                 </div>
-                <div className="mt-0.5 text-[10px] font-medium text-brand-300/80">
+                <div className="mt-0.5 text-2xs font-medium text-brand-300/80">
                   {lang === "hi" ? "नेविगेशन डैशबोर्ड" : "Navigation Dashboard"}
                 </div>
               </div>
@@ -1086,7 +1055,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <div className="truncate text-xs font-bold text-white">
                       {authUser.fullName || authUser.email}
                     </div>
-                    <div className="text-[10px] capitalize text-brand-300/80">
+                    <div className="text-2xs capitalize text-brand-300/80">
                       {authUser.role.replace("_", " ")}
                     </div>
                   </div>
@@ -1095,7 +1064,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <Link
                     href="/account"
                     onClick={() => setDashboardOpen(false)}
-                    className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold hover:bg-white/20"
+                    className="rounded-lg bg-white/10 px-2.5 py-1 text-2xs font-semibold hover:bg-white/20"
                   >
                     {lang === "hi" ? "अकाउंट" : "Account"}
                   </Link>
@@ -1103,7 +1072,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <Link
                       href="/portal"
                       onClick={() => setDashboardOpen(false)}
-                      className="rounded-lg bg-brand-500/20 px-2.5 py-1 text-[11px] font-semibold text-brand-200"
+                      className="rounded-lg bg-brand-500/20 px-2.5 py-1 text-2xs font-semibold text-brand-200"
                     >
                       {lang === "hi" ? "पोर्टल" : "Portal"}
                     </Link>
@@ -1112,7 +1081,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <Link
                       href="/admin"
                       onClick={() => setDashboardOpen(false)}
-                      className="rounded-lg bg-amber-500/20 px-2.5 py-1 text-[11px] font-semibold text-amber-200"
+                      className="rounded-lg bg-amber-500/20 px-2.5 py-1 text-2xs font-semibold text-amber-200"
                     >
                       {lang === "hi" ? "एडमिन" : "Admin"}
                     </Link>
@@ -1120,7 +1089,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <button
                     type="button"
                     onClick={handleSignOut}
-                    className="ml-auto rounded-lg px-2 py-1 text-[11px] font-semibold text-red-300 hover:bg-red-500/15"
+                    className="ml-auto rounded-lg px-2 py-1 text-2xs font-semibold text-red-300 hover:bg-red-500/15"
                   >
                     {lang === "hi" ? "साइन आउट" : "Sign out"}
                   </button>
@@ -1132,7 +1101,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <div className="font-bold text-white">
                     {lang === "hi" ? "अतिथि मोड" : "Guest Mode"}
                   </div>
-                  <div className="text-[10px] text-brand-200/75">
+                  <div className="text-2xs text-brand-200/75">
                     {lang === "hi" ? "डिवाइस पर सुरक्षित" : "Saved locally"}
                   </div>
                 </div>
@@ -1160,7 +1129,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
             {DASHBOARD_SECTIONS.map((sec) => (
               <div key={sec.id}>
-                <div className="px-2 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-brand-300/65">
+                <div className="px-2 pb-1.5 text-2xs font-bold uppercase tracking-wider text-brand-300/65">
                   {lang === "hi" ? sec.titleHi : sec.titleEn}
                 </div>
                 <div className="space-y-1">
@@ -1219,7 +1188,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {!isTeam && <Link
               href="/hospital/login"
               onClick={() => setDashboardOpen(false)}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/10 px-3 py-2 text-[11px] font-semibold text-brand-200/80 hover:bg-white/5"
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/10 px-3 py-2 text-2xs font-semibold text-brand-200/80 hover:bg-white/5"
             >
               <Building2 className="h-3.5 w-3.5" />
               <span>
@@ -1339,7 +1308,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       {/* Main Content Area */}
-      <main className="mx-auto w-full max-w-shell flex-1 px-3 py-5 sm:px-6 md:py-8 lg:px-8">
+      <main className="mx-auto min-h-[100svh] w-full max-w-shell flex-1 px-4 py-6 sm:px-6 md:py-10 lg:px-8">
         {/* Keyed by route so each feature slides in as its own screen instead of swapping in place */}
         <SmoothMotion />
         <div key={pathname} className="motion-safe:animate-page-in">
@@ -1349,14 +1318,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Clean Modern Footer */}
       <footer className="border-t border-slate-200/80 bg-white">
-        <div className="mx-auto flex max-w-shell flex-col items-start justify-between gap-3 px-4 py-6 text-xs text-slate-600 sm:px-6 md:flex-row md:items-center lg:px-8">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 font-medium">
+        <div className="mx-auto flex max-w-shell flex-col items-start justify-between gap-5 px-4 py-8 text-sm text-slate-600 sm:px-6 md:text-xs md:flex-row md:items-center lg:px-8">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 font-medium md:gap-x-3 md:gap-y-2">
             <span className="inline-flex items-center gap-1.5 font-bold text-slate-900">
               <Activity className="h-4 w-4 text-brand-700" />
               {t.brandName}
             </span>
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-2xs font-semibold ring-1 ${
                 dataMode === "live"
                   ? "bg-emerald-50 text-emerald-900 ring-emerald-200"
                   : "bg-slate-100 text-slate-700 ring-slate-200"
@@ -1398,8 +1367,17 @@ export function AppShell({ children }: { children: ReactNode }) {
               {lang === "hi" ? "एडमिन" : "Admin"}
             </Link>
           </div>
-          <DataSources variant="footer" className="text-slate-600" />
           <p className="text-slate-500">{t.footerNote}</p>
+          <details className="w-full md:hidden">
+            <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold text-brand-700">{lang === "hi" ? "हमारे डेटा के बारे में" : "About our data"}</summary>
+            <ul className="space-y-2 pb-2 text-sm">
+              {infoFacts.map((f) => (
+                <li key={f.id}>{lang === "hi" ? f.hi : f.en}</li>
+              ))}
+            </ul>
+            <DataSources variant="footer" className="text-slate-600" />
+          </details>
+          <DataSources variant="footer" className="hidden text-slate-600 md:block" />
         </div>
       </footer>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { hospitalTel } from "@/lib/phone";
 import { DataSources } from "@/components/DataSources";
 import { PartnerRequestDialog, usePartners } from "@/components/PartnerRequestDialog";
 import { FollowupTag, OfferTag, PatientRating, TrustedTag } from "@/components/TrustedPartner";
@@ -21,9 +22,9 @@ import {
   AlertTriangle,
   Ambulance,
   ArrowRight,
-  BedDouble,
   Building2,
   CheckSquare,
+  ChevronDown,
   Compass,
   GitCompare,
   Map as MapIcon,
@@ -77,6 +78,8 @@ import { LocationChip } from "@/components/LocationChip";
 import { SituationBar } from "@/components/SituationBar";
 import { SensitiveCareBanner } from "@/components/SensitiveCareBanner";
 import { DoctorCard } from "@/components/DoctorCard";
+import { RealDoctors } from "@/components/RealDoctors";
+import { REAL_DOCTORS } from "@/lib/realDoctors";
 import {
   HOSPITAL_INITIAL_SIZE,
   HOSPITAL_OVERFLOW_THRESHOLD,
@@ -202,6 +205,8 @@ function FindCareContent() {
   const [detailModal, setDetailModal] = useState<{ id: string; name: string } | null>(null);
   // Partner hospitals: only these take appointment requests in the app.
   const { partnerIds, trustedIds, byId: partnerById, ratings: patientRatings } = usePartners();
+  const [nearOpen, setNearOpen] = useState(false);
+  const [docMore, setDocMore] = useState(false);
   const [partnerOnly, setPartnerOnly] = useState(searchParams.get("partner") === "1");
   const [requestFor, setRequestFor] = useState<{ id: string; name: string } | null>(null);
   const [filters, setFilters] = useState<HospitalFilterState>(DEFAULT_FILTERS);
@@ -299,6 +304,11 @@ function FindCareContent() {
       } as MapHospitalItem & { _sortCost: number };
     });
   }, [allHospitals, activeReferenceCoords, activeTreatment, situation.roomType]);
+
+  // Two Bhopal hospitals publish their real doctors. Show them to people in and around Bhopal.
+  const nearBhopal = computeDistanceMetrics(activeReferenceCoords.lat, activeReferenceCoords.lng, CITY_CENTERS.Bhopal.lat, CITY_CENTERS.Bhopal.lng).straightKm <= 80;
+  const realSpecialties = useMemo(() => (nearBhopal ? [...new Set(REAL_DOCTORS.map((d) => d.specialty))] : []), [nearBhopal]);
+  const doctorTabSpecialties = useMemo(() => [...new Set([...offeredSpecialties, ...realSpecialties])].sort(), [offeredSpecialties, realSpecialties]);
 
   const maxCostCeiling = 200000;
 
@@ -448,11 +458,11 @@ function FindCareContent() {
   // A link or treatment can ask for a specialty with no doctors: show the usual first visit and say so.
   const [docSwitchedFrom, setDocSwitchedFrom] = useState<string | null>(null);
   useEffect(() => {
-    if (docSpecialty === "All" || doctorSpecialties.some((d) => matchesSpecialty(d, docSpecialty))) return;
+    if (docSpecialty === "All" || [...doctorSpecialties, ...realSpecialties].some((d) => matchesSpecialty(d, docSpecialty))) return;
     const next = searchableSpecialty(docSpecialty, [{ specialties: doctorSpecialties }]);
     setDocSwitchedFrom(docSpecialty);
     setDocSpecialty(next === docSpecialty ? "All" : next);
-  }, [docSpecialty, doctorSpecialties]);
+  }, [docSpecialty, doctorSpecialties, realSpecialties]);
 
   const doctorsAbortRef = useRef<AbortController | null>(null);
   const doctorCardRefs = useRef<Array<HTMLDivElement | null>>([]);
@@ -490,12 +500,9 @@ function FindCareContent() {
         hospitalType: docHospType,
         search: docSearchText.trim(),
       });
-      // Send coordinates only when GPS granted or distance slider is constrained;
-      // otherwise server sorts by relevance then name.
-      if (sharedLoc.hasExplicitLocation || docMaxDist < 50) {
-        qs.set("lat", activeReferenceCoords.lat.toFixed(4));
-        qs.set("lng", activeReferenceCoords.lng.toFixed(4));
-      }
+      // Nearest first: from the person's place, or from the chosen city when it is not known.
+      qs.set("lat", activeReferenceCoords.lat.toFixed(4));
+      qs.set("lng", activeReferenceCoords.lng.toFixed(4));
       return qs;
     },
     [
@@ -508,7 +515,6 @@ function FindCareContent() {
       docDay,
       docHospType,
       docSearchText,
-      sharedLoc.hasExplicitLocation,
       activeReferenceCoords.lat,
       activeReferenceCoords.lng,
     ]
@@ -610,13 +616,8 @@ function FindCareContent() {
         docDay,
         docHospType,
         docSearchText.trim(),
-        sharedLoc.hasExplicitLocation,
-        sharedLoc.hasExplicitLocation || docMaxDist < 50
-          ? activeReferenceCoords.lat.toFixed(4)
-          : "",
-        sharedLoc.hasExplicitLocation || docMaxDist < 50
-          ? activeReferenceCoords.lng.toFixed(4)
-          : "",
+        activeReferenceCoords.lat.toFixed(4),
+        activeReferenceCoords.lng.toFixed(4),
       ]),
     [
       docSpecialty,
@@ -628,7 +629,6 @@ function FindCareContent() {
       docDay,
       docHospType,
       docSearchText,
-      sharedLoc.hasExplicitLocation,
       activeReferenceCoords.lat,
       activeReferenceCoords.lng,
     ]
@@ -770,27 +770,28 @@ function FindCareContent() {
       <SituationBar compact />
 
       {/* Header + 3-Tab Switch + Emergency Toggle */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-          <div className="space-y-2">
+      <div className="sm:rounded-2xl sm:border sm:border-slate-200 sm:bg-white sm:p-6">
+        <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+          <div className="space-y-3">
             <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-              {lang === "hi"
-                ? "देखभाल खोजें: अस्पताल, डॉक्टर और मानचित्र"
-                : "Find Care: Hospitals, Doctors & Map"}
+              {lang === "hi" ? "देखभाल खोजें" : "Find care"}
+              <span className="hidden sm:inline">
+                {lang === "hi" ? ": अस्पताल, डॉक्टर और मानचित्र" : ": hospitals, doctors and map"}
+              </span>
             </h1>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&>*]:shrink-0">
               <LocationChip />
               {!sharedLoc.hasExplicitLocation && (
-                <div className="flex flex-wrap gap-1">
+                <div className="flex gap-2">
                   {CITIES.map((c) => (
                     <button
                       key={c}
                       type="button"
                       onClick={() => setSelectedCity(c)}
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                      className={`min-h-[40px] rounded-full px-4 text-sm font-semibold ${
                         selectedCity === c
                           ? "bg-brand-700 text-white"
-                          : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                          : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100"
                       }`}
                     >
                       {c}
@@ -801,7 +802,7 @@ function FindCareContent() {
               <button
                 type="button"
                 onClick={() => setEmergencyMode((e) => !e)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+                className={`min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold ${emergencyMode ? "inline-flex" : "hidden sm:inline-flex"} ${
                   emergencyMode
                     ? "bg-red-600 text-white"
                     : "border border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
@@ -816,7 +817,7 @@ function FindCareContent() {
           <div
             role="tablist"
             aria-label="Find Care Tabs"
-            className="grid grid-cols-3 gap-1.5 rounded-2xl border border-slate-200 bg-slate-100 p-1.5 shrink-0"
+            className="grid shrink-0 grid-cols-3 gap-1.5 rounded-2xl bg-slate-200/60 p-1.5"
           >
             {[
               { id: "hospitals" as const, en: "Hospitals", hi: "अस्पताल", icon: Building2 },
@@ -831,13 +832,13 @@ function FindCareContent() {
                   role="tab"
                   aria-selected={activeTab === tb.id}
                   onClick={() => switchTab(tb.id)}
-                  className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold transition ${
+                  className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold transition sm:px-5 ${
                     activeTab === tb.id
                       ? "bg-brand-700 text-white shadow-xs"
                       : "text-slate-700 hover:bg-white/70"
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-4 w-4 shrink-0" />
                   <span>{lang === "hi" ? tb.hi : tb.en}</span>
                 </button>
               );
@@ -848,29 +849,31 @@ function FindCareContent() {
 
       {/* Nearest Care Panel (Hospitals & Map tabs) */}
       {(activeTab === "hospitals" || activeTab === "map") && nearestCareTiers.length > 0 && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="mb-2.5 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-brand-700">
-            <Compass className="h-4 w-4" />
-            <span>
-              {lang === "hi"
-                ? "आपके सबसे नज़दीकी प्रमुख देखभाल केंद्र"
-                : "Nearest Key Care Facilities from Your Location"}
-            </span>
-          </div>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+        <section className="rounded-2xl border border-slate-200 bg-white p-2 sm:p-5">
+          <h2 className="font-sans">
+            <button
+              type="button"
+              aria-expanded={nearOpen}
+              onClick={() => setNearOpen((v) => !v)}
+              className="flex min-h-[48px] w-full items-center gap-3 px-3 text-left text-sm font-bold text-slate-900 sm:text-base sm:pointer-events-none sm:mb-4 sm:min-h-0 sm:px-0"
+            >
+              <Compass className="h-5 w-5 shrink-0 text-brand-700" />
+              <span className="flex-1">{lang === "hi" ? "सबसे पास सरकारी और इमरजेंसी" : "Nearest government and emergency"}</span>
+              <ChevronDown className={`h-5 w-5 shrink-0 text-slate-400 transition-transform sm:hidden ${nearOpen ? "rotate-180" : ""}`} />
+            </button>
+          </h2>
+          <div className={`gap-3 sm:grid sm:grid-cols-2 lg:grid-cols-3 ${nearOpen ? "grid grid-cols-1 px-1 pb-2 pt-3 sm:p-0" : "hidden"}`}>
             {nearestCareTiers.map((tier) => (
               <div
                 key={tier.key}
-                className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs"
+                className="flex min-w-0 items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3 text-sm"
               >
                 <div className="min-w-0">
-                  <div className="font-bold text-brand-700">{tier.label}</div>
-                  <div className="truncate font-semibold text-slate-900">
+                  <div className="font-medium text-slate-500">{tier.label}</div>
+                  <div className="mt-0.5 truncate font-bold text-slate-900">
                     {tier.hospital.name}
                   </div>
-                  <div className="text-[11px] text-slate-500">
-                    {tier.hospital.distanceKm} km away
-                  </div>
+                  <div className="mt-0.5 text-slate-600">{tier.hospital.distanceKm} km</div>
                 </div>
                 <button
                   type="button"
@@ -881,9 +884,9 @@ function FindCareContent() {
                       name: tier.hospital.name,
                     });
                   }}
-                  className="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-bold text-slate-700 hover:bg-slate-100"
+                  className="min-h-[44px] shrink-0 rounded-xl border border-slate-200 bg-white px-4 font-semibold text-brand-700 hover:bg-slate-100"
                 >
-                  Open
+                  {lang === "hi" ? "देखें" : "View"}
                 </button>
               </div>
             ))}
@@ -913,23 +916,26 @@ function FindCareContent() {
           )}
 
           {/* List + Map */}
-          <div className={emergencyMode ? "lg:col-span-12 space-y-4" : "lg:col-span-9 space-y-4"}>
+          <div className={`min-w-0 space-y-5 ${emergencyMode ? "lg:col-span-12" : "lg:col-span-9"}`}>
             {!emergencyMode && (
               <section
                 aria-label={lang === "hi" ? "अस्पतालों की तुलना" : "Compare hospitals"}
-                className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-700 to-brand-900 p-4 text-white shadow-md sm:p-5"
+                className="rounded-2xl text-white max-sm:text-slate-800 sm:bg-brand-800 sm:p-6"
               >
                 <div className="relative flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                   <div className="min-w-0">
-                    <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-brand-200">
-                      <GitCompare className="h-4 w-4" /> {lang === "hi" ? "मुख्य सुविधा" : "Key feature"}
-                    </p>
-                    <h2 className="mt-1 text-lg font-extrabold sm:text-xl">
+                    <h2 className="flex items-center gap-2.5 font-sans font-bold max-sm:hidden sm:text-xl">
+                      <GitCompare className="h-5 w-5 shrink-0 text-brand-200" />
                       {lang === "hi"
-                        ? `${MAX_COMPARE_HOSPITALS} अस्पताल तक की आमने-सामने तुलना`
-                        : `Compare up to ${MAX_COMPARE_HOSPITALS} hospitals side by side`}
+                        ? `${MAX_COMPARE_HOSPITALS} अस्पताल तक की तुलना करें`
+                        : `Compare up to ${MAX_COMPARE_HOSPITALS} hospitals`}
                     </h2>
-                    <ol className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-brand-50/90">
+                    {/* On a phone the bar at the bottom shows the picks, so the list never jumps under the thumb. */}
+                      <p className="flex items-center gap-2.5 text-sm text-slate-700 sm:hidden">
+                        <GitCompare className="h-5 w-5 shrink-0 text-brand-700" />
+                        {lang === "hi" ? `तुलना करनी है? कार्ड पर ☐ दबाएँ (${MAX_COMPARE_HOSPITALS} तक)` : `To compare hospitals, tap ☐ (up to ${MAX_COMPARE_HOSPITALS})`}
+                      </p>
+                    <ol className="mt-3 hidden flex-wrap gap-x-6 gap-y-1 text-sm text-brand-50/90 sm:flex">
                       <li>
                         <span className="font-bold text-white">1.</span>{" "}
                         {lang === "hi" ? "कार्ड के कोने में ☐ पर टैप करें" : "Tap ☐ on a hospital card"}
@@ -944,7 +950,7 @@ function FindCareContent() {
                       </li>
                     </ol>
                     {compareIds.length > 0 && (
-                      <div className="mt-3 flex flex-wrap gap-1.5">
+                      <div className="mt-3 hidden flex-wrap gap-1.5 sm:flex">
                         {compareIds.map((id) => {
                           const h = allHospitals.find((x) => x.id === id);
                           return (
@@ -953,7 +959,7 @@ function FindCareContent() {
                               type="button"
                               onClick={() => toggleCompare(id)}
                               title={lang === "hi" ? "हटाएँ" : "Remove"}
-                              className="inline-flex max-w-[200px] items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold hover:bg-white/25"
+                              className="inline-flex min-h-[36px] max-w-[220px] items-center gap-2 rounded-full bg-white/15 px-4 text-sm font-medium hover:bg-white/25"
                             >
                               <span className="truncate">{h?.name ?? id}</span>
                               <span aria-hidden>×</span>
@@ -963,7 +969,7 @@ function FindCareContent() {
                       </div>
                     )}
                   </div>
-                  <div className="flex shrink-0 flex-col items-start gap-2 md:items-end">
+                  <div className="hidden shrink-0 flex-col items-start gap-3 sm:flex md:items-end">
                     <div className="flex items-center gap-1" aria-label={`${compareIds.length} / ${MAX_COMPARE_HOSPITALS}`}>
                       {Array.from({ length: MAX_COMPARE_HOSPITALS }).map((_, i) => (
                         <span
@@ -999,21 +1005,21 @@ function FindCareContent() {
                 </div>
               </section>
             )}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs">
-              <span className="font-bold text-slate-800">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-sm">
+              <span className="text-base font-bold text-slate-900">
                 {displayedHospitals.length}{" "}
-                {lang === "hi" ? "अस्पताल मिले" : "hospitals matching"}
+                {lang === "hi" ? "अस्पताल" : "hospitals"}
               </span>
 
-              <div className="flex items-center gap-2">
+              <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
                 {!emergencyMode && (
                   <button
                     type="button"
                     onClick={() => setMobileFiltersOpen(true)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 font-bold text-slate-800 lg:hidden"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 font-semibold text-slate-800 lg:hidden"
                   >
-                    <SlidersHorizontal className="h-3.5 w-3.5 text-brand-700" />
-                    <span>{hp.filtersTitle}</span>
+                    <SlidersHorizontal className="h-4 w-4 text-brand-700" />
+                    <span>{lang === "hi" ? "फ़िल्टर" : "Filters"}</span>
                   </button>
                 )}
 
@@ -1023,14 +1029,14 @@ function FindCareContent() {
                     aria-pressed={partnerOnly}
                     onClick={() => setPartnerOnly((v) => !v)}
                     title="Partner hospitals take appointment requests in the app"
-                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 font-bold ${
+                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-4 font-semibold ${
                       partnerOnly
                         ? "border-brand-700 bg-brand-50 text-brand-700"
-                        : "border-slate-200 bg-slate-50 text-slate-800"
+                        : "border-slate-200 bg-white text-slate-800"
                     }`}
                   >
-                    <Handshake className="h-3.5 w-3.5 text-brand-700" />
-                    <span>{lang === "hi" ? "पार्टनर अस्पताल" : "Partner hospitals"}</span>
+                    <Handshake className="h-4 w-4 text-brand-700" />
+                    <span>{lang === "hi" ? "पार्टनर" : "Partners"}</span>
                   </button>
                 )}
 
@@ -1038,7 +1044,7 @@ function FindCareContent() {
                   aria-label="Sort hospitals"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 font-bold text-slate-800"
+                  className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 font-semibold text-slate-800 sm:flex-none"
                 >
                   <option value="nearest">{hp.sortOptions.nearest}</option>
                   <option value="cheapest">{hp.sortOptions.cheapest}</option>
@@ -1050,8 +1056,8 @@ function FindCareContent() {
             {!emergencyMode && trustedIds.size > 0 && (
               <p className="text-xs text-slate-600">
                 {lang === "hi"
-                  ? "पास का एक भरोसेमंद पार्टनर तीसरी जगह तक आ सकता है। पार्टनर हमें मासिक फ़ीस देते हैं। इमरजेंसी में ऐसा कभी नहीं होता।"
-                  : "One nearby trusted partner can move up to 3rd place. Partners pay us a monthly fee. This never happens in an emergency."}
+                  ? "पार्टनर हमें फ़ीस देते हैं। पास का एक पार्टनर तीसरी जगह तक आ सकता है, इमरजेंसी में कभी नहीं।"
+                  : "Partners pay us a fee. One nearby partner can move up to 3rd place, never in an emergency."}
               </p>
             )}
 
@@ -1072,7 +1078,7 @@ function FindCareContent() {
                 </button>
               </div>
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 2xl:grid-cols-3">
                 {visibleHospitals.map((hospital, idx) => {
                   const selected = selectedHospitalId === hospital.id;
                   const compared = isCompared(hospital.id);
@@ -1086,14 +1092,14 @@ function FindCareContent() {
                         hospIndexRefs.current[idx] = el;
                       }}
                       onClick={() => handleCardClick(hospital.id)}
-                      className={`flex cursor-pointer flex-col gap-3 rounded-2xl border bg-white p-4 shadow-sm transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 ${
+                      className={`flex cursor-pointer flex-col gap-4 rounded-2xl border bg-white p-5 transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 ${
                         selected
                           ? "border-brand-700 ring-2 ring-brand-700/25"
                           : "border-slate-200 hover:border-brand-300"
                       }`}
                     >
                       {/* Header: photo + name + meta */}
-                      <div className="flex items-start gap-3">
+                      <div className="flex items-start gap-4">
                         <HospitalThumb
                           id={hospital.id}
                           name={hospital.name}
@@ -1102,7 +1108,7 @@ function FindCareContent() {
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-start justify-between gap-2">
-                            <h2 className="line-clamp-2 text-[15px] font-extrabold leading-snug text-slate-900">
+                            <h2 className="line-clamp-2 font-sans text-base font-bold leading-snug text-slate-900 sm:text-lg">
                               {hospital.name}
                             </h2>
                             <button
@@ -1115,84 +1121,96 @@ function FindCareContent() {
                                 e.stopPropagation();
                                 toggleCompare(hospital.id);
                               }}
-                              className={`-mr-1 -mt-1 shrink-0 rounded-lg p-1.5 disabled:opacity-40 ${
+                              className={`-mr-3 -mt-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg disabled:opacity-40 ${
                                 compared ? "text-brand-700" : "text-slate-400 hover:text-slate-700"
                               }`}
                             >
-                              {compared ? <CheckSquare className="h-4 w-4" /> : <Square className="h-4 w-4" />}
+                              {compared ? <CheckSquare className="h-5 w-5" /> : <Square className="h-5 w-5" />}
                             </button>
                           </div>
-                          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
+                          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
                             <span
-                              className={`rounded-full px-2 py-0.5 font-semibold ring-1 ${
+                              className={`hidden rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 sm:inline ${
                                 TYPE_BADGE_CLASSES[hospital.type]
                               }`}
                             >
                               {hp.types[hospital.type]}
                             </span>
-                            <span className="inline-flex items-center gap-0.5 font-semibold text-slate-600">
-                              <MapPin className="h-3 w-3 text-brand-700" />
+                            <span className="text-slate-600 sm:hidden">{hp.types[hospital.type]}</span>
+                            <span className="inline-flex items-center gap-1 font-medium text-slate-600">
+                              <MapPin className="h-4 w-4 text-brand-700" />
                               {hospital.distanceKm} km
                             </span>
                             {showDemoRatings && !patientRatings[hospital.id] && (
-                              <span className="inline-flex items-center gap-0.5 font-semibold text-amber-600">
-                                <Star className="h-3 w-3 fill-amber-400" />
+                              <span className="inline-flex items-center gap-1 font-semibold text-amber-700">
+                                <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
                                 {hospital.rating.toFixed(1)}
                               </span>
                             )}
                           </div>
                           {(hospital.hasEmergency || partnerIds.has(hospital.id) || patientRatings[hospital.id]) && (
-                            <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            <div className="mt-2.5 flex flex-wrap items-center gap-2">
                               {hospital.hasEmergency && (
-                                <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700 ring-1 ring-red-200">
-                                  24x7 ER
+                                <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">
+                                  {lang === "hi" ? "24 घंटे इमरजेंसी" : "24x7 emergency"}
                                 </span>
                               )}
                               {trustedIds.has(hospital.id) && (
                                 <TrustedTag hi={lang === "hi"} demo={partnerById.get(hospital.id)?.is_demo ?? true} />
                               )}
                               {patientRatings[hospital.id] && <PatientRating rating={patientRatings[hospital.id]} hi={lang === "hi"} />}
-                              {partnerById.get(hospital.id)?.offer && (
-                                <OfferTag offer={partnerById.get(hospital.id)!.offer!} hi={lang === "hi"} />
-                              )}
-                              {typeof partnerById.get(hospital.id)?.followupPct === "number" && (
-                                <FollowupTag pct={partnerById.get(hospital.id)!.followupPct!} hi={lang === "hi"} />
-                              )}
+                              {/* Phone: discount and follow-up price are in Details */}
+                              <span className="hidden flex-wrap gap-2 empty:hidden sm:flex">
+                                {partnerById.get(hospital.id)?.offer && (
+                                  <OfferTag offer={partnerById.get(hospital.id)!.offer!} hi={lang === "hi"} />
+                                )}
+                                {typeof partnerById.get(hospital.id)?.followupPct === "number" && (
+                                  <FollowupTag pct={partnerById.get(hospital.id)!.followupPct!} hi={lang === "hi"} />
+                                )}
+                              </span>
                             </div>
                           )}
                         </div>
                       </div>
 
                       {hospital.estimatedCost !== undefined && (
-                        <div className="flex items-baseline justify-between gap-3 border-t border-slate-100 pt-3 text-xs">
-                          <span className="min-w-0 truncate text-slate-500">
-                            Est. {activeTreatment?.name}
+                        <div className="flex items-baseline justify-between gap-4 border-t border-slate-100 pt-4 text-sm">
+                          <span className="min-w-0 truncate text-slate-600">
+                            {activeTreatment?.name}
                           </span>
-                          <span className="shrink-0 text-base font-extrabold text-brand-700">
-                            {formatInr(hospital.estimatedCost)}
+                          <span className="shrink-0 text-lg font-bold text-brand-700">
+                            ~{formatInr(hospital.estimatedCost)}
                           </span>
                         </div>
                       )}
 
                       {/* Actions */}
-                      <div className="mt-auto grid grid-cols-3 gap-2 text-xs">
+                      <div className="mt-auto flex flex-wrap gap-2.5 text-sm">
+                        {hospitalTel(hospital.phone) && (
                         <a
-                          href={`tel:${hospital.phone}`}
+                          href={hospitalTel(hospital.phone)!}
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl bg-brand-700 px-2 font-bold text-white hover:bg-brand-800"
+                          className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-brand-700 px-3 font-bold text-white hover:bg-brand-800"
                         >
-                          <PhoneCall className="h-3.5 w-3.5" />
+                          <PhoneCall className="h-4 w-4" />
                           <span>{hp.callBtn}</span>
                         </a>
+                        )}
                         <a
                           href={`https://www.google.com/maps/dir/?api=1&destination=${hospital.lat},${hospital.lng}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border border-slate-200 px-2 font-semibold text-slate-700 hover:bg-slate-50"
+                          aria-label={hp.directionsBtn}
+                          title={hp.directionsBtn}
+                          className={`inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl ${
+                            hospitalTel(hospital.phone)
+                              ? "order-last w-[46px] border border-slate-200 text-brand-700 hover:bg-slate-50"
+                              : "flex-1 bg-brand-700 px-3 font-bold text-white hover:bg-brand-800"
+                          }`}
                         >
-                          <Navigation className="h-3.5 w-3.5 text-brand-700" />
-                          <span className="truncate">{hp.directionsBtn}</span>
+                          <Navigation className="h-5 w-5" />
+                          {!hospitalTel(hospital.phone) && <span>{hp.directionsBtn}</span>}
                         </a>
                         <button
                           type="button"
@@ -1200,10 +1218,9 @@ function FindCareContent() {
                             e.stopPropagation();
                             setDetailModal({ id: hospital.id, name: hospital.name });
                           }}
-                          className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border border-slate-200 px-2 font-semibold text-slate-700 hover:bg-slate-50"
+                          className="inline-flex min-h-[46px] flex-1 items-center justify-center rounded-xl border border-slate-200 px-3 font-semibold text-slate-800 hover:bg-slate-50"
                         >
-                          <BedDouble className="h-3.5 w-3.5 text-brand-700" />
-                          <span>Details</span>
+                          {lang === "hi" ? "जानकारी" : "Details"}
                         </button>
                         {partnerIds.has(hospital.id) && (
                           <button
@@ -1212,9 +1229,9 @@ function FindCareContent() {
                               e.stopPropagation();
                               setRequestFor({ id: hospital.id, name: hospital.name });
                             }}
-                            className="col-span-3 inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-brand-700 bg-brand-50 px-3 font-bold text-brand-700 hover:bg-brand-100"
+                            className="order-last inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-brand-50 px-3 font-bold text-brand-700 hover:bg-brand-100"
                           >
-                            <Handshake className="h-3.5 w-3.5" />
+                            <Handshake className="h-4 w-4" />
                             <span>{lang === "hi" ? "अपॉइंटमेंट माँगें" : "Request appointment"}</span>
                           </button>
                         )}
@@ -1245,13 +1262,13 @@ function FindCareContent() {
 
       {/* TAB: DOCTORS */}
       {activeTab === "doctors" && (
-        <div className="space-y-5">
+        <div className="space-y-8">
           {(docSpecialty === "Psychiatry" ||
             docSpecialty === "Clinical Psychology/Counselling") && (
             <SensitiveCareBanner compact />
           )}
 
-          <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
             <div className="grid gap-3 md:grid-cols-3">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -1259,8 +1276,9 @@ function FindCareContent() {
                   type="text"
                   value={docSearchText}
                   onChange={(e) => setDocSearchText(e.target.value)}
-                  placeholder="Search doctor, hospital, qualification..."
-                  className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-xs"
+                  placeholder={lang === "hi" ? "डॉक्टर या अस्पताल का नाम" : "Doctor or hospital name"}
+                  aria-label={lang === "hi" ? "डॉक्टर खोजें" : "Search doctors"}
+                  className="min-h-[48px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 text-base"
                 />
               </div>
 
@@ -1271,10 +1289,11 @@ function FindCareContent() {
                   setDocSwitchedFrom(null);
                   setDocConditionSlug("");
                 }}
-                className="min-h-[42px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold"
+                aria-label={lang === "hi" ? "विभाग" : "Department"}
+                className="min-h-[48px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-base"
               >
-                <option value="All">All Specialties</option>
-                {offeredSpecialties.map((s) => (
+                <option value="All">{lang === "hi" ? "सभी विभाग" : "All departments"}</option>
+                {doctorTabSpecialties.map((s) => (
                   <option key={s} value={s}>
                     {s}
                   </option>
@@ -1286,16 +1305,26 @@ function FindCareContent() {
                 onChange={(e) =>
                   setDocHospType(e.target.value as HospitalType | "All")
                 }
-                className="min-h-[42px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold"
+                className={`min-h-[48px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-base md:block ${docMore ? "" : "hidden"}`}
               >
-                <option value="All">All Hospital Types</option>
+                <option value="All">{lang === "hi" ? "हर तरह का अस्पताल" : "Any hospital"}</option>
                 <option value="government">Government</option>
                 <option value="trust">Trust</option>
                 <option value="private">Private</option>
               </select>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-4 text-xs">
+            <button
+              type="button"
+              aria-expanded={docMore}
+              onClick={() => setDocMore((v) => !v)}
+              className="inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-brand-700 md:hidden"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              {docMore ? (lang === "hi" ? "कम फ़िल्टर" : "Fewer filters") : lang === "hi" ? "और फ़िल्टर" : "More filters"}
+            </button>
+
+            <div className={`gap-4 text-sm sm:grid-cols-2 md:grid lg:grid-cols-4 ${docMore ? "grid" : "hidden"}`}>
               <div>
                 <label className="font-semibold text-slate-600">
                   Max Distance: {docMaxDist >= 50 ? "Any" : `${docMaxDist} km`}
@@ -1327,7 +1356,7 @@ function FindCareContent() {
               <select
                 value={docLang}
                 onChange={(e) => setDocLang(e.target.value)}
-                className="min-h-[38px] rounded-xl border border-slate-200 bg-slate-50 px-2.5 font-semibold"
+                className="min-h-[48px] rounded-xl border border-slate-200 bg-slate-50 px-3"
               >
                 {LANGUAGES.map((l) => (
                   <option key={l} value={l}>
@@ -1335,11 +1364,11 @@ function FindCareContent() {
                   </option>
                 ))}
               </select>
-              <div className="flex gap-2">
+              <div className="flex gap-3">
                 <select
                   value={docGender}
                   onChange={(e) => setDocGender(e.target.value)}
-                  className="min-h-[38px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-2 font-semibold"
+                  className="min-h-[48px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3"
                 >
                   <option value="All">Any Gender</option>
                   <option value="Female">Female</option>
@@ -1348,7 +1377,7 @@ function FindCareContent() {
                 <select
                   value={docDay}
                   onChange={(e) => setDocDay(e.target.value)}
-                  className="min-h-[38px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-2 font-semibold"
+                  className="min-h-[48px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3"
                 >
                   {DAYS_OF_WEEK.map((d) => (
                     <option key={d} value={d}>
@@ -1368,13 +1397,24 @@ function FindCareContent() {
             </p>
           )}
 
+          {nearBhopal && <RealDoctors hi={lang === "hi"} specialty={docSpecialty} search={docSearchText} from={sharedLoc.hasExplicitLocation ? activeReferenceCoords : undefined} />}
+
+          {(doctorsLoading || doctors.length > 0) && (
+            <div className="pt-4">
+              <h2 className="text-xl font-bold text-slate-900">{lang === "hi" ? "नमूना डॉक्टर" : "Example doctors"}</h2>
+              <p className="mt-1.5 text-sm text-slate-600">
+                {lang === "hi" ? "ये नाम और फ़ीस असली नहीं हैं। दिखाते हैं कि सूची कैसी होगी।" : "These names and fees are not real. They show how the list will look."}
+              </p>
+            </div>
+          )}
+
           {doctorsLoading && doctors.length === 0 ? (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {[1, 2, 3].map((i) => (
                 <div key={i} className="h-44 animate-pulse rounded-2xl bg-slate-200" />
               ))}
             </div>
-          ) : doctors.length === 0 ? (
+          ) : doctors.length === 0 && realSpecialties.some((s) => docSpecialty !== "All" && matchesSpecialty(s, docSpecialty)) ? null : doctors.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-600">
               {lang === "hi"
                 ? "इन फ़िल्टर से कोई डॉक्टर नहीं मिला।"
@@ -1484,15 +1524,15 @@ function FindCareContent() {
 
       {/* Sticky Compare Bar */}
       {compareIds.length >= 1 && (
-        <div className="fixed inset-x-0 bottom-24 z-40 mx-auto max-w-lg px-4 md:bottom-6">
+        <div data-floating-bar className="fixed inset-x-0 bottom-6 z-40 mx-auto max-w-lg px-4">
           <div className="flex items-center justify-between gap-3 rounded-2xl bg-brand-700 px-4 py-3 text-white shadow-2xl shadow-brand-900/30 ring-1 ring-white/10">
-            <div className="flex min-w-0 items-center gap-2 text-xs font-bold">
+            <div className="flex min-w-0 items-center gap-2 text-sm font-semibold">
               <GitCompare className="h-4 w-4 shrink-0" />
               <span className="truncate">
                 {compareIds.length < 2
                   ? lang === "hi"
-                    ? "तुलना के लिए 1 और चुनें"
-                    : "Pick 1 more to compare"
+                    ? "1 और चुनें"
+                    : "Pick 1 more"
                   : lang === "hi"
                     ? `तुलना (${compareIds.length}/${MAX_COMPARE_HOSPITALS})`
                     : `Compare (${compareIds.length}/${MAX_COMPARE_HOSPITALS})`}
@@ -1502,9 +1542,9 @@ function FindCareContent() {
               <button
                 type="button"
                 onClick={clearCompare}
-                className="rounded-lg px-2 py-1 text-xs text-brand-100 hover:bg-white/10"
+                className="min-h-[44px] rounded-lg px-3 text-sm text-brand-100 hover:bg-white/10"
               >
-                Clear
+                {lang === "hi" ? "हटाएँ" : "Clear"}
               </button>
               <Link
                 href={`/compare${
@@ -1516,11 +1556,11 @@ function FindCareContent() {
                 onClick={(e) => {
                   if (compareIds.length < 2) e.preventDefault();
                 }}
-                className={`inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-xs font-extrabold ${
+                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 text-sm font-semibold ${
                   compareIds.length >= 2 ? "bg-white text-brand-700" : "cursor-not-allowed bg-white/30 text-white/80"
                 }`}
               >
-                <span>{lang === "hi" ? "अभी तुलना करें" : "Compare Now"}</span>
+                <span>{lang === "hi" ? "तुलना करें" : "Compare"}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { hospitalTel } from "@/lib/phone";
+import { serviceName } from "@/lib/serviceNames";
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -16,6 +18,8 @@ import {
   X,
 } from "lucide-react";
 import { FollowupTag, OfferTag, PatientRating, TrustedTag } from "@/components/TrustedPartner";
+import { RealDoctors } from "@/components/RealDoctors";
+import { REAL_DOCTORS, REAL_DOCTOR_HOSPITALS } from "@/lib/realDoctors";
 import type { PremiumOffer, RatingSummary } from "@/lib/business";
 import { useLang } from "@/lib/i18n";
 import { countFacilityEvent } from "@/lib/facilityEvents";
@@ -178,6 +182,9 @@ export function FacilityDetailModal({
   };
 
   const fac = data?.facility;
+  // Two Bhopal hospitals publish their doctors: show those people, never made-up names, for them.
+  const realHospital = REAL_DOCTOR_HOSPITALS.find((h) => h.facilityId === facilityId);
+  const realCount = realHospital ? REAL_DOCTORS.filter((d) => d.hospital === realHospital.key).length : 0;
   const knownServices = (data?.services ?? []).filter((s) => s.available === true);
   const unknownServices = (data?.services ?? []).filter((s) => s.available === null);
 
@@ -187,15 +194,15 @@ export function FacilityDetailModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="facility-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3 backdrop-blur-xs sm:p-6"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 sm:items-center sm:p-6"
     >
-      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+      <div className="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl border border-slate-200 bg-white shadow-2xl">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-slate-200 bg-slate-50 p-4 sm:p-5">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-5 sm:p-6">
+          <div className="flex min-w-0 flex-col-reverse">
+            <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden">
               {fac?.provenance && (
-                <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-bold uppercase text-brand-700 ring-1 ring-brand-200">
+                <span className="hidden sm:inline rounded-full bg-brand-50 px-2.5 py-0.5 text-2xs font-bold uppercase text-brand-700 ring-1 ring-brand-200">
                   {fac.provenance}
                 </span>
               )}
@@ -204,24 +211,24 @@ export function FacilityDetailModal({
               {partner?.offer && <OfferTag offer={partner.offer} hi={lang === "hi"} />}
               {typeof partner?.followupPct === "number" && <FollowupTag pct={partner.followupPct} hi={lang === "hi"} />}
               {typeof fac?.care_level === "number" && (
-                <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-[11px] font-bold text-slate-700">
+                <span className="hidden rounded-full bg-slate-200 px-2.5 py-0.5 text-2xs font-bold text-slate-700 sm:inline">
                   Care Level {fac.care_level}
                 </span>
               )}
               {fac?.quality_index !== null && fac?.quality_index !== undefined && (
-                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 ring-1 ring-emerald-200">
+                <span className="hidden rounded-full bg-emerald-50 px-2.5 py-0.5 text-2xs font-bold text-emerald-800 ring-1 ring-emerald-200 sm:inline">
                   Quality Index {fac.quality_index}/100 (Modeled)
                 </span>
               )}
             </div>
             <h2
               id="facility-modal-title"
-              className="mt-2 text-lg font-bold text-slate-900 sm:text-xl"
+              className="text-xl font-bold text-slate-900 sm:text-2xl"
             >
               {fac?.name_display || fac?.name || facilityName || (lang === "hi" ? "अस्पताल खुल रहा है…" : "Opening hospital…")}
             </h2>
             {(fac?.district_name || fac?.city_name || fac?.address) && (
-              <p className="mt-0.5 text-xs text-slate-600">
+              <p className="mt-1.5 text-sm text-slate-600">
                 {[fac?.city_name, fac?.district_name, fac?.address].filter(Boolean).join(" · ")}
               </p>
             )}
@@ -238,7 +245,7 @@ export function FacilityDetailModal({
         </div>
 
         {/* What the user can do now */}
-        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">
+        <div className="flex shrink-0 flex-wrap items-center gap-2.5 border-b border-slate-200 px-5 py-4 sm:px-6">
           {treatment && (
             <Link
               href={`/cost?view=real&treatment=${encodeURIComponent(treatment.id)}&hospital=${encodeURIComponent(facilityId)}`}
@@ -253,8 +260,8 @@ export function FacilityDetailModal({
               {lang === "hi" ? "अपॉइंटमेंट मांगें" : "Request appointment"}
             </button>
           )}
-          {fac?.phone ? (
-            <a href={`tel:${fac.phone.split(/[;,/]/)[0].replace(/[^\d+]/g, "")}`} className="inline-flex min-h-[44px] items-center rounded-xl px-3.5 text-sm font-bold text-brand-700 ring-1 ring-brand-300 hover:bg-brand-50">
+          {fac?.phone && hospitalTel(fac.phone) ? (
+            <a href={hospitalTel(fac.phone)!} className="inline-flex min-h-[44px] items-center rounded-xl px-3.5 text-sm font-bold text-brand-700 ring-1 ring-brand-300 hover:bg-brand-50">
               {lang === "hi" ? "कॉल करें" : "Call"} {fac.phone.split(/[;,/]/)[0].trim()}
             </a>
           ) : (
@@ -271,13 +278,15 @@ export function FacilityDetailModal({
         </div>
 
         {/* Tabs */}
-        <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-slate-200 bg-white px-4 py-2">
+        <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-slate-200 bg-white px-4 py-2.5 [scrollbar-width:none] sm:px-5">
           {(
             [
               ["overview", lang === "hi" ? "गुणवत्ता एवं सेवाएं" : "Quality & Services"],
               [
                 "doctors",
-                `${lang === "hi" ? "डॉक्टर (डेमो)" : "Doctors"} (${data?.doctors?.length ?? 0})`,
+                realHospital
+                  ? `${lang === "hi" ? "डॉक्टर" : "Doctors"} (${realCount})`
+                  : `${lang === "hi" ? "डॉक्टर (डेमो)" : "Doctors"} (${data?.doctors?.length ?? 0})`,
               ],
               [
                 "prices",
@@ -290,7 +299,7 @@ export function FacilityDetailModal({
               key={id}
               type="button"
               onClick={() => setTab(id)}
-              className={`min-h-[38px] shrink-0 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-colors ${
+              className={`min-h-[44px] shrink-0 rounded-xl px-4 text-sm font-semibold transition-colors ${
                 tab === id
                   ? "bg-brand-700 text-white"
                   : "text-slate-600 hover:bg-slate-100"
@@ -302,7 +311,7 @@ export function FacilityDetailModal({
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
+        <div className="flex-1 space-y-7 overflow-y-auto overscroll-contain px-5 py-6 sm:p-6">
           {loading ? (
             <div className="space-y-3">
               {[1, 2, 3].map((i) => (
@@ -312,26 +321,26 @@ export function FacilityDetailModal({
           ) : tab === "overview" ? (
             <>
               {/* Trust & Verification Statuses */}
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
-                  <p className="font-bold text-slate-500">PM-JAY Empanelment</p>
-                  <p className="mt-1 font-bold text-slate-900">
+              <div className="divide-y divide-slate-100 text-sm sm:grid sm:grid-cols-3 sm:gap-4 sm:divide-y-0 sm:[&>div]:block sm:[&>div]:rounded-xl sm:[&>div]:bg-slate-50 sm:[&>div]:p-4">
+                <div className="flex justify-between gap-4 py-3">
+                  <p className="font-medium text-slate-500">{lang === "hi" ? "आयुष्मान कार्ड" : "Ayushman card"}</p>
+                  <p className="text-right font-bold sm:mt-1 sm:text-left text-slate-900">
                     {fac?.pmjay_empanelled === true
-                      ? "Verified Empanelled"
+                      ? lang === "hi" ? "चलता है" : "Accepted"
                       : fac?.pmjay_empanelled === false
-                      ? "Verified Not Empanelled"
+                      ? lang === "hi" ? "नहीं चलता" : "Not accepted"
                       : lang === "hi" ? "अभी पक्का नहीं" : "Not confirmed yet"}
                   </p>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
-                  <p className="font-bold text-slate-500">NABH Accreditation</p>
-                  <p className="mt-1 font-bold text-slate-900">
+                <div className="flex justify-between gap-4 py-3">
+                  <p className="font-medium text-slate-500">{lang === "hi" ? "NABH गुणवत्ता प्रमाण" : "NABH quality certificate"}</p>
+                  <p className="text-right font-bold sm:mt-1 sm:text-left text-slate-900">
                     {fac?.nabh_status || (lang === "hi" ? "अभी पक्का नहीं" : "Not confirmed yet")}
                   </p>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
-                  <p className="font-bold text-slate-500">Data Confidence</p>
-                  <p className="mt-1 font-bold text-brand-700">
+                <div className="flex justify-between gap-4 py-3">
+                  <p className="font-medium text-slate-500">{lang === "hi" ? "हमारे डेटा पर भरोसा" : "How sure our data is"}</p>
+                  <p className="text-right font-bold sm:mt-1 sm:text-left text-brand-700">
                     {fac?.quality_confidence !== null && fac?.quality_confidence !== undefined
                       ? `${Math.round(fac.quality_confidence * 100)}%`
                       : fac?.confidence
@@ -343,30 +352,28 @@ export function FacilityDetailModal({
 
               {/* Quality Components Breakdown */}
               {Array.isArray(fac?.quality_components) && fac.quality_components.length > 0 && (
-                <div className="space-y-2.5">
-                  <div className="flex items-center gap-2">
-                    <Award className="h-4 w-4 text-brand-700" />
-                    <h3 className="text-sm font-bold text-slate-900">
-                      Quality Index Breakdown (Modeled · Confidence{" "}
-                      {fac.quality_confidence !== null && fac.quality_confidence !== undefined
-                        ? `${Math.round(fac.quality_confidence * 100)}%`
-                        : "—"}
-                      )
-                    </h3>
-                  </div>
-                  <div className="grid gap-2 sm:grid-cols-2">
+                <details className="order-last rounded-2xl border border-slate-200 px-5">
+                  <summary className="flex min-h-[52px] cursor-pointer items-center gap-2.5 text-base font-bold text-slate-900">
+                    <Award className="h-5 w-5 text-brand-700" />
+                    {lang === "hi" ? "गुणवत्ता स्कोर कैसे बना" : "How the quality score is made"}
+                    {fac.quality_index !== null && fac.quality_index !== undefined && (
+                      <span className="ml-auto font-semibold text-slate-600">{fac.quality_index}/100</span>
+                    )}
+                  </summary>
+                  <p className="pb-3 text-sm text-slate-600">{lang === "hi" ? "यह हमारा अनुमान है, सरकारी रेटिंग नहीं।" : "This is our estimate, not an official rating."}</p>
+                  <div className="grid gap-x-8 pb-4 sm:grid-cols-2">
                     {fac.quality_components.map((c) => (
                       <div
                         key={c.key}
-                        className="rounded-xl border border-slate-200/80 bg-white p-2.5 text-xs"
+                        className="border-t border-slate-100 py-2.5 text-sm"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono font-semibold text-slate-700">
+                          <span className="text-slate-700 first-letter:uppercase">
                             {c.key.replace(/_/g, " ")}
                           </span>
                           <span className="font-bold text-slate-900">
                             {c.earned}/{c.max}{" "}
-                            <span className="text-[10px] font-medium text-slate-500">
+                            <span className="text-2xs font-medium text-slate-500">
                               ({c.status})
                             </span>
                           </span>
@@ -374,37 +381,39 @@ export function FacilityDetailModal({
                       </div>
                     ))}
                   </div>
-                </div>
+                </details>
               )}
 
               {/* Services */}
-              <div className="space-y-2">
-                <h3 className="text-sm font-bold text-slate-900">
-                  Recorded Services ({knownServices.length} available · {unknownServices.length} unknown)
+              <div className="space-y-4">
+                <h3 className="text-base font-bold text-slate-900">
+                  {lang === "hi" ? `यहाँ मिलने वाली सुविधाएँ (${knownServices.length})` : `Available here (${knownServices.length})`}
                 </h3>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2.5">
                   {knownServices.map((s) => (
                     <span
                       key={s.service}
-                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200"
+                      title={s.provenance}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3.5 py-1.5 text-sm font-medium text-emerald-900"
                     >
-                      <CheckCircle2 className="h-3 w-3" />
-                      <span>{s.service}</span>
-                      <span className="text-[10px] opacity-75">({s.provenance})</span>
-                    </span>
-                  ))}
-                  {unknownServices.map((s) => (
-                    <span
-                      key={s.service}
-                      className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600"
-                    >
-                      <HelpCircle className="h-3 w-3 text-slate-400" />
-                      <span>{s.service}: unknown</span>
+                      <CheckCircle2 className="h-4 w-4 text-emerald-700" />
+                      <span className="first-letter:uppercase">{serviceName(s.service, lang === "hi")}</span>
                     </span>
                   ))}
                 </div>
+                {unknownServices.length > 0 && (
+                  <p className="flex items-start gap-2 text-sm text-slate-600">
+                    <HelpCircle className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                    <span>
+                      {lang === "hi" ? "फोन करके पूछें: " : "Ask on the phone about: "}
+                      {unknownServices.map((s) => serviceName(s.service, lang === "hi")).join(", ")}
+                    </span>
+                  </p>
+                )}
               </div>
             </>
+          ) : tab === "doctors" && realHospital ? (
+            <RealDoctors hi={lang === "hi"} facilityId={facilityId} />
           ) : tab === "doctors" ? (
             <div className="space-y-3">
               <div
@@ -433,7 +442,7 @@ export function FacilityDetailModal({
                           <UserCheck className="h-4 w-4 text-brand-700" />
                           {doc.display_name}
                         </span>
-                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-2xs font-bold text-amber-900">
                           Demo profile
                         </span>
                       </div>

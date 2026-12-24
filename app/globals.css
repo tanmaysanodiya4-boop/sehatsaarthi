@@ -87,19 +87,6 @@
 }
 
 /* ---------- Home page motion (all disabled for reduced-motion users) ---------- */
-.sehat-reveal {
-  opacity: 0;
-  transform: translateY(28px) scale(0.985);
-  transition:
-    opacity 700ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  transition-delay: var(--reveal-delay, 0ms);
-}
-.sehat-reveal.is-visible {
-  opacity: 1;
-  transform: none;
-}
-
 @keyframes sehat-float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-10px); }
@@ -161,7 +148,6 @@
 .sehat-caret { animation: sehat-blink 1s step-end infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .sehat-reveal { opacity: 1; transform: none; transition: none; }
   .sehat-float, .sehat-float-slow, .sehat-ring, .sehat-drive, .sehat-scan,
   .sehat-ecg-loop, .sehat-caret, .sehat-progress-fill { animation: none; }
   .sehat-ecg { animation: none; stroke-dashoffset: 0; }
@@ -172,7 +158,6 @@
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    text-rendering: optimizeLegibility;
   }
   ::selection {
     background: rgb(var(--marigold) / 0.28);
@@ -198,26 +183,23 @@
   }
 }
 
-/* Below-the-fold blocks: rise in on scroll. */
-.sehat-auto {
-  opacity: 0;
-  transform: translateY(18px);
-  transition:
-    opacity 650ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    transform 650ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.sehat-auto.is-in {
-  opacity: 1;
-  transform: none;
+/* The chat button steps up when a bar (Compare) is open at the bottom of a phone screen. */
+@media (max-width: 767px) {
+  body:has([data-floating-bar]) [data-chat-launcher] { bottom: 6.75rem; }
 }
 
-/* Blocks that appear later (tabs, results, replies): soft fade, no jump. */
+@keyframes sehat-grow {
+  from { transform: scaleX(0.3); }
+}
+.sehat-grow { animation: sehat-grow 900ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+
+/* Opened details and swapped screens: soft fade, no jump. */
+.sehat-appear {
+  animation: sehat-appear 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
 @keyframes sehat-appear {
   from { opacity: 0; translate: 0 6px; }
   to { opacity: 1; translate: 0 0; }
-}
-.sehat-appear {
-  animation: sehat-appear 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* Menus, popovers and dialogs open softly. `scale`/`translate` compose with any existing transform. */
@@ -259,14 +241,13 @@ details > :not(summary) {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .sehat-auto { opacity: 1; transform: none; transition: none; }
-  .sehat-appear,
   [role="menu"],
   [role="listbox"],
   [role="tooltip"],
   [role="dialog"][aria-modal="true"],
   [role="dialog"][aria-modal="true"] > *,
-  details > :not(summary) { animation: none; }
+  details > :not(summary),
+  .sehat-appear, .sehat-grow { animation: none; }
   button:active:not(:disabled),
   a[class*="rounded"]:active { transform: none; }
 }

@@ -285,6 +285,22 @@ export function estimate(req: EstimateRequest): CostEstimationOutput | null {
 }
 
 /**
+ * The model's answer depends only on treatment, city, tier, hospital type, room and age, so the
+ * ~2,000 hospitals in a list share a handful of answers. Keeping them makes long lists open fast.
+ */
+const baseEstimates = new WeakMap<object, Map<string, CostEstimationOutput | null>>();
+const CATALOG = {};
+function sharedEstimate(input: Parameters<typeof estimate>[0]): CostEstimationOutput | null {
+  const owner = input.treatmentOverride ?? CATALOG;
+  let byKey = baseEstimates.get(owner);
+  if (!byKey) baseEstimates.set(owner, (byKey = new Map()));
+  const key = [input.treatmentId, input.city, input.cityTier, input.hospitalType, input.roomType, input.ageBand].join("|");
+  let found = byKey.get(key);
+  if (found === undefined) byKey.set(key, (found = estimate(input)));
+  return found;
+}
+
+/**
  * Single authoritative helper for estimating a hospital-adjusted sticker price +
  * itemized breakdown for a specific facility (used by Compare and Find Care).
  * No UI file should scale costFactor or multiply price breakdowns directly.
@@ -313,7 +329,7 @@ export function estimateForHospital(params: {
     followUp: number;
   };
 } | null {
-  const baseEstimate = estimate({
+  const baseEstimate = sharedEstimate({
     treatmentId: params.treatmentId,
     city: params.hospital.city,
     cityTier: params.hospital.tier,

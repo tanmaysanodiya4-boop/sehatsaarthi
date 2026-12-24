@@ -99,20 +99,20 @@ export default function HealthLibraryPage() {
       </div>
 
       {/* Hero + Instant Search */}
-      <section className="rounded-2xl border border-brand-200/80 bg-gradient-to-br from-brand-700 to-brand-800 p-6 text-white shadow-sm sm:p-8">
-        <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide text-brand-50">
+      <section className="rounded-2xl border border-brand-200/80 bg-gradient-to-br from-brand-700 to-brand-800 p-5 text-white sm:p-8">
+        <div className="hidden items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide text-brand-50 sm:inline-flex">
           <BookOpen className="h-3.5 w-3.5" />
           <span>{hp.badge}</span>
         </div>
 
-        <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-4xl">
+        <h1 className="text-2xl font-bold tracking-tight sm:mt-3 sm:text-4xl">
           {hp.title}
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-brand-50/95 sm:text-base">
+        <p className="mt-2 max-w-2xl text-sm text-brand-50/95 max-sm:hidden sm:text-base">
           {hp.subtitle}
         </p>
 
-        <div className="mt-6 max-w-2xl">
+        <div className="mt-5 max-w-2xl">
           <label htmlFor="health-search" className="sr-only">
             {hp.searchPlaceholder}
           </label>
@@ -124,7 +124,7 @@ export default function HealthLibraryPage() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={hp.searchPlaceholder}
-              className="w-full rounded-2xl border border-brand-100 bg-white py-3.5 pl-12 pr-20 text-sm text-slate-900 placeholder-slate-400 shadow-sm focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-200 sm:text-base"
+              className="w-full rounded-2xl border border-brand-100 bg-white py-3.5 pl-12 pr-4 text-base text-slate-900 placeholder-slate-400 shadow-sm focus:border-brand-300 focus:outline-none focus:ring-2 focus:ring-brand-200 sm:text-base"
             />
             {query && (
               <button
@@ -141,14 +141,14 @@ export default function HealthLibraryPage() {
 
         {/* Category Filter Chips */}
         <div
-          className="mt-5 flex flex-wrap gap-2"
+          className="-mx-5 mt-5 flex gap-2.5 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
           role="group"
           aria-label={hp.allCategories}
         >
           <button
             type="button"
             onClick={() => setSelectedCategory("ALL")}
-            className={`min-h-[38px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+            className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors ${
               selectedCategory === "ALL"
                 ? "bg-white text-brand-700 shadow-sm"
                 : "bg-white/15 text-brand-50 hover:bg-white/25"
@@ -163,7 +163,7 @@ export default function HealthLibraryPage() {
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(active ? "ALL" : cat)}
-                className={`min-h-[38px] rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+                className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors ${
                   active
                     ? "bg-white text-brand-700 shadow-sm"
                     : "bg-white/15 text-brand-50 hover:bg-white/25"
@@ -178,7 +178,7 @@ export default function HealthLibraryPage() {
 
       {/* Common in India Row (visible when unfiltered) */}
       {selectedCategory === "ALL" && !query.trim() && (
-        <section aria-labelledby="common-india-heading" className="space-y-3">
+        <section aria-labelledby="common-india-heading" className="space-y-4">
           <div>
             <h2
               id="common-india-heading"
@@ -186,18 +186,18 @@ export default function HealthLibraryPage() {
             >
               {hp.commonTitle}
             </h2>
-            <p className="text-sm text-slate-600">{hp.commonSub}</p>
+            <p className="mt-1 text-sm text-slate-600 max-sm:hidden">{hp.commonSub}</p>
           </div>
-          <div className="flex gap-3 overflow-x-auto pb-2">
+          <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0">
             {commonConditions.map((condition) => (
               <Link
                 key={condition.slug}
                 href={`/health/${condition.slug}`}
-                className="group flex min-w-[230px] max-w-[260px] shrink-0 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:border-brand-700 hover:shadow-md"
+                className="group flex min-w-[230px] max-w-[260px] shrink-0 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-brand-700 hover:shadow-md"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-700">
+                    <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-2xs font-semibold text-brand-700">
                       {hp.categories[condition.category]}
                     </span>
                     <Sparkles className="h-3.5 w-3.5 text-amber-500" />
@@ -205,7 +205,7 @@ export default function HealthLibraryPage() {
                   <h3 className="mt-2.5 text-base font-bold text-slate-900 group-hover:text-brand-700">
                     {condition.name[lang]}
                   </h3>
-                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600">
+                  <p className="mt-1.5 line-clamp-2 text-sm text-slate-600">
                     {condition.summary[lang]}
                   </p>
                 </div>
@@ -258,7 +258,7 @@ export default function HealthLibraryPage() {
         {/* Letter Jump Bar */}
         <nav
           aria-label={hp.jumpToLetter}
-          className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm"
+          className="flex flex-wrap gap-2 sm:rounded-2xl sm:border sm:border-slate-200 sm:bg-white sm:p-4"
         >
           {LETTERS.map((letter) => {
             const hasEntries = groupedByLetter.has(letter);
@@ -266,14 +266,14 @@ export default function HealthLibraryPage() {
               <a
                 key={letter}
                 href={`#letter-${letter}`}
-                className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-xs font-bold text-brand-700 transition-colors hover:bg-brand-700 hover:text-white"
+                className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-sm font-bold text-brand-700 ring-1 ring-slate-200 transition-colors hover:bg-brand-700 hover:text-white"
               >
                 {letter}
               </a>
             ) : (
               <span
                 key={letter}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-xs font-medium text-slate-300"
+                className="hidden h-11 w-11 items-center justify-center rounded-xl text-sm font-medium text-slate-300 sm:flex"
               >
                 {letter}
               </span>
@@ -321,15 +321,15 @@ export default function HealthLibraryPage() {
                     <div className="h-px flex-1 bg-slate-200" />
                   </div>
 
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="divide-y divide-slate-100 rounded-2xl bg-white ring-1 ring-slate-200 sm:grid sm:grid-cols-2 sm:gap-5 sm:divide-y-0 sm:bg-transparent sm:ring-0 lg:grid-cols-3">
                     {items.map((condition) => (
                       <Link
                         key={condition.slug}
                         href={`/health/${condition.slug}`}
-                        className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand-700 hover:shadow-md"
+                        className="group flex items-center gap-4 px-5 py-4 transition sm:flex-col sm:items-stretch sm:justify-between sm:gap-0 sm:rounded-2xl sm:border sm:border-slate-200 sm:bg-white sm:p-5 sm:hover:border-brand-700 sm:hover:shadow-md"
                       >
-                        <div>
-                          <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="min-w-0 flex-1 sm:flex-none">
+                          <div className="hidden flex-wrap items-center justify-between gap-2 sm:flex">
                             <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700">
                               {hp.categories[condition.category]}
                             </span>
@@ -338,16 +338,17 @@ export default function HealthLibraryPage() {
                               {condition.specialty}
                             </span>
                           </div>
-                          <h3 className="mt-3 text-lg font-bold text-slate-900 group-hover:text-brand-700">
+                          <h3 className="font-sans text-base font-bold text-slate-900 group-hover:text-brand-700 sm:mt-3 sm:font-display sm:text-lg">
                             {condition.name[lang]}
                           </h3>
-                          <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                          <p className="mt-0.5 text-sm text-slate-600 sm:hidden">{hp.categories[condition.category]}</p>
+                          <p className="mt-1.5 text-sm text-slate-600 max-sm:hidden">
                             {condition.summary[lang]}
                           </p>
                         </div>
 
-                        <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-semibold text-brand-700">
-                          <span>
+                        <div className="flex shrink-0 items-center justify-between text-sm font-semibold text-brand-700 sm:mt-4 sm:border-t sm:border-slate-100 sm:pt-3">
+                          <span className="max-sm:hidden">
                             {lang === "hi" ? "पूरी गाइड पढ़ें" : "Read guide"}
                           </span>
                           <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />

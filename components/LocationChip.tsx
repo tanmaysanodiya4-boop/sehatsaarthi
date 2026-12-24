@@ -16,7 +16,7 @@ export function LocationChip({ className = "" }: { className?: string }) {
     <button
       type="button"
       onClick={openSheet}
-      className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
+      className={`inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm font-semibold transition-colors ${
         isGps
           ? "border-brand-700/40 bg-brand-50 text-brand-700 hover:bg-brand-100"
           : hasExplicitLocation

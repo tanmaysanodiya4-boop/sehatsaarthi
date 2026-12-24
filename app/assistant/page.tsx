@@ -432,27 +432,27 @@ function AssistantContent() {
       {/* Visible Disclaimer */}
       <div
         role="note"
-        className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs font-medium text-amber-900 sm:text-sm"
+        className="flex items-center gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900"
       >
         <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600" />
         <span>{ap.disclaimer}</span>
       </div>
 
       {/* Header + Reply Language Mode */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:rounded-2xl sm:border sm:border-slate-200/80 sm:bg-white sm:p-6">
+        <div className="flex flex-row items-center justify-between gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
               {ap.title}
             </h1>
-            <p className="mt-1 text-sm text-slate-600">{ap.subtitle}</p>
+            <p className="mt-1 text-sm text-slate-600 max-sm:hidden">{ap.subtitle}</p>
           </div>
 
           {messages.length > 0 && (
             <button
               type="button"
               onClick={handleClearChat}
-              className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-100"
             >
               <Trash2 className="h-3.5 w-3.5" />
               <span>{ap.clearChat}</span>
@@ -461,13 +461,13 @@ function AssistantContent() {
         </div>
 
         {/* Automatic Language Detection Indicator (No manual reply-language buttons) */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-600">
+        <div className="hidden flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-600 sm:flex">
           <span className="inline-flex items-center gap-1.5 font-medium">
             <Languages className="h-3.5 w-3.5 text-brand-700" />
             <span>{extra.autoLangBadge}</span>
           </span>
           {conversationState?.preferredReplyLang && (
-            <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-700 ring-1 ring-brand-200/70">
+            <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-2xs font-semibold text-brand-700 ring-1 ring-brand-200/70">
               {extra.replyLangBadges[conversationState.preferredReplyLang]}
             </span>
           )}
@@ -499,7 +499,7 @@ function AssistantContent() {
           {conversationState.summaryReportedFacts.slice(0, 3).map((fact, idx) => (
             <span
               key={idx}
-              className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-800 ring-1 ring-brand-200"
+              className="rounded-full bg-white px-2.5 py-0.5 text-2xs font-medium text-slate-800 ring-1 ring-brand-200"
             >
               {fact}
             </span>
@@ -508,25 +508,25 @@ function AssistantContent() {
       )}
 
       {/* Chat Surface */}
-      <div className="flex flex-col rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-        <div className="max-h-[560px] min-h-[340px] space-y-5 overflow-y-auto p-4 sm:p-6">
+      <div className="flex flex-col rounded-2xl border border-slate-200/80 bg-white">
+        <div className="max-h-[560px] min-h-[340px] space-y-6 overflow-y-auto overscroll-contain p-4 sm:p-6">
           {/* Welcome Assistant Bubble */}
           <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white">
+            <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white sm:flex">
               <Bot className="h-5 w-5" />
             </div>
-            <div className="min-w-0 max-w-[88%] space-y-3 rounded-2xl rounded-tl-xs bg-slate-50 p-4 text-sm leading-relaxed text-slate-800 ring-1 ring-slate-200/70">
+            <div className="min-w-0 space-y-4 rounded-2xl sm:max-w-[88%] rounded-tl-xs bg-slate-50 p-4 text-sm leading-relaxed text-slate-800 ring-1 ring-slate-200/70">
               <p>{ap.welcomeMsg}</p>
 
               {/* Suggested Prompt Chips (UI language + realistic Hinglish chips) */}
-              <div className="flex flex-wrap gap-2 pt-1">
+              <div className="flex flex-wrap gap-2.5 pt-1 max-sm:[&>button:nth-child(n+5)]:hidden">
                 {[...ap.chips.slice(0, 2), ...extra.hinglishChips.slice(0, 4)].map(
                   (chip) => (
                     <button
                       key={chip}
                       type="button"
                       onClick={() => sendMessage(chip)}
-                      className="rounded-full border border-brand-200 bg-white px-3 py-1.5 text-left text-xs font-medium text-brand-700 transition-colors hover:bg-brand-50"
+                      className="min-h-[42px] rounded-full border border-brand-200 bg-white px-4 py-2 text-left text-sm font-medium text-brand-700 transition-colors hover:bg-brand-50"
                     >
                       {chip}
                     </button>
@@ -543,17 +543,17 @@ function AssistantContent() {
                 <div className="max-w-[82%] break-words rounded-2xl rounded-tr-xs bg-brand-700 px-4 py-3 text-sm leading-relaxed text-white shadow-xs">
                   {msg.text}
                 </div>
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-200 text-slate-700">
+                <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-200 text-slate-700 sm:flex">
                   <User className="h-4 w-4" />
                 </div>
               </div>
             ) : (
               <div key={msg.id} className="flex items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white">
+                <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white sm:flex">
                   <Bot className="h-5 w-5" />
                 </div>
 
-                <div className="min-w-0 max-w-[90%] flex-1 space-y-3">
+                <div className="min-w-0 flex-1 space-y-4 sm:max-w-[90%]">
                   <div className="space-y-3 rounded-2xl rounded-tl-xs bg-slate-50 p-4 text-sm leading-relaxed text-slate-800 ring-1 ring-slate-200/80">
                     {/* Clinical Badges (only shown when giving guidance, general info, or urgent/emergency triage) */}
                     {msg.data &&
@@ -577,7 +577,7 @@ function AssistantContent() {
                           {msg.data.specialty}
                         </span>
 
-                        <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-2xs font-semibold text-slate-600 ring-1 ring-slate-200">
                           {msg.data.assistantAction === "answer_general" ? (
                             extra.generalInfoBadge
                           ) : msg.data.assistantAction === "ask_followup" ? (
@@ -595,7 +595,7 @@ function AssistantContent() {
                           )}
                         </span>
 
-                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
+                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-2xs font-medium text-slate-600">
                           {extra.replyLangBadges[msg.data.replyLang]}
                         </span>
                       </div>
@@ -637,7 +637,7 @@ function AssistantContent() {
                     {msg.data &&
                       !msg.data.showClinicalCards &&
                       msg.data.urgency === "routine" && (
-                        <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] text-slate-400">
+                        <div className="flex flex-wrap items-center gap-2 pt-0.5 text-2xs text-slate-400">
                           <span>{extra.replyLangBadges[msg.data.replyLang]}</span>
                           <span>•</span>
                           <span>
@@ -666,7 +666,7 @@ function AssistantContent() {
                         <div className="grid gap-2.5 sm:grid-cols-2">
                           {msg.data.reportedSummary.length > 0 && (
                             <div className="rounded-xl bg-white p-3 ring-1 ring-brand-200/80">
-                              <p className="text-[11px] font-bold uppercase tracking-wider text-brand-700">
+                              <p className="text-2xs font-bold uppercase tracking-wider text-brand-700">
                                 {extra.reportedFactsTitle}
                               </p>
                               <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-slate-700">
@@ -679,7 +679,7 @@ function AssistantContent() {
 
                           {msg.data.unknownsAndAssumptions.length > 0 && (
                             <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200/80">
-                              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                              <p className="text-2xs font-bold uppercase tracking-wider text-slate-500">
                                 {extra.unknownsTitle}
                               </p>
                               <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-slate-600">
@@ -790,7 +790,7 @@ function AssistantContent() {
                     {msg.data &&
                       (msg.data.showClinicalCards ||
                         msg.data.urgency !== "routine") && (
-                      <div className="flex flex-wrap items-center gap-2 border-t border-slate-200/70 pt-2.5 text-[11px] text-slate-500">
+                      <div className="flex flex-wrap items-center gap-2 border-t border-slate-200/70 pt-2.5 text-2xs text-slate-500">
                         <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 font-semibold text-slate-700 ring-1 ring-slate-200">
                           {msg.data.source === "gemini" ? (
                             <Sparkles className="h-3 w-3 text-brand-700" />

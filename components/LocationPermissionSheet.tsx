@@ -117,7 +117,7 @@ export function LocationPermissionSheet() {
                   ? "नज़दीकी अस्पताल और दूरी देखें"
                   : "Find Care Nearest to You"}
               </h2>
-              <p className="flex items-center gap-1 text-[11px] font-medium text-brand-700">
+              <p className="flex items-center gap-1 text-2xs font-medium text-brand-700">
                 <Lock className="h-3 w-3" />
                 <span>
                   {lang === "hi"

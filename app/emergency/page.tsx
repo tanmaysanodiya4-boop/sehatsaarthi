@@ -339,7 +339,7 @@ export default function EmergencyPage() {
       {/* Optional Prototype Alert Broadcast Form */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
         <div className="space-y-1">
-          <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-bold text-brand-700">
+          <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-0.5 text-2xs font-bold text-brand-700">
             <ShieldAlert className="h-3.5 w-3.5" /> Prototype Simulation
           </span>
           <h2 className="text-lg font-bold text-slate-900 sm:text-xl">

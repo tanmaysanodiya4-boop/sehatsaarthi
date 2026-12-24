@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { HeartPulse } from "lucide-react";
 
 /** True once the element has scrolled into view (stays true). */
-export function useInView<T extends Element>(rootMargin = "0px 0px -12% 0px") {
+export function useInView<T extends Element>(rootMargin = "0px 0px -12% 0px", threshold = 0.12) {
   const ref = useRef<T | null>(null);
   const [inView, setInView] = useState(false);
   useEffect(() => {
@@ -21,15 +21,18 @@ export function useInView<T extends Element>(rootMargin = "0px 0px -12% 0px") {
           io.disconnect();
         }
       },
-      { rootMargin, threshold: 0.12 }
+      { rootMargin, threshold }
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [inView, rootMargin]);
+  }, [inView, rootMargin, threshold]);
   return { ref, inView };
 }
 
-/** Fades/slides its children in when they scroll into view. */
+/**
+ * Slides its children up a little as they reach the screen. The content is never hidden first, so a
+ * fast scroll (or a slow phone) never meets a blank space.
+ */
 export function Reveal({
   children,
   delay = 0,
@@ -41,24 +44,42 @@ export function Reveal({
   className?: string;
   as?: "div" | "section" | "li" | "article";
 }) {
-  const { ref, inView } = useInView<HTMLDivElement>();
+  const ref = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined" || typeof el.animate !== "function") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    if (el.getBoundingClientRect().top < window.innerHeight) return; // already on screen: leave it still
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        io.disconnect();
+        el.animate(
+          [{ opacity: 0.35, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }],
+          { duration: 420, delay: Math.min(delay, 120), easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "backwards" }
+        );
+      },
+      { rootMargin: "0px 0px 4% 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [delay]);
   return (
-    <Tag
-      ref={ref as React.Ref<never>}
-      className={`sehat-reveal ${inView ? "is-visible" : ""} ${className}`}
-      style={{ ["--reveal-delay" as string]: `${delay}ms` }}
-    >
+    <Tag ref={ref as React.Ref<never>} className={`sehat-reveal ${className}`}>
       {children}
     </Tag>
   );
 }
 
-/** Counts up to `value` once visible. */
-export function CountUp({ value, duration = 1400, format }: { value: number; duration?: number; format?: (n: number) => string }) {
+/** Counts the last stretch up to `value` once visible. Before that it already shows the true number, never 0. */
+export function CountUp({ value, duration = 900, format }: { value: number; duration?: number; format?: (n: number) => string }) {
   const { ref, inView } = useInView<HTMLSpanElement>();
-  const [shown, setShown] = useState(0);
+  const [shown, setShown] = useState(value);
   useEffect(() => {
-    if (!inView) return;
+    if (!inView) {
+      setShown(value);
+      return;
+    }
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (reduce || value <= 0 || document.hidden) {
       setShown(value);
@@ -68,7 +89,7 @@ export function CountUp({ value, duration = 1400, format }: { value: number; dur
     const start = Date.now();
     const t = setInterval(() => {
       const p = Math.min(1, (Date.now() - start) / duration);
-      setShown(Math.round(value * (1 - Math.pow(1 - p, 3))));
+      setShown(Math.round(value * (0.6 + 0.4 * (1 - Math.pow(1 - p, 3)))));
       if (p >= 1) clearInterval(t);
     }, 33);
     return () => clearInterval(t);

@@ -63,7 +63,7 @@ function SectionHead({
   return (
     <Reveal className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6">
       <div className="max-w-2xl">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-700">{eyebrow}</p>
+        <p className="text-sm font-semibold text-brand-700">{eyebrow}</p>
         <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{title}</h2>
         {sub && <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base">{sub}</p>}
       </div>
@@ -100,8 +100,8 @@ export function QuickTiles({ lang }: L) {
               <t.icon className="h-6 w-6" />
             </span>
             <div>
-              <p className="text-sm font-bold text-slate-900 sm:text-base">{hi ? t.hi : t.en}</p>
-              <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">{hi ? t.subHi : t.subEn}</p>
+              <p className="text-base font-bold text-slate-900">{hi ? t.hi : t.en}</p>
+              <p className="mt-0.5 text-sm text-slate-600">{hi ? t.subHi : t.subEn}</p>
             </div>
             <ArrowRight className="ml-auto hidden h-5 w-5 shrink-0 text-slate-300 transition group-hover:translate-x-1 group-hover:text-brand-700 sm:block" />
           </Link>
@@ -150,7 +150,7 @@ export function SpecialitiesAndSymptoms({ lang }: L) {
         title={hi ? "किस डॉक्टर के पास जाएँ?" : "Which doctor do you need?"}
         action={{ href: "/find-care?tab=doctors", label: hi ? "सभी डॉक्टर" : "All doctors" }}
       />
-      <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-12">
+      <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-12">
         {SPECIALITIES.filter((x) => withDoctors.includes(x.s)).map((x, i) => (
           <Reveal key={x.s} delay={(i % 6) * 50}>
             <Link
@@ -160,7 +160,7 @@ export function SpecialitiesAndSymptoms({ lang }: L) {
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-brand-100 transition duration-300 group-hover:scale-110 group-hover:bg-brand-700 group-hover:text-white">
                 <x.icon className="h-5 w-5" />
               </span>
-              <span className="text-[12px] font-semibold leading-tight text-slate-800">{hi ? x.hi : x.en}</span>
+              <span className="text-sm font-medium leading-tight text-slate-800">{hi ? x.hi : x.en}</span>
             </Link>
           </Reveal>
         ))}
@@ -246,7 +246,7 @@ export function HowItWorks({ lang }: L) {
                   <st.icon className="h-5 w-5" />
                 </span>
                 <span className="relative text-sm font-bold">{title}</span>
-                <span className={`relative text-xs leading-relaxed ${on ? "text-brand-50/90" : "text-slate-500"}`}>{body}</span>
+                <span className={`relative text-sm ${on ? "text-brand-50/90" : "text-slate-600"}`}>{body}</span>
                 <span className="relative mt-auto block h-1 w-full overflow-hidden rounded-full bg-black/10">
                   {on && (
                     <span
@@ -286,13 +286,13 @@ function CostVisual({ hi }: { hi: boolean }) {
           </div>
           <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100">
             <div
-              className={`h-full rounded-full ${r.c} transition-[width] duration-1000 ease-out`}
-              style={{ width: inView ? `${r.v}%` : "0%", transitionDelay: `${i * 150}ms` }}
+              className={`h-full origin-left rounded-full ${r.c} ${inView ? "sehat-grow" : ""}`}
+              style={{ width: `${r.v}%`, animationDelay: `${i * 120}ms` }}
             />
           </div>
         </div>
       ))}
-      <p className="border-t border-slate-100 pt-2 text-[10px] text-slate-500">
+      <p className="border-t border-slate-100 pt-2 text-2xs text-slate-500">
         {hi ? "उदाहरण अनुमान, कोटेशन नहीं" : "Example estimate, not a quote"}
       </p>
     </div>
@@ -313,13 +313,13 @@ function ScanVisual({ hi }: { hi: boolean }) {
           <span className="font-medium">{r.en}</span>
           <span className="flex items-center gap-2">
             <span className="text-slate-500">{r.v}</span>
-            <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${r.s === "low" ? "bg-amber-100 text-amber-700" : "bg-emerald-100 text-emerald-700"}`}>
+            <span className={`rounded-full px-2 py-0.5 text-2xs font-bold ${r.s === "low" ? "bg-amber-100 text-amber-700" : "bg-emerald-100 text-emerald-700"}`}>
               {hi ? r.sHi : r.sEn}
             </span>
           </span>
         </div>
       ))}
-      <p className="mt-2 text-[10px] text-slate-500">{hi ? "उदाहरण · डॉक्टर से ज़रूर पूछें" : "Example · always confirm with a doctor"}</p>
+      <p className="mt-2 text-2xs text-slate-500">{hi ? "उदाहरण · डॉक्टर से ज़रूर पूछें" : "Example · always confirm with a doctor"}</p>
     </div>
   );
 }
@@ -351,7 +351,7 @@ function EmergencyVisual({ hi }: { hi: boolean }) {
         <span className="font-bold text-slate-800">{hi ? "~5 मिनट" : "~5 min"}</span>
         <span>{hi ? "आप" : "You"}</span>
       </div>
-      <p className="mt-2 text-[10px] text-slate-500">{hi ? "डेमो · असली आपात स्थिति में 108" : "Demo · real emergency: call 108"}</p>
+      <p className="mt-2 text-2xs text-slate-500">{hi ? "डेमो · असली आपात स्थिति में 108" : "Demo · real emergency: call 108"}</p>
     </div>
   );
 }
@@ -454,17 +454,17 @@ export function FeatureShowcase({ lang }: L) {
         {FEATURES.map((f, i) => (
           <Reveal key={f.key} delay={i * 90}>
             <article className={`group relative flex h-full flex-col overflow-hidden rounded-3xl bg-gradient-to-br ${f.bg} p-5 text-white shadow-lg transition duration-300 hover:-translate-y-1 hover:shadow-2xl`}>
-              <span className="relative inline-flex w-fit items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold backdrop-blur-sm">
+              <span className="relative inline-flex w-fit items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-2xs font-bold backdrop-blur-sm">
                 <f.icon className="h-3.5 w-3.5" /> {hi ? f.tag.hi : f.tag.en}
               </span>
               <h3 className="relative mt-3 text-lg font-extrabold leading-snug">{hi ? f.title.hi : f.title.en}</h3>
-              <p className="relative mt-1.5 text-[13px] leading-relaxed text-white/85">{hi ? f.body.hi : f.body.en}</p>
+              <p className="relative mt-2 text-sm text-white/90">{hi ? f.body.hi : f.body.en}</p>
               <div className="relative mt-4 origin-top scale-[0.92] transition duration-500 group-hover:scale-95">
                 <f.Visual hi={hi} />
               </div>
               <Link
                 href={f.href}
-                className="relative mt-auto inline-flex min-h-[40px] w-fit items-center gap-1.5 rounded-full bg-white px-4 pt-0 text-xs font-bold text-slate-900 shadow-md transition hover:-translate-y-0.5"
+                className="relative mt-auto inline-flex min-h-[44px] w-fit items-center gap-1.5 rounded-full bg-white px-5 pt-0 text-sm font-bold text-slate-900 shadow-md transition hover:-translate-y-0.5"
               >
                 {hi ? f.cta.hi : f.cta.en} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -511,7 +511,7 @@ export function TrustSection({ lang }: L) {
                 <CountUp value={s.v} />
                 {s.v > 2 ? "+" : ""}
               </p>
-              <p className="mt-1 text-xs text-slate-600 sm:text-sm">{hi ? s.hi : s.en}</p>
+              <p className="mt-1 text-sm text-slate-600">{hi ? s.hi : s.en}</p>
             </div>
           </Reveal>
         ))}
@@ -532,7 +532,7 @@ export function TrustSection({ lang }: L) {
               </span>
               <div>
                 <p className="text-sm font-bold text-slate-900">{hi ? x.hi[0] : x.en[0]}</p>
-                <p className="mt-0.5 text-xs leading-relaxed text-slate-600">{hi ? x.hi[1] : x.en[1]}</p>
+                <p className="mt-1 text-sm text-slate-600">{hi ? x.hi[1] : x.en[1]}</p>
               </div>
             </div>
           </Reveal>
@@ -574,7 +574,7 @@ export function PlansSection({ lang }: L) {
         </Reveal>
         <Reveal delay={100}>
           <div className="relative flex h-full flex-col overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 to-[#063B36] p-6 text-white shadow-xl shadow-brand-900/20">
-            <span className="inline-flex w-fit rounded-full bg-amber-300 px-3 py-1 text-[11px] font-extrabold text-slate-950">{hi ? "लोकप्रिय" : "POPULAR"}</span>
+            <span className="inline-flex w-fit rounded-full bg-amber-300 px-3 py-1 text-2xs font-extrabold text-slate-950">{hi ? "लोकप्रिय" : "POPULAR"}</span>
             <p className="mt-3 flex items-center gap-2 text-lg font-bold text-amber-200"><Crown className="h-5 w-5" /> Premium</p>
             <p className="mt-1 text-3xl font-extrabold">₹{PREMIUM_PRICE_INR}<span className="text-base font-medium text-brand-100">{hi ? "/महीना" : "/month"}</span></p>
             <ul className="mt-4 flex-1 space-y-2 text-sm text-brand-50">

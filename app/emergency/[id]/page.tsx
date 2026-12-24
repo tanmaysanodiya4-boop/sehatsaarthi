@@ -1,5 +1,6 @@
 "use client";
 
+import { hospitalTel } from "@/lib/phone";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -239,7 +240,7 @@ export default function EmergencyAlertStatusPage() {
             <div className="flex items-start gap-3">
               <CheckCircle2 className="mt-0.5 h-7 w-7 shrink-0 text-emerald-600" />
               <div>
-                <span className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-amber-900">
+                <span className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-2xs font-extrabold uppercase tracking-wide text-amber-900">
                   {lang === "hi" ? "डेमो सिमुलेशन" : "Demo simulation"}
                 </span>
                 <h1 className="mt-1 text-xl font-extrabold text-slate-900 sm:text-2xl">
@@ -272,7 +273,7 @@ export default function EmergencyAlertStatusPage() {
             demo
             lang={lang === "hi" ? "hi" : "en"}
           />
-          <p className="rounded-xl bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-900">
+          <p className="rounded-xl bg-amber-50 px-3 py-2 text-2xs font-semibold text-amber-900">
             {lang === "hi"
               ? "यह डेमो है: अस्पताल अभी जुड़े नहीं हैं, कोई असली एम्बुलेंस नहीं आ रही। असली आपातकाल में 108 पर कॉल करें।"
               : "This is a demo: hospitals are not connected yet and no real ambulance is coming. In a real emergency call 108."}{" "}
@@ -356,9 +357,9 @@ export default function EmergencyAlertStatusPage() {
           </div>
 
           <div className="flex flex-wrap gap-3">
-            {alert.accepted_facility_phone && (
+            {hospitalTel(alert.accepted_facility_phone) && (
               <a
-                href={`tel:${alert.accepted_facility_phone}`}
+                href={hospitalTel(alert.accepted_facility_phone)!}
                 className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-bold text-white shadow-xs"
               >
                 <PhoneCall className="h-4 w-4" />
@@ -443,7 +444,7 @@ export default function EmergencyAlertStatusPage() {
                   <p className="flex items-center gap-1.5 font-bold text-slate-900">
                     {t.facility_name}
                     {preferredIds.includes(t.facility_id) && (
-                      <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-200">
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-50 px-1.5 py-0.5 text-2xs font-bold text-amber-800 ring-1 ring-amber-200">
                         <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-500" />
                         {lang === "hi" ? "आपका" : "Yours"}
                       </span>
@@ -453,7 +454,7 @@ export default function EmergencyAlertStatusPage() {
                 </div>
                 <div className="text-right">
                   <span
-                    className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
+                    className={`inline-block rounded-full px-2.5 py-0.5 text-2xs font-bold uppercase ${
                       t.status === "accepted" || (showDemoAccepted && demoAccept?.facilityId === t.facility_id)
                         ? "bg-emerald-100 text-emerald-800"
                         : showDemoAccepted
@@ -472,7 +473,7 @@ export default function EmergencyAlertStatusPage() {
                       : t.status}
                   </span>
                   {t.reason && (
-                    <p className="mt-0.5 text-[11px] text-slate-500">
+                    <p className="mt-0.5 text-2xs text-slate-500">
                       Reason: {t.reason}
                     </p>
                   )}

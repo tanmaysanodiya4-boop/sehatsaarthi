@@ -1,5 +1,6 @@
 "use client";
 
+import { hospitalTel } from "@/lib/phone";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -376,14 +377,14 @@ export default function HospitalMap({
                             {hospital.distanceKm} {labels.kmAway}
                           </span>
                         </div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-2xs text-slate-500">
                           {dm.travelLabelEn}
                         </div>
                       </div>
                     );
                   })()}
                   {hospital.qualityIndex !== undefined && (
-                    <div className="text-[11px] font-semibold text-emerald-700">
+                    <div className="text-2xs font-semibold text-emerald-700">
                       Quality Index: {hospital.qualityIndex}/100 (Modeled)
                     </div>
                   )}
@@ -393,12 +394,14 @@ export default function HospitalMap({
                     </div>
                   )}
                   <div className="flex gap-2 pt-1">
+                    {hospitalTel(hospital.phone) && (
                     <a
-                      href={`tel:${hospital.phone}`}
+                      href={hospitalTel(hospital.phone)!}
                       className="flex-1 rounded-lg bg-brand-700 px-2 py-1.5 text-center font-semibold text-white"
                     >
                       {labels.call}
                     </a>
+                    )}
                     <a
                       href={`https://www.google.com/maps/dir/?api=1&destination=${hospital.lat},${hospital.lng}`}
                       target="_blank"
@@ -425,7 +428,7 @@ export default function HospitalMap({
       </button>
 
       {/* Pin Legend Overlay */}
-      <div className="pointer-events-none absolute bottom-3 left-3 z-20 flex flex-wrap gap-1.5 rounded-xl bg-white/95 px-3 py-1.5 text-[11px] font-medium text-slate-700 shadow-sm ring-1 ring-slate-200">
+      <div className="pointer-events-none absolute bottom-3 left-3 z-20 flex flex-wrap gap-1.5 rounded-xl bg-white/95 px-3 py-1.5 text-2xs font-medium text-slate-700 shadow-sm ring-1 ring-slate-200">
         {emergencyMode ? (
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-red-600" />

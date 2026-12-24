@@ -1,6 +1,6 @@
 "use client";
 
-import React, {
+import React, { startTransition,
   createContext,
   useCallback,
   useContext,
@@ -10,6 +10,7 @@ import React, {
   useState,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import {
   getAllHospitals,
   getAllTreatments,
@@ -136,10 +137,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const refreshSnapshot = useCallback(async () => {
     try {
-      const res = await fetch("/api/data/snapshot", { cache: "no-store" });
+      const res = await fetch("/api/data/snapshot");
       if (!res.ok) throw new Error("Snapshot fetch failed");
       const data = await res.json();
-      setState({
+      // The full list redraws a lot: let taps and scrolling go first.
+      startTransition(() => setState({
         mode: data.mode === "live" ? "live" : "offline",
         savedAt: data.savedAt,
         loading: false,
@@ -161,7 +163,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         sources: Array.isArray(data.sources) ? data.sources : [],
         assumptions: Array.isArray(data.assumptions) ? data.assumptions : [],
         trustCounts: data.trustCounts ?? DEFAULT_FALLBACK.trustCounts,
-      });
+      }));
     } catch {
       setState((prev) => ({
         ...prev,
@@ -171,9 +173,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Hospital and admin screens have their own data, so they skip the big patient list.
+  const wanted = !/^\/(portal|admin|hospital)(\/|$)/.test(usePathname() ?? "/");
+  const loaded = useRef(false);
   useEffect(() => {
+    if (!wanted || loaded.current) return;
+    loaded.current = true;
     refreshSnapshot();
-  }, [refreshSnapshot]);
+  }, [wanted, refreshSnapshot]);
 
   // Extra hospitals are kept apart so a snapshot refresh does not drop them.
   const [extra, setExtra] = useState<Hospital[]>([]);

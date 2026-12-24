@@ -89,7 +89,7 @@ export function HospitalPicker({
               <span className="block truncate font-bold text-slate-900">
                 {selected.name}
               </span>
-              <span className="block truncate text-[11px] font-medium text-slate-500">
+              <span className="block truncate text-2xs font-medium text-slate-500">
                 {getHospitalCityName(selected)} · {hospitalTypeLabels[selected.type]}
                 {selected.pmjayEmpanelled ? " · PM-JAY" : ""}
               </span>
@@ -133,7 +133,7 @@ export function HospitalPicker({
             )}
           </div>
 
-          <div className="mb-1.5 flex items-center justify-between px-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="mb-1.5 flex items-center justify-between px-2 text-2xs font-bold uppercase tracking-wider text-slate-500">
             <span>
               {selectedCity === "All"
                 ? lang === "hi"
@@ -170,7 +170,7 @@ export function HospitalPicker({
                     onClick={() => {
                       onShowAllCities();
                     }}
-                    className="rounded-lg bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-brand-700 hover:bg-brand-100"
+                    className="rounded-lg bg-brand-50 px-2.5 py-1 text-2xs font-bold text-brand-700 hover:bg-brand-100"
                   >
                     {lang === "hi"
                       ? "सभी शहरों में खोजें"
@@ -202,7 +202,7 @@ export function HospitalPicker({
                           <Building2 className="h-3 w-3 shrink-0 text-slate-400" />
                           <span className="truncate font-semibold">{h.name}</span>
                         </div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 pl-4 text-[10px] text-slate-500">
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 pl-4 text-2xs text-slate-500">
                           <span>{hCity}</span>
                           <span>·</span>
                           <span>{hospitalTypeLabels[h.type]}</span>
@@ -223,7 +223,7 @@ export function HospitalPicker({
             )}
           </ul>
           {filtered.length > 60 && (
-            <div className="border-t border-slate-100 px-2 pt-1.5 text-center text-[10px] text-slate-500">
+            <div className="border-t border-slate-100 px-2 pt-1.5 text-center text-2xs text-slate-500">
               {lang === "hi"
                 ? `शीर्ष 60 दिख रहे हैं (${filtered.length} में से) — नाम लिखकर फ़िल्टर करें`
                 : `Showing top 60 of ${filtered.length} — type a name to narrow down`}

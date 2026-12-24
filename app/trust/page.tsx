@@ -5,24 +5,21 @@ import Link from "next/link";
 import {
   AlertTriangle,
   BarChart3,
-  BrainCircuit,
   CheckCircle2,
   ChevronDown,
-  Cpu,
   Database,
-  FileWarning,
   HardDrive,
   Lock,
   PhoneCall,
   Scale,
   ShieldAlert,
   ShieldCheck,
-  Stethoscope,
   Trash2,
 } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { ABOUT_ANSWERS } from "@/lib/assistant/aboutAnswers";
 import { useDataTrust } from "@/lib/dataProvider";
+import { PhoneFold } from "@/components/PhoneFold";
 import { DataSources } from "@/components/DataSources";
 import { clearAllLocalUserData } from "@/lib/appointments";
 import { formatInr } from "@/components/CostCharts";
@@ -123,12 +120,12 @@ export default function TrustPage() {
       </div>
 
       {/* Header */}
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
-        <div className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3.5 py-1 text-xs font-bold text-brand-700 ring-1 ring-brand-200">
+      <div className="sm:rounded-2xl sm:border sm:border-slate-200/80 sm:bg-white sm:p-6">
+        <div className="hidden items-center sm:inline-flex gap-2 rounded-full bg-brand-50 px-3.5 py-1 text-xs font-bold text-brand-700 ring-1 ring-brand-200">
           <ShieldCheck className="h-4 w-4" />
           <span>{tp.badge}</span>
         </div>
-        <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+        <h1 className="text-2xl font-extrabold sm:mt-3 tracking-tight text-slate-900 sm:text-3xl">
           {tp.title}
         </h1>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base">
@@ -215,18 +212,16 @@ export default function TrustPage() {
       </section>
 
       {/* Responsible AI Grid: Symptom Engine + Why No Diagnosis + Privacy + Synthetic Sources */}
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2 md:gap-6">
         {/* 1. Symptom Engine: Rules + LLM */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
-          <div className="flex items-center gap-2 text-brand-700">
-            <BrainCircuit className="h-5 w-5" />
-            <h2 className="text-lg font-bold text-slate-900">
-              {lang === "hi"
+        <PhoneFold
+          title={lang === "hi"
                 ? "लक्षण इंजन कैसे काम करता है (नियम + LLM)"
                 : "How the Symptom Engine Works (Rules + LLM)"}
-            </h2>
-          </div>
-          <ul className="space-y-2 text-xs leading-relaxed text-slate-700 sm:text-sm">
+          className="rounded-2xl border border-slate-200 bg-white px-5 py-3 sm:p-6"
+          bodyClassName="space-y-4"
+        >
+          <ul className="space-y-4 text-sm text-slate-700">
             <li>
               <strong>
                 {lang === "hi" ? "1. पारदर्शी नियम पहले:" : "1. Deterministic Rules First:"}
@@ -252,24 +247,22 @@ export default function TrustPage() {
                 : "By default, the assistant runs 100% rule-based. Only when you explicitly enable Cloud AI phrasing are non-emergency queries (with PII scrubbed) sent to Google Gemini, and every LLM response is validated in code against diagnosis, medication, and price rules."}
             </li>
           </ul>
-        </section>
+        </PhoneFold>
 
         {/* 2. Why No Diagnosis */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
-          <div className="flex items-center gap-2 text-brand-700">
-            <Stethoscope className="h-5 w-5" />
-            <h2 className="text-lg font-bold text-slate-900">
-              {lang === "hi"
+        <PhoneFold
+          title={lang === "hi"
                 ? "कोई निदान (Diagnosis) क्यों नहीं?"
                 : "Why There Is No Medical Diagnosis"}
-            </h2>
-          </div>
-          <p className="text-xs leading-relaxed text-slate-700 sm:text-sm">
+          className="rounded-2xl border border-slate-200 bg-white px-5 py-3 sm:p-6"
+          bodyClassName="space-y-4"
+        >
+          <p className="text-sm text-slate-700">
             {lang === "hi"
               ? "सेहतसारथी एक स्वास्थ्य नेविगेशन सहायक है, डॉक्टर का विकल्प नहीं। बिना शारीरिक जांच, लैब टेस्ट और चिकित्सकीय इतिहास के बीमारी का नाम या दवाई की खुराक बताना असुरक्षित है।"
               : "SehatSaarthi is a healthcare navigation aid, not a clinician. Guessing a final disease or recommending prescription drugs/dosages without physical examination and lab confirmation is unsafe."}
           </p>
-          <div className="rounded-xl bg-brand-50/70 p-3.5 text-xs text-slate-700 ring-1 ring-brand-200">
+          <div className="rounded-xl bg-brand-50/70 p-4 text-sm text-slate-700">
             <span className="font-bold text-brand-700">
               {lang === "hi" ? "सुरक्षा सीमा:" : "Safety-by-Design Boundary:"}
             </span>{" "}
@@ -277,19 +270,17 @@ export default function TrustPage() {
               ? "हम केवल सही विशेषज्ञ विभाग, तात्कालिकता स्तर, सामान्य जांच और नजदीकी अस्पताल व पारदर्शी खर्च बताते हैं।"
               : "We surface the likely specialty department, urgency level, red flags, estimated cost ranges and nearby hospitals, never disease diagnoses or medication doses."}
           </div>
-        </section>
+        </PhoneFold>
 
         {/* 3. Privacy Architecture */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
-          <div className="flex items-center gap-2 text-brand-700">
-            <Lock className="h-5 w-5" />
-            <h2 className="text-lg font-bold text-slate-900">
-              {lang === "hi"
+        <PhoneFold
+          title={lang === "hi"
                 ? "गोपनीयता वास्तुकला (Privacy-First)"
                 : "Privacy Architecture (Consent-Controlled)"}
-            </h2>
-          </div>
-          <ul className="space-y-2 text-xs leading-relaxed text-slate-700 sm:text-sm">
+          className="rounded-2xl border border-slate-200 bg-white px-5 py-3 sm:p-6"
+          bodyClassName="space-y-4"
+        >
+          <ul className="space-y-4 text-sm text-slate-700">
             <li className="flex items-start gap-2">
               <HardDrive className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
               <span>
@@ -335,19 +326,17 @@ export default function TrustPage() {
               </span>
             )}
           </div>
-        </section>
+        </PhoneFold>
 
         {/* 4. Synthetic Data Sources & Known Limitations */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
-          <div className="flex items-center gap-2 text-brand-700">
-            <FileWarning className="h-5 w-5" />
-            <h2 className="text-lg font-bold text-slate-900">
-              {lang === "hi"
+        <PhoneFold
+          title={lang === "hi"
                 ? "डेटा स्रोत और ज्ञात सीमाएं"
                 : "Data Sources & Known Limitations"}
-            </h2>
-          </div>
-          <ul className="space-y-2 text-xs leading-relaxed text-slate-700 sm:text-sm">
+          className="rounded-2xl border border-slate-200 bg-white px-5 py-3 sm:p-6"
+          bodyClassName="space-y-4"
+        >
+          <ul className="space-y-4 text-sm text-slate-700">
             <li>
               <strong>{lang === "hi" ? "डेटा:" : "Data:"}</strong>{" "}
               <DataSources variant="footer" className="inline" />
@@ -365,34 +354,28 @@ export default function TrustPage() {
                 : "Mobile photos with glare can cause OCR misreads (editable tables allow instant fixes); fallback reference ranges are general adult norms rather than age/lab-specific intervals."}
             </li>
           </ul>
-        </section>
+        </PhoneFold>
       </div>
 
       {/* Where do these numbers come from? (generated from lib/provenance.ts) */}
-      <section
+      <PhoneFold
         id="data-sources"
-        aria-labelledby="data-sources-heading"
-        className="scroll-mt-24 space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+        title={lang === "hi" ? "ये आंकड़े कहाँ से आते हैं?" : "Where do these numbers come from?"}
+        className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white px-5 py-3 sm:p-6"
+        bodyClassName="space-y-4"
       >
-        <h2 id="data-sources-heading" className="text-lg font-bold text-slate-900">
-          {lang === "hi" ? "ये आंकड़े कहाँ से आते हैं?" : "Where do these numbers come from?"}
-        </h2>
-        <DataSources variant="footer" className="text-xs leading-relaxed text-slate-700 sm:text-sm" />
+        <DataSources variant="footer" className="text-sm text-slate-700" />
         <DataSources variant="table" />
-      </section>
+      </PhoneFold>
 
       {/* Model Card Section */}
-      <section
+      <PhoneFold
         id="model-card"
-        className="scroll-mt-24 space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+        title={tp.modelCardTitle}
+        className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white px-5 py-3 sm:p-6"
+        bodyClassName="space-y-6"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
-          <div className="flex items-center gap-2">
-            <Cpu className="h-5 w-5 text-brand-700" />
-            <h2 className="text-xl font-bold text-slate-900">
-              {tp.modelCardTitle}
-            </h2>
-          </div>
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 pb-4">
           <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900 ring-1 ring-amber-200">
             {tp.syntheticBanner}
           </span>
@@ -517,10 +500,10 @@ export default function TrustPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className={`rounded-xl bg-white p-3.5 ring-1 ${mlHasLowerError ? "ring-slate-200" : "ring-2 ring-emerald-500"}`}>
-                    <span className="block text-[11px] font-semibold text-slate-500">
+                    <span className="block text-2xs font-semibold text-slate-500">
                       {tp.baselineFormulaLabel}
                       {!mlHasLowerError && (
-                        <span className="ml-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                        <span className="ml-1 rounded bg-emerald-50 px-1.5 py-0.5 text-2xs font-bold text-emerald-800">
                           {lang === "hi" ? "कम त्रुटि" : "Lower error"}
                         </span>
                       )}
@@ -528,16 +511,16 @@ export default function TrustPage() {
                     <span className="mt-1 block text-lg font-extrabold text-slate-900">
                       {formatInr(metrics.baselineComparison.baselineMaeInr)}
                     </span>
-                    <span className="block text-[11px] text-slate-500">
+                    <span className="block text-2xs text-slate-500">
                       R² {metrics.baselineComparison.baselineR2Inr.toFixed(4)}
                     </span>
                   </div>
 
                   <div className={`rounded-xl bg-white p-3.5 ring-1 ${mlHasLowerError ? "ring-2 ring-emerald-500" : "ring-slate-200"}`}>
-                    <span className="block text-[11px] font-semibold text-brand-700">
+                    <span className="block text-2xs font-semibold text-brand-700">
                       {tp.mlModelMaeLabel}
                       {mlHasLowerError && (
-                        <span className="ml-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                        <span className="ml-1 rounded bg-emerald-50 px-1.5 py-0.5 text-2xs font-bold text-emerald-800">
                           {lang === "hi" ? "कम त्रुटि" : "Lower error"}
                         </span>
                       )}
@@ -545,7 +528,7 @@ export default function TrustPage() {
                     <span className="mt-1 block text-lg font-extrabold text-brand-700">
                       {formatInr(metrics.baselineComparison.mlMaeInr)}
                     </span>
-                    <span className="block text-[11px] text-slate-500">
+                    <span className="block text-2xs text-slate-500">
                       R² {metrics.r2Inr.toFixed(4)}
                     </span>
                   </div>
@@ -566,7 +549,7 @@ export default function TrustPage() {
                 {metrics.intervalCalibration && (
                   <div className="grid grid-cols-2 gap-3 border-t border-slate-200 pt-3">
                     <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200">
-                      <span className="block text-[11px] font-semibold text-slate-500">
+                      <span className="block text-2xs font-semibold text-slate-500">
                         {tp.intervalCoverageLabel} (P10–P90)
                       </span>
                       <span className="mt-0.5 block text-base font-extrabold text-brand-700">
@@ -577,7 +560,7 @@ export default function TrustPage() {
                       </span>
                     </div>
                     <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200">
-                      <span className="block text-[11px] font-semibold text-slate-500">
+                      <span className="block text-2xs font-semibold text-slate-500">
                         {tp.intervalWidthLabel}
                       </span>
                       <span className="mt-0.5 block text-base font-extrabold text-slate-900">
@@ -689,14 +672,11 @@ export default function TrustPage() {
             </div>
           </>
         )}
-      </section>
+      </PhoneFold>
 
       {/* Responsible AI & Privacy Safeguards */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-bold text-slate-900">
-          {tp.safeguardsTitle}
-        </h2>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+      <PhoneFold title={tp.safeguardsTitle} className="rounded-2xl border border-slate-200 bg-white px-5 py-3 sm:p-6">
+        <ul className="grid gap-3 sm:grid-cols-2">
           {tp.safeguards.map((item, idx) => (
             <li
               key={idx}
@@ -707,14 +687,15 @@ export default function TrustPage() {
             </li>
           ))}
         </ul>
-      </section>
+      </PhoneFold>
 
       {/* D7: Live Provenance Counts, Registered Sources & Editable Assumptions */}
-      <section className="space-y-5 rounded-2xl border border-brand-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-bold text-slate-900">
-            Data Trust Registry: Provenance Counts, Licenses &amp; Assumptions
-          </h2>
+      <PhoneFold
+        title={lang === "hi" ? "डेटा का पूरा हिसाब: स्रोत, लाइसेंस, मान्यताएँ" : "Full data register: counts, licences, assumptions"}
+        className="rounded-2xl border border-slate-200 bg-white px-5 py-3 sm:p-6"
+        bodyClassName="space-y-6"
+      >
+        <div className="flex flex-wrap items-center gap-2">
           <span
             className={`rounded-full px-3 py-1 text-xs font-bold ${
               dataMode === "live"
@@ -839,7 +820,7 @@ export default function TrustPage() {
             </div>
           </div>
         )}
-      </section>
+      </PhoneFold>
     </div>
   );
 }

@@ -94,17 +94,17 @@ export function MyHospitalRequests() {
               <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-slate-900">
                 {l.hospital_name}
                 {l.kind === "online_consult" ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-2xs font-bold text-indigo-700">
                     <Video className="h-3 w-3" />
                     {hi ? "ऑनलाइन" : "Online"} · {l.consult_minutes} min{l.consult_tier === "premium" ? " · Premium" : ""}
                   </span>
                 ) : (
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-2xs font-bold text-slate-700">
                     {l.followup_of ? (hi ? "फ़ॉलो-अप" : "Follow-up") : hi ? "अपॉइंटमेंट" : "Appointment"}
                     {l.preferred_date && !l.visit_date ? ` · ${dayText(l.preferred_date, hi)}` : ""}
                   </span>
                 )}
-                <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-700">{STATUS[l.status]?.[hi ? 1 : 0] ?? l.status}</span>
+                <span className="rounded-full bg-brand-50 px-2 py-0.5 text-2xs font-bold text-brand-700">{STATUS[l.status]?.[hi ? 1 : 0] ?? l.status}</span>
                 {readOffer(l.discount_pct, l.discount_on) && <OfferTag offer={readOffer(l.discount_pct, l.discount_on)!} hi={hi} />}
               </p>
               {l.status === "booked" && l.visit_date && (
@@ -119,7 +119,7 @@ export function MyHospitalRequests() {
                     : hi ? "डॉक्टर की फ़ीस, जो आपने दी" : "Doctor's fee you paid"}: <strong className="text-slate-900">₹{l.fee_inr.toLocaleString("en-IN")}</strong>
                 </p>
               )}
-              <p className="mt-1 flex items-start gap-1 text-[11px] text-slate-500">
+              <p className="mt-1 flex items-start gap-1 text-2xs text-slate-500">
                 <ShieldCheck className="mt-0.5 h-3 w-3 shrink-0" />
                 {hi ? "आपकी सहमति: " : "You agreed: "}“{l.consent_text}”
               </p>

@@ -213,7 +213,7 @@ export function AddToPlanFlow({
           <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl sm:p-6">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-brand-700">
+                <div className="text-2xs font-bold uppercase tracking-wider text-brand-700">
                   {step === 1
                     ? lang === "hi"
                       ? "चरण 1 / 2 · बजट की पुष्टि करें"
@@ -286,7 +286,7 @@ export function AddToPlanFlow({
                       className="w-full rounded-xl border border-slate-200 py-2 pl-9 pr-3 text-sm font-bold text-slate-900"
                     />
                   </div>
-                  <p className="mt-1 text-[11px] text-slate-500">
+                  <p className="mt-1 text-2xs text-slate-500">
                     {lang === "hi"
                       ? "डिफ़ॉल्ट ऊपरी अनुमान पर सेट है; आप इसे बदल सकते हैं।"
                       : "Defaults to the upper range estimate; feel free to adjust."}

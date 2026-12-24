@@ -67,9 +67,15 @@ export function SituationBar({
   return (
     <>
       <div
-        className={`flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-brand-200/80 bg-brand-50/70 px-4 py-3 text-xs shadow-xs ${className}`}
+        className={`flex items-center justify-between gap-3 rounded-2xl border border-brand-200/80 bg-brand-50/70 py-2 pl-4 pr-2 text-sm sm:flex-wrap sm:p-3 sm:pl-4 ${className}`}
       >
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
+        {/* Phone: one line. The rest is one tap away, in the editor. */}
+        <p className="min-w-0 truncate text-slate-700 sm:hidden">
+          <span className="font-semibold text-slate-900">{activeTreatment?.name ?? situation.treatmentId}</span>
+          {" · "}
+          {activeTown?.name ?? situation.city}
+        </p>
+        <div className="hidden min-w-0 flex-wrap items-center gap-2 text-xs sm:flex">
           <span className="inline-flex items-center gap-1 font-bold text-brand-700">
             <Sliders className="h-3.5 w-3.5 shrink-0" />
             <span>
@@ -116,10 +122,11 @@ export function SituationBar({
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
-          className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl bg-brand-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-800"
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-brand-700 hover:bg-brand-100 sm:bg-brand-700 sm:px-4 sm:text-white sm:hover:bg-brand-800"
         >
           <Edit3 className="h-3.5 w-3.5" />
-          <span>{lang === "hi" ? "स्थिति बदलें" : "Edit situation"}</span>
+          <span className="sm:hidden">{lang === "hi" ? "बदलें" : "Change"}</span>
+          <span className="hidden sm:inline">{lang === "hi" ? "स्थिति बदलें" : "Edit situation"}</span>
         </button>
       </div>
 

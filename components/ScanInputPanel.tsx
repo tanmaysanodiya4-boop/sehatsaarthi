@@ -57,11 +57,11 @@ export function ScanInputPanel({
   return (
     <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-2">
+        <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto">
           <button
             type="button"
             onClick={() => onInputModeChange("upload")}
-            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold ${
+            className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold ${
               inputMode === "upload"
                 ? "bg-brand-700 text-white"
                 : "border border-slate-200 bg-slate-50 text-slate-700"
@@ -69,54 +69,54 @@ export function ScanInputPanel({
           >
             <Upload className="h-3.5 w-3.5" />
             <span>
-              {lang === "hi" ? "फ़ोटो / PDF अपलोड" : "Upload Image / PDF"}
+              {lang === "hi" ? "फ़ोटो या PDF" : "Photo or PDF"}
             </span>
           </button>
           <button
             type="button"
             onClick={() => onInputModeChange("paste")}
-            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold ${
+            className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold ${
               inputMode === "paste"
                 ? "bg-brand-700 text-white"
                 : "border border-slate-200 bg-slate-50 text-slate-700"
             }`}
           >
             <FileText className="h-3.5 w-3.5" />
-            <span>{lang === "hi" ? "टेक्स्ट पेस्ट करें" : "Paste Text"}</span>
+            <span>{lang === "hi" ? "टेक्स्ट पेस्ट करें" : "Paste text"}</span>
           </button>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-[11px] font-bold text-brand-700">
-          <Lock className="h-3 w-3" />
+        <span className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 max-sm:hidden">
+          <Lock className="h-4 w-4" />
           <span>
             {lang === "hi"
               ? "100% ब्राउज़र OCR (कोई सर्वर अपलोड नहीं)"
-              : "100% in-browser OCR (no upload)"}
+              : "Read on your device, nothing is uploaded"}
           </span>
         </span>
       </div>
 
       {/* Synthetic Samples Row */}
-      <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-        <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-          <Sparkles className="h-3.5 w-3.5 text-brand-700" />
+      <div>
+        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-800">
+          <Sparkles className="h-4 w-4 text-brand-700" />
           <span>
             {lang === "hi"
-              ? "तुरंत टेस्ट करने के लिए सिंथेटिक नमूना लोड करें:"
-              : "Load a synthetic sample document:"}
+              ? "नमूना आज़माएँ"
+              : "Try a sample"}
           </span>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid gap-2.5 sm:flex sm:flex-wrap">
           {samples.map((s) => (
             <button
               key={s.id}
               type="button"
               onClick={() => onLoadSample(s.id)}
-              className="rounded-xl border border-brand-200 bg-white px-3 py-1.5 text-left text-xs font-semibold text-slate-800 hover:border-brand-700 hover:bg-brand-50"
+              className="min-h-[46px] rounded-xl border border-slate-200 bg-white px-4 py-2 text-left text-sm font-medium text-slate-800 hover:border-brand-700 hover:bg-brand-50"
             >
               <div>{s.label}</div>
               {s.sublabel && (
-                <div className="text-[10px] font-normal text-slate-500">
+                <div className="text-2xs font-normal text-slate-500">
                   {s.sublabel}
                 </div>
               )}
@@ -127,15 +127,15 @@ export function ScanInputPanel({
 
       {/* Input Area */}
       {inputMode === "upload" ? (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <label className="font-semibold text-slate-700">
-              {lang === "hi" ? "OCR भाषा:" : "OCR Language:"}
+        <div className="flex flex-col-reverse gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+            <label className="font-medium text-slate-700">
+              {lang === "hi" ? "रिपोर्ट की भाषा" : "Language on the paper"}
             </label>
             <select
               value={ocrLang}
               onChange={(e) => onOcrLangChange(e.target.value as OcrLanguage)}
-              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold"
+              className="min-h-[44px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm"
             >
               <option value="eng+hin">English + Hindi</option>
               <option value="eng">English only</option>
@@ -143,17 +143,17 @@ export function ScanInputPanel({
             </select>
           </div>
 
-          <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-6 text-center transition hover:border-brand-700 hover:bg-brand-50/30">
-            <Upload className="h-7 w-7 text-brand-700" />
-            <span className="mt-2 text-xs font-bold text-slate-800">
+          <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-8 text-center transition hover:border-brand-700 hover:bg-brand-50/30">
+            <Upload className="h-8 w-8 text-brand-700" />
+            <span className="mt-3 text-base font-bold text-slate-800">
               {lang === "hi"
                 ? "फ़ोटो (PNG/JPG) या PDF चुनें"
-                : "Choose PNG, JPG, or PDF"}
+                : "Choose a photo or PDF"}
             </span>
-            <span className="mt-0.5 text-[11px] text-slate-500">
+            <span className="mt-1 text-sm text-slate-600">
               {lang === "hi"
                 ? "फ़ाइल आपके ब्राउज़र के बाहर नहीं जाती"
-                : "Processed strictly on your device via Tesseract.js"}
+                : "It is read on your device"}
             </span>
             <input
               type="file"
@@ -179,7 +179,7 @@ export function ScanInputPanel({
           )}
 
           {ocrConfidence !== null && ocrConfidence !== undefined && (
-            <p className="text-[11px] font-medium text-slate-500">
+            <p className="text-2xs font-medium text-slate-500">
               OCR Confidence: ~{Math.round(ocrConfidence)}% — review values in the editable table below.
             </p>
           )}
@@ -191,12 +191,12 @@ export function ScanInputPanel({
             value={rawText}
             onChange={(e) => onRawTextChange(e.target.value)}
             placeholder={pastePlaceholder}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-xs text-slate-900 focus:border-brand-700 focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-sm text-slate-900 focus:border-brand-700 focus:bg-white focus:outline-none"
           />
           <button
             type="button"
             onClick={() => onParseText(rawText)}
-            className="rounded-xl bg-brand-700 px-4 py-2 text-xs font-bold text-white hover:bg-brand-800"
+            className="min-h-[48px] rounded-xl bg-brand-700 px-5 text-sm font-bold text-white hover:bg-brand-800"
           >
             {parseButtonLabel}
           </button>

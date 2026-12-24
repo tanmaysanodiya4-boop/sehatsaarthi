@@ -317,7 +317,7 @@ export default function AdminDashboardClient({
                         {c.facility_name || c.facility_id}
                       </span>
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                        className={`rounded-full px-2.5 py-0.5 text-2xs font-bold uppercase ${
                           c.status === "approved"
                             ? "bg-emerald-100 text-emerald-800"
                             : c.status === "rejected"
@@ -417,7 +417,7 @@ export default function AdminDashboardClient({
                   <tr key={f.id}>
                     <td className="px-3 py-2.5">
                       <div className="font-bold text-slate-900">{f.name_display}</div>
-                      <div className="font-mono text-[10px] text-slate-500">{f.id}</div>
+                      <div className="font-mono text-2xs text-slate-500">{f.id}</div>
                     </td>
                     <td className="px-2 py-2.5">
                       {f.facility_type} · L{f.care_level}
@@ -425,7 +425,7 @@ export default function AdminDashboardClient({
                     <td className="px-2 py-2.5 font-bold">{f.quality_index ?? "—"}</td>
                     <td className="px-2 py-2.5">
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                        className={`rounded-full px-2 py-0.5 text-2xs font-bold uppercase ${
                           f.provenance === "hospital_verified" || f.provenance === "official"
                             ? "bg-emerald-100 text-emerald-800"
                             : "bg-slate-100 text-slate-700"
@@ -444,7 +444,7 @@ export default function AdminDashboardClient({
                     <td className="px-3 py-2.5 text-right space-x-1.5">
                       <Link
                         href={`/portal?facilityId=${encodeURIComponent(f.id)}`}
-                        className="inline-block rounded-lg bg-brand-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-brand-800"
+                        className="inline-block rounded-lg bg-brand-700 px-2.5 py-1 text-2xs font-bold text-white hover:bg-brand-800"
                       >
                         Open dashboard
                       </Link>
@@ -461,7 +461,7 @@ export default function AdminDashboardClient({
                             `Marked ${f.name_display} as hospital_verified & PM-JAY empanelled.`
                           )
                         }
-                        className="rounded-lg bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-brand-700 hover:bg-brand-100"
+                        className="rounded-lg bg-brand-50 px-2.5 py-1 text-2xs font-bold text-brand-700 hover:bg-brand-100"
                       >
                         Mark Verified
                       </button>
@@ -496,7 +496,7 @@ export default function AdminDashboardClient({
                   <tr key={u.id}>
                     <td className="px-3 py-2.5">
                       <div className="font-bold text-slate-900">{u.full_name || "Unnamed User"}</div>
-                      <div className="font-mono text-[10px] text-slate-500">{u.id}</div>
+                      <div className="font-mono text-2xs text-slate-500">{u.id}</div>
                     </td>
                     <td className="px-2 py-2.5 font-bold uppercase text-brand-700">
                       {u.role}
@@ -514,7 +514,7 @@ export default function AdminDashboardClient({
                               `Updated user ${u.id.slice(0, 8)} to patient.`
                             )
                           }
-                          className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700"
+                          className="rounded-lg border border-slate-200 px-2.5 py-1 text-2xs font-semibold text-slate-700"
                         >
                           Set Patient
                         </button>
@@ -528,7 +528,7 @@ export default function AdminDashboardClient({
                               `Updated user ${u.id.slice(0, 8)} to admin.`
                             )
                           }
-                          className="rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white"
+                          className="rounded-lg bg-slate-900 px-2.5 py-1 text-2xs font-semibold text-white"
                         >
                           Set Admin
                         </button>
@@ -629,7 +629,7 @@ export default function AdminDashboardClient({
             <h2 className="text-base font-bold text-slate-900">
               Fuzzy Match Queue (`/db/review/matches.csv`)
             </h2>
-            <pre className="mt-2 max-h-48 overflow-auto rounded-xl bg-slate-900 p-3 text-[11px] text-slate-100">
+            <pre className="mt-2 max-h-48 overflow-auto rounded-xl bg-slate-900 p-3 text-2xs text-slate-100">
               {reviewMatchesCsv.join("\n") || "Empty queue"}
             </pre>
           </div>
@@ -717,7 +717,7 @@ export default function AdminDashboardClient({
                       {a.actor} · {new Date(a.created_at).toLocaleString()}
                     </span>
                   </div>
-                  <pre className="mt-1 overflow-x-auto text-[11px] text-slate-600">
+                  <pre className="mt-1 overflow-x-auto text-2xs text-slate-600">
                     {JSON.stringify(a.changes)}
                   </pre>
                 </div>
@@ -746,7 +746,7 @@ function AssumptionEditorRow({
         <span className="font-mono font-bold text-slate-900">
           {row.kind}: {row.key}
         </span>
-        <p className="text-[11px] text-slate-600">{row.rationale}</p>
+        <p className="text-2xs text-slate-600">{row.rationale}</p>
       </div>
       <div className="flex items-center gap-2">
         <input

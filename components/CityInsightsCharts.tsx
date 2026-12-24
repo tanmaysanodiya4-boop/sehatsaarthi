@@ -24,6 +24,7 @@ import type {
   CityStatsRow,
 } from "@/lib/insights";
 import { buildCapabilityRadarData, toNormalizedShares } from "@/lib/insights";
+import { WhenNear } from "@/components/WhenNear";
 
 const PALETTE = [
   "#275636",
@@ -128,9 +129,9 @@ export default function CityInsightsCharts({
       {/* 1. Grouped Bars: Facilities by Type */}
       <div
         ref={chartRefs?.facilitiesRef}
-        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+        className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"
       >
-        <h3 className="text-sm font-bold text-slate-900">
+        <h3 className="text-base font-bold text-slate-900">
           {lang === "hi"
             ? `सुविधा प्रकार तुलना (${normalized ? "% हिस्सा" : "कुल संख्या"})`
             : `Facilities by Type (${normalized ? "% Share" : "Mapped Counts"})`}
@@ -140,7 +141,7 @@ export default function CityInsightsCharts({
             ? "सरकारी (मेडिकल कॉलेज/जिला अस्पताल/CHC/PHC), निजी/ट्रस्ट व क्लीनिक"
             : "Public (Medical College, DH, CHC, PHC), Private/Trust hospitals, and Clinics/Labs"}
         </p>
-        <div className="mt-4 h-72 w-full">
+        <WhenNear className="mt-4 h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={facilityBarData}>
               <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
@@ -168,15 +169,15 @@ export default function CityInsightsCharts({
               />
             </BarChart>
           </ResponsiveContainer>
-        </div>
+        </WhenNear>
       </div>
 
       {/* 2. Stacked Bars: Service Availability */}
       <div
         ref={chartRefs?.servicesRef}
-        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+        className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"
       >
-        <h3 className="text-sm font-bold text-slate-900">
+        <h3 className="text-base font-bold text-slate-900">
           {lang === "hi"
             ? `प्रमुख सेवा उपलब्धता (${normalized ? "% सुविधाएं" : "सुविधा संख्या"})`
             : `Service Availability (${normalized ? "% of Facilities" : "Facility Counts"})`}
@@ -186,7 +187,7 @@ export default function CityInsightsCharts({
             ? "इमरजेंसी, आईसीयू, डायलिसिस, सीटी/एमआरआई, ब्लड बैंक व मातृत्व"
             : "Emergency 24x7, ICU, Dialysis, CT/MRI, Blood Bank & Maternity recorded flags"}
         </p>
-        <div className="mt-4 h-72 w-full">
+        <WhenNear className="mt-4 h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={serviceStackData}>
               <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
@@ -227,15 +228,15 @@ export default function CityInsightsCharts({
               />
             </BarChart>
           </ResponsiveContainer>
-        </div>
+        </WhenNear>
       </div>
 
       {/* 3. Capability Profile Radar */}
       <div
         ref={chartRefs?.radarRef}
-        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+        className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"
       >
-        <h3 className="text-sm font-bold text-slate-900">
+        <h3 className="text-base font-bold text-slate-900">
           {lang === "hi"
             ? "शहर क्षमता प्रोफ़ाइल (0–100 सूचकांक)"
             : "City Capability Profile (0–100 Normalized)"}
@@ -245,7 +246,7 @@ export default function CityInsightsCharts({
             ? "प्रत्येक सेवा की हिस्सेदारी व विशेषज्ञ विविधता की तुलना"
             : "Share of mapped facilities with each capability plus specialist breadth"}
         </p>
-        <div className="mt-4 h-72 w-full">
+        <WhenNear className="mt-4 h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <RadarChart
               data={radarData.map((r) => ({
@@ -270,15 +271,15 @@ export default function CityInsightsCharts({
               ))}
             </RadarChart>
           </ResponsiveContainer>
-        </div>
+        </WhenNear>
       </div>
 
       {/* 4. Scatter: Distance to Nearest Medical College vs Quality Index */}
       <div
         ref={chartRefs?.scatterRef}
-        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+        className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"
       >
-        <h3 className="text-sm font-bold text-slate-900">
+        <h3 className="text-base font-bold text-slate-900">
           {lang === "hi"
             ? "मेडिकल कॉलेज से दूरी (किमी) बनाम औसत गुणवत्ता सूचकांक"
             : "Distance to Nearest Medical College (km) vs Avg Modeled Quality Index"}
@@ -288,7 +289,7 @@ export default function CityInsightsCharts({
             ? "बबल का आकार मैप की गई सुविधाओं की संख्या दर्शाता है।"
             : "Bubble size indicates mapped facility count. Straight-line PostGIS distance from city center."}
         </p>
-        <div className="mt-4 h-72 w-full">
+        <WhenNear className="mt-4 h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <ScatterChart>
               <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
@@ -344,7 +345,7 @@ export default function CityInsightsCharts({
               />
             </ScatterChart>
           </ResponsiveContainer>
-        </div>
+        </WhenNear>
       </div>
     </div>
   );

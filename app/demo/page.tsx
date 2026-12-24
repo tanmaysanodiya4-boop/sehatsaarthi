@@ -1,5 +1,6 @@
 "use client";
 
+import { PhoneFold } from "@/components/PhoneFold";
 import { modelShortLabel } from "@/lib/modelFacts";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
@@ -328,7 +329,7 @@ export default function DemoModePage() {
       {/* Banner */}
       <div
         role="note"
-        className="flex flex-col justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs font-medium text-amber-900 sm:flex-row sm:items-center sm:text-sm"
+        className="flex flex-col justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3.5 text-sm font-medium text-amber-900 sm:flex-row sm:items-center"
       >
         <div className="flex items-center gap-2.5">
           <AlertTriangle className="h-5 w-5 shrink-0 text-amber-700" />
@@ -342,7 +343,7 @@ export default function DemoModePage() {
         <button
           type="button"
           onClick={handleResetDemoData}
-          className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3.5 py-1.5 text-xs font-bold text-amber-950 shadow-xs hover:bg-amber-100"
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-amber-300 bg-white px-4 text-sm font-semibold text-amber-950 shadow-xs hover:bg-amber-100"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           <span>
@@ -362,55 +363,54 @@ export default function DemoModePage() {
       )}
 
       {/* Judge Demo Accounts Banner */}
-      <section className="rounded-2xl border border-brand-200 bg-brand-50/70 p-5 shadow-sm space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <PhoneFold
+        title={lang === "hi" ? "डेमो लॉगिन" : "Demo logins"}
+        className="rounded-2xl border border-brand-200 bg-brand-50/70 px-5 py-3 sm:p-6"
+        bodyClassName="space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span className="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+            <span className="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-2xs font-bold text-amber-900">
               {lang === "hi"
                 ? "जजिंग के लिए डेमो खाते; वास्तविक उपयोग के लिए नहीं"
                 : "Demo accounts for judging; not for real use"}
             </span>
-            <h2 className="mt-1.5 text-base font-bold text-slate-900">
-              {lang === "hi"
-                ? "रोल-आधारित डेमो लॉगिन क्रेडेंशियल (`/login`)"
-                : "Role-Based Demo Credentials (Test /account and /portal)"}
-            </h2>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
               href="/login"
-              className="rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-bold text-white"
+              className="inline-flex min-h-[44px] items-center rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
             >
-              Open /login
+              {lang === "hi" ? "लॉगिन खोलें" : "Open login"}
             </Link>
             <Link
               href="/emergency"
-              className="rounded-xl bg-red-600 px-3.5 py-2 text-xs font-bold text-white"
+              className="inline-flex min-h-[44px] items-center rounded-xl bg-red-600 px-4 text-sm font-bold text-white"
             >
-              Open /emergency
+              {lang === "hi" ? "इमरजेंसी खोलें" : "Open emergency"}
             </Link>
           </div>
         </div>
-        <div className="grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
           {[
             { role: "Patient", email: "patient.demo@sehatsaarthi.in", dest: "/account" },
             { role: "Bhopal Staff", email: "staff.bhopal@sehatsaarthi.in", dest: "/portal" },
             { role: "Tier 2 Staff (Indore)", email: "staff.tier2@sehatsaarthi.in", dest: "/portal" },
             { role: "Tier 3 Staff (Vidisha)", email: "staff.tier3@sehatsaarthi.in", dest: "/portal" },
           ].map((acc) => (
-            <div key={acc.email} className="rounded-xl border border-brand-200 bg-white p-3">
+            <div key={acc.email} className="rounded-xl bg-white p-4">
               <p className="font-bold text-brand-700">{acc.role}</p>
-              <p className="mt-0.5 break-all font-mono text-[11px] text-slate-800">{acc.email}</p>
-              <p className="mt-1 text-[10px] text-slate-500">
+              <p className="mt-0.5 break-all font-mono text-2xs text-slate-800">{acc.email}</p>
+              <p className="mt-1 text-2xs text-slate-500">
                 Pass: <span className="font-mono">SehatDemo#2026</span> · {acc.dest}
               </p>
             </div>
           ))}
         </div>
-      </section>
+      </PhoneFold>
 
       {/* Hero Header */}
-      <section className="rounded-2xl border border-brand-200 bg-gradient-to-br from-brand-700 to-brand-800 p-6 text-white shadow-sm sm:p-8">
+      <section className="rounded-2xl border border-brand-200 bg-gradient-to-br from-brand-700 to-brand-800 p-5 text-white sm:p-8">
         <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-brand-50">
           <PlayCircle className="h-3.5 w-3.5" />
           <span>
@@ -424,14 +424,14 @@ export default function DemoModePage() {
             ? "सेहतसारथी एंड-टू-एंड लाइव डेमो"
             : "SehatSaarthi End-to-End Patient Journey Demo"}
         </h1>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-brand-50/95 sm:text-base">
+        <p className="mt-2 max-w-3xl text-sm text-brand-50/95 max-sm:hidden sm:text-base">
           {lang === "hi"
             ? "सिहोर (म.प्र.) की एक 62 वर्षीय रोगी के घुटने के दर्द से लेकर असली जेब खर्च, अस्पताल तुलना और बिल ऑडिट तक की पूरी यात्रा एक क्लिक में देखें।"
             : "Follow one realistic regional family scenario (a 62-year-old mother from Sehore needing knee care) across all 5 modules with live preloaded calculations."}
         </p>
 
         {/* 5 Step Stepper Buttons */}
-        <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <div className="-mx-5 mt-5 flex gap-2.5 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0">
           {steps.map((s, idx) => {
             const Icon = s.icon;
             const isActive = idx === activeStep;
@@ -440,17 +440,17 @@ export default function DemoModePage() {
                 key={s.id}
                 type="button"
                 onClick={() => setActiveStep(idx)}
-                className={`flex min-h-[54px] flex-col items-start justify-center rounded-xl p-3 text-left transition-all ${
+                className={`flex min-h-[60px] shrink-0 flex-col whitespace-nowrap items-start justify-center rounded-xl p-3 text-left transition-all ${
                   isActive
                     ? "bg-white text-brand-700 shadow-md ring-2 ring-brand-200"
                     : "bg-white/15 text-white hover:bg-white/25"
                 }`}
               >
-                <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider opacity-80">
+                <span className="flex items-center gap-1.5 text-2xs font-semibold opacity-80">
                   <Icon className="h-3.5 w-3.5" />
                   <span>Step {s.num}</span>
                 </span>
-                <span className="mt-0.5 line-clamp-1 text-xs font-bold">
+                <span className="mt-0.5 text-sm font-bold">
                   {s.id === "assistant"
                     ? lang === "hi"
                       ? "सहायक"
@@ -478,7 +478,7 @@ export default function DemoModePage() {
       </section>
 
       {/* Active Step Card */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 space-y-6">
+      <section className="space-y-6 rounded-2xl border border-slate-200 bg-white p-5 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1.5">
             <span className="inline-flex rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700 ring-1 ring-brand-200">
@@ -495,7 +495,7 @@ export default function DemoModePage() {
               type="button"
               disabled={activeStep === 0}
               onClick={() => setActiveStep((p) => Math.max(0, p - 1))}
-              className="min-h-[40px] rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+              className="min-h-[44px] rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
             >
               {lang === "hi" ? "पिछला" : "Prev"}
             </button>
@@ -505,7 +505,7 @@ export default function DemoModePage() {
               onClick={() =>
                 setActiveStep((p) => Math.min(steps.length - 1, p + 1))
               }
-              className="min-h-[40px] rounded-xl bg-brand-50 px-3.5 py-2 text-xs font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-100 disabled:opacity-40"
+              className="min-h-[44px] rounded-xl bg-brand-50 px-4 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-100 disabled:opacity-40"
             >
               {lang === "hi" ? "अगला चरण" : "Next Step"}
             </button>
@@ -518,7 +518,7 @@ export default function DemoModePage() {
 
         {/* Preloaded Input Preview */}
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <p className="text-sm font-medium text-slate-500">
             {lang === "hi" ? "प्रीलोडेड डेमो इनपुट" : "Preloaded Sample Input"}
           </p>
           <p className="mt-1 text-sm font-semibold text-slate-900">
@@ -527,14 +527,14 @@ export default function DemoModePage() {
         </div>
 
         {/* Live Computed Output Metrics */}
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-x-3 divide-y divide-slate-100 sm:grid-cols-3 sm:gap-3 sm:divide-y-0">
           {current.metrics.map((m) => (
             <div
               key={m.label}
-              className="rounded-xl border border-brand-200/80 bg-brand-50/50 p-4"
+              className="flex items-center justify-between gap-4 py-3.5 sm:block sm:rounded-xl sm:bg-brand-50/50 sm:p-4"
             >
-              <p className="text-xs font-semibold text-brand-700">{m.label}</p>
-              <p className="mt-1 text-base font-extrabold text-slate-900 sm:text-lg">
+              <p className="text-sm font-medium text-slate-600">{m.label}</p>
+              <p className="text-right text-base sm:mt-1 sm:text-left font-extrabold text-slate-900 sm:text-lg">
                 {m.value}
               </p>
             </div>
@@ -573,16 +573,16 @@ export default function DemoModePage() {
         <h2 className="text-base font-bold text-slate-900">
           {lang === "hi"
             ? "सीधे किसी भी डेमो चरण पर जाएं"
-            : "Quick Launch All 5 Preloaded Modules"}
+            : "Open any step"}
         </h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {steps.map((s) => (
             <Link
               key={s.id}
               href={s.ctaHref}
-              className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs font-bold text-slate-800 transition-colors hover:border-brand-700 hover:bg-brand-50 hover:text-brand-700"
+              className="flex items-center justify-between min-w-0 gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm font-semibold text-slate-800 transition-colors hover:border-brand-700 hover:bg-brand-50 hover:text-brand-700"
             >
-              <span className="truncate">{s.title}</span>
+              <span className="min-w-0">{s.title}</span>
               <ArrowRight className="h-3.5 w-3.5 shrink-0" />
             </Link>
           ))}

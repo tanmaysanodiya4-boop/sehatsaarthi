@@ -1,5 +1,6 @@
 "use client";
 
+import { hospitalTel } from "@/lib/phone";
 import React, { useEffect, useState } from "react";
 import { Ambulance, Building2, CheckCircle2, Home, PhoneCall } from "lucide-react";
 
@@ -67,16 +68,16 @@ export function AmbulanceTracker({
                 ? `लगभग ${minsLeft} मिनट में (${mmss})`
                 : `Arriving in ~${minsLeft} min (${mmss})`}
           </p>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-2xs text-slate-500">
             {distanceKm.toFixed(1)} km · {hi ? `कुल ~${etaMin} मिनट` : `~${etaMin} min total`} ·{" "}
             {hi ? `${AMBULANCE_SPEED_KMH} किमी/घं की औसत गति पर` : `at an average ${AMBULANCE_SPEED_KMH} km/h`} ·{" "}
             {hi ? `पहुँचने का समय ${arrivalClock}` : `ETA ${arrivalClock}`}
             {demo ? (hi ? " · डेमो" : " · demo") : ""}
           </p>
         </div>
-        {hospitalPhone && (
+        {hospitalTel(hospitalPhone) && (
           <a
-            href={`tel:${hospitalPhone}`}
+            href={hospitalTel(hospitalPhone)!}
             className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800"
           >
             <PhoneCall className="h-4 w-4" />
@@ -102,7 +103,7 @@ export function AmbulanceTracker({
             </span>
           </div>
         </div>
-        <div className="mt-6 flex justify-between text-[11px] font-semibold text-slate-600">
+        <div className="mt-6 flex justify-between text-2xs font-semibold text-slate-600">
           <span className="inline-flex items-center gap-1">
             <Building2 className="h-3.5 w-3.5 text-emerald-700" />
             {hi ? "अस्पताल" : "Hospital"}

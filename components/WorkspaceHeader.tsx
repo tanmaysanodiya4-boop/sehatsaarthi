@@ -36,7 +36,7 @@ export function WorkspaceHeader({
           </span>
           <span className="min-w-0 leading-tight">
             <span className="block truncate text-sm font-extrabold sm:text-base">{label}</span>
-            <span className="block text-[11px] font-medium text-white/70">{brand}</span>
+            <span className="block text-2xs font-medium text-white/70">{brand}</span>
           </span>
         </Link>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">

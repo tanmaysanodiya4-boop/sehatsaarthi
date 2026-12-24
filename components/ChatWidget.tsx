@@ -204,7 +204,8 @@ export function ChatWidget() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label={hi ? "सारथी AI से बात करें" : "Chat with Saarthi AI"}
-          className="fixed bottom-20 right-4 z-40 inline-flex h-14 items-center gap-2 rounded-full bg-brand-700 px-4 text-sm font-bold text-white shadow-lg shadow-brand-900/20 transition hover:bg-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-300 md:bottom-6 md:right-6"
+          data-chat-launcher
+          className="fixed bottom-5 right-4 z-40 inline-flex h-14 items-center gap-2 rounded-full bg-brand-700 px-4 text-sm font-bold text-white shadow-lg shadow-brand-900/20 transition hover:bg-brand-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-300 md:bottom-6 md:right-6"
         >
           <MessageCircle className="h-6 w-6" aria-hidden />
           <span className="hidden sm:inline">{hi ? "सारथी से पूछें" : "Ask Saarthi"}</span>
@@ -226,7 +227,7 @@ export function ChatWidget() {
               </span>
               <div className="min-w-0">
                 <p className="text-sm font-bold leading-tight">Saarthi AI</p>
-                <p className="truncate text-[11px] text-brand-100">
+                <p className="truncate text-2xs text-brand-100">
                   {hi ? "बात करें, पूछें, रास्ता पाएं · डॉक्टर नहीं" : "Chat, ask, get guided · not a doctor"}
                 </p>
               </div>
@@ -256,7 +257,7 @@ export function ChatWidget() {
           </header>
 
           {/* Smart replies toggle */}
-          <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-brand-50/60 px-4 py-2 text-[11px] text-slate-700">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-brand-50/60 px-4 py-2 text-2xs text-slate-700">
             <span className="flex min-w-0 items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5 shrink-0 text-brand-700" aria-hidden />
               <span className="truncate">
@@ -425,7 +426,7 @@ export function ChatWidget() {
             <button
               type="button"
               onClick={reset}
-              className="border-t border-slate-100 py-1.5 text-[11px] font-semibold text-slate-500 hover:text-slate-800"
+              className="border-t border-slate-100 py-1.5 text-2xs font-semibold text-slate-500 hover:text-slate-800"
             >
               {hi ? "नई बातचीत शुरू करें" : "Start a new chat"}
             </button>

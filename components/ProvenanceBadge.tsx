@@ -58,7 +58,7 @@ export default function ProvenanceBadge({
   return (
     <span
       className={`inline-flex items-center rounded-full border font-medium whitespace-nowrap ${
-        compact ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-0.5 text-[11px]"
+        compact ? "px-2 py-0.5 text-2xs" : "px-2.5 py-0.5 text-2xs"
       } ${meta.cls}`}
       title={lang === "hi" ? meta.hi : meta.en}
     >

@@ -191,7 +191,7 @@ export function CostBreakdownDonut({ data }: { data: BreakdownDatum[] }) {
               <span className="text-sm font-extrabold text-slate-900 sm:text-base">
                 {formatInr(totalAmount)}
               </span>
-              <span className="text-[11px] font-medium text-slate-500">
+              <span className="text-2xs font-medium text-slate-500">
                 {lang === "hi" ? "कुल" : "total"}
               </span>
             </div>
@@ -224,7 +224,7 @@ export function CostBreakdownDonut({ data }: { data: BreakdownDatum[] }) {
                           SLICE_COLORS[idx % SLICE_COLORS.length],
                       }}
                     />
-                    <span className="truncate font-semibold text-slate-800">
+                    <span className="font-medium text-slate-800">
                       {item.name}
                     </span>
                   </div>

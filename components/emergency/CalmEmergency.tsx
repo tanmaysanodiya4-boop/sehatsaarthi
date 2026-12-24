@@ -123,7 +123,7 @@ export function CalmEmergency({
 
       <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-widest text-slate-400">
         <span className="h-px flex-1 bg-slate-200" />
-        {hi ? "या लाइव लोकेशन से एम्बुलेंस बुलाएँ" : "or dispatch via live location"}
+        {hi ? "या पास के अस्पतालों को बताएँ" : "or alert hospitals near you"}
         <span className="h-px flex-1 bg-slate-200" />
       </div>
 
@@ -135,7 +135,7 @@ export function CalmEmergency({
           </span>
           <div>
             <h2 className="text-xl font-bold text-slate-900">
-              {hi ? "लोकेशन ट्रैक कर एम्बुलेंस भेजें" : "Track Location & Send Ambulance"}
+              {hi ? "पास के अस्पतालों को बताएँ" : "Alert nearby hospitals"}
             </h2>
             <p className="text-sm text-slate-600">{target}</p>
           </div>
@@ -184,14 +184,14 @@ export function CalmEmergency({
             <button
               type="button"
               onClick={onUseGps}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-teal-700 ring-1 ring-teal-200 hover:bg-teal-50"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-white px-4 text-sm font-semibold text-teal-700 ring-1 ring-teal-200 hover:bg-teal-50"
             >
               <LocateFixed className="h-3.5 w-3.5" />
-              <span>{hi ? "लाइव GPS अपडेट करें" : "Track Live GPS"}</span>
+              <span>{hi ? "मेरी लोकेशन लें" : "Use my location"}</span>
             </button>
           </div>
-          <p className="font-mono text-[11px] text-slate-600">
-            {hi ? "ट्रैक किए गए निर्देशांक:" : "Tracked coordinates:"}{" "}
+          <p className={`text-xs text-slate-600 ${gpsTracking ? "" : "max-sm:hidden"}`}>
+            {hi ? "लोकेशन:" : "Location:"}{" "}
             <span className="font-semibold text-slate-800">
               {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}
             </span>
@@ -222,15 +222,15 @@ export function CalmEmergency({
             </>
           ) : (
             <>
-              <Ambulance className="h-6 w-6" />
-              {hi ? "लोकेशन भेजें और एम्बुलेंस बुलाएँ" : "Send Location & Dispatch Ambulance"}
+              <Ambulance className="h-6 w-6 shrink-0" />
+              {hi ? "लोकेशन भेजें, एम्बुलेंस माँगें" : "Send location, ask for help"}
             </>
           )}
         </button>
         <p className="text-center text-xs text-slate-500">
           {hi
-            ? "इसे दबाने पर केवल आपकी लाइव लोकेशन अस्पतालों को भेजी जाती है ताकि एम्बुलेंस भेजी जा सके।"
-            : "Pressing this shares only your GPS location with nearby hospitals to dispatch an ambulance."}
+            ? "इसे दबाने पर सिर्फ़ आपकी लोकेशन पास के अस्पतालों को जाती है।"
+            : "This shares only your location with nearby hospitals."}
         </p>
       </section>
 

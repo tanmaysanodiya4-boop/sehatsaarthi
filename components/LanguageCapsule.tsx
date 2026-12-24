@@ -192,7 +192,7 @@ export function LanguageCapsule({
                 }`}
               >
                 <span>{opt.label}</span>
-                <span className="text-[11px] font-bold opacity-75">
+                <span className="text-2xs font-bold opacity-75">
                   {opt.short}
                 </span>
               </button>
@@ -252,7 +252,7 @@ export function LanguageCapsule({
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-3 top-1/2 h-[1.5px] -translate-y-1/2 rounded-full bg-gradient-to-r from-transparent via-brand-700/25 to-transparent"
             />
-            <span className="relative z-10 text-[11px] font-extrabold leading-none tracking-wider">
+            <span className="relative z-10 text-2xs font-extrabold leading-none tracking-wider">
               EN
             </span>
             <span className="relative z-10 mt-0.5 hidden text-[8.5px] font-bold leading-none text-brand-700/80 sm:block">
@@ -277,7 +277,7 @@ export function LanguageCapsule({
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-3 top-1/2 h-[1.5px] -translate-y-1/2 rounded-full bg-gradient-to-r from-transparent via-white/35 to-transparent"
             />
-            <span className="relative z-10 text-[11px] font-extrabold leading-none">
+            <span className="relative z-10 text-2xs font-extrabold leading-none">
               हिं
             </span>
             <span className="relative z-10 mt-0.5 text-[8.5px] font-semibold leading-none text-brand-50/95">

@@ -115,7 +115,7 @@ export function CityTownPicker({
   return (
     <div className="space-y-1.5" ref={containerRef}>
       {label && (
-        <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+        <label className="block text-sm font-medium text-slate-700">
           {label}
         </label>
       )}
@@ -131,7 +131,7 @@ export function CityTownPicker({
               {selected?.name ?? value}
             </span>
             {selected?.tierLabel && (
-              <span className="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-700">
+              <span className="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-2xs font-bold text-brand-700">
                 Tier {selected.tierLabel}
               </span>
             )}
@@ -209,7 +209,7 @@ export function CityTownPicker({
                           <span className="block truncate font-semibold">
                             {item.name}
                           </span>
-                          <span className="block text-[11px] text-slate-500">
+                          <span className="block text-2xs text-slate-500">
                             {item.district ? `${item.district} · ` : ""}
                             {item.tierLabel ? `Tier ${item.tierLabel}` : "MP"}
                           </span>

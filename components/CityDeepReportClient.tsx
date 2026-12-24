@@ -59,6 +59,8 @@ export default function CityDeepReportClient({
 
   // Open hash-targeted section automatically on load/hashchange
   useEffect(() => {
+    // Phones start with the overview only. Everything else opens on tap.
+    if (window.innerWidth < 768) setOpenSections(new Set(["overview"]));
     const syncHash = () => {
       const h = window.location.hash.replace("#", "");
       if (h && SECTIONS.some((s) => s.id === h)) {
@@ -100,7 +102,7 @@ export default function CityDeepReportClient({
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-6xl space-y-6">
       {/* Top Breadcrumb + Print Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link
@@ -269,20 +271,20 @@ export default function CityDeepReportClient({
             badge={<ProvenanceBadge provenance="osm" compact />}
           >
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-                <div className="rounded-xl bg-slate-50 p-2.5">
+              <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                <div className="rounded-xl bg-slate-50 p-4">
                   <div className="text-slate-500">Medical Colleges</div>
                   <div className="text-base font-bold text-slate-900">{city.medical_college_count}</div>
                 </div>
-                <div className="rounded-xl bg-slate-50 p-2.5">
+                <div className="rounded-xl bg-slate-50 p-4">
                   <div className="text-slate-500">District Hospitals</div>
                   <div className="text-base font-bold text-slate-900">{city.district_hospital_count}</div>
                 </div>
-                <div className="rounded-xl bg-slate-50 p-2.5">
+                <div className="rounded-xl bg-slate-50 p-4">
                   <div className="text-slate-500">Private Multispecialty</div>
                   <div className="text-base font-bold text-slate-900">{city.private_multispecialty_count}</div>
                 </div>
-                <div className="rounded-xl bg-slate-50 p-2.5">
+                <div className="rounded-xl bg-slate-50 p-4">
                   <div className="text-slate-500">Trust / Nursing / Clinic</div>
                   <div className="text-base font-bold text-slate-900">
                     {city.trust_hospital_count + city.nursing_home_count + city.clinic_count}
@@ -297,31 +299,34 @@ export default function CityDeepReportClient({
               />
 
               <div className="overflow-x-auto rounded-xl border border-slate-200">
-                <table className="w-full text-left text-xs">
+                <table className="w-full text-left text-sm">
                   <thead className="bg-slate-50 text-slate-600">
                     <tr>
-                      <th className="px-3 py-2 font-semibold">Facility</th>
-                      <th className="px-3 py-2 font-semibold">Type</th>
-                      <th className="px-3 py-2 font-semibold">PM-JAY</th>
-                      <th className="px-3 py-2 font-semibold">Quality</th>
-                      <th className="px-3 py-2 font-semibold">Provenance</th>
+                      <th className="px-4 py-3 font-semibold">Facility</th>
+                      <th className="px-3 py-3 font-semibold max-sm:hidden">Type</th>
+                      <th className="px-3 py-3 font-semibold max-sm:hidden">PM-JAY</th>
+                      <th className="px-3 py-3 font-semibold">Quality</th>
+                      <th className="px-3 py-3 font-semibold max-sm:hidden">Provenance</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {pagedFacilities.map((f) => (
                       <tr key={f.id}>
-                        <td className="px-3 py-2 font-medium text-slate-900">
+                        <td className="px-4 py-3 font-medium text-slate-900">
                           {f.name}
+                          <span className="mt-0.5 block text-xs font-normal capitalize text-slate-500 sm:hidden">
+                            {f.facility_type.replace(/_/g, " ")} · PM-JAY {f.pmjay_empanelled === true ? "yes" : f.pmjay_empanelled === false ? "no" : "not known"}
+                          </span>
                           {f.location_approximate && (
-                            <span className="ml-1.5 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-800">
+                            <span className="ml-1.5 rounded bg-amber-50 px-1.5 py-0.5 text-2xs text-amber-800">
                               Approx location
                             </span>
                           )}
                         </td>
-                        <td className="px-3 py-2 capitalize text-slate-600">
+                        <td className="px-3 py-2 capitalize text-slate-600 max-sm:hidden">
                           {f.facility_type.replace(/_/g, " ")}
                         </td>
-                        <td className="px-3 py-2">
+                        <td className="px-3 py-2 max-sm:hidden">
                           {f.pmjay_empanelled === true
                             ? "Empanelled"
                             : f.pmjay_empanelled === false
@@ -331,7 +336,7 @@ export default function CityDeepReportClient({
                         <td className="px-3 py-2">
                           {f.quality_index !== null ? `${f.quality_index}/100` : "—"}
                         </td>
-                        <td className="px-3 py-2">
+                        <td className="px-3 py-2 max-sm:hidden">
                           <ProvenanceBadge provenance={f.provenance} compact />
                         </td>
                       </tr>
@@ -341,7 +346,7 @@ export default function CityDeepReportClient({
               </div>
 
               {totalFacPages > 1 && (
-                <div className="flex items-center justify-between text-xs text-slate-600 print:hidden">
+                <div className="flex items-center justify-between gap-3 text-sm text-slate-600 print:hidden">
                   <span>
                     Page {facPage} of {totalFacPages} ({facilities.length} facilities)
                   </span>
@@ -350,7 +355,7 @@ export default function CityDeepReportClient({
                       type="button"
                       disabled={facPage <= 1}
                       onClick={() => setFacPage((p) => Math.max(1, p - 1))}
-                      className="rounded-lg border border-slate-200 px-3 py-1 disabled:opacity-40"
+                      className="min-h-[40px] rounded-lg border border-slate-200 px-4 disabled:opacity-40"
                     >
                       Prev
                     </button>
@@ -358,7 +363,7 @@ export default function CityDeepReportClient({
                       type="button"
                       disabled={facPage >= totalFacPages}
                       onClick={() => setFacPage((p) => Math.min(totalFacPages, p + 1))}
-                      className="rounded-lg border border-slate-200 px-3 py-1 disabled:opacity-40"
+                      className="min-h-[40px] rounded-lg border border-slate-200 px-4 disabled:opacity-40"
                     >
                       Next
                     </button>
@@ -407,25 +412,25 @@ export default function CityDeepReportClient({
             onToggle={() => toggleSection("emergency")}
             badge={<ProvenanceBadge provenance="derived" compact />}
           >
-            <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
               <div className="rounded-xl border border-red-100 bg-red-50/60 p-3">
                 <div className="text-slate-600">24x7 Emergency</div>
                 <div className="text-lg font-bold text-red-700">{city.emergency_count}</div>
-                <div className="text-[11px] text-slate-500">
+                <div className="text-2xs text-slate-500">
                   Nearest: {distances?.nearest_emergency_km ?? "—"} km
                 </div>
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                 <div className="text-slate-600">ICU Units</div>
                 <div className="text-lg font-bold text-slate-900">{city.icu_count}</div>
-                <div className="text-[11px] text-slate-500">
+                <div className="text-2xs text-slate-500">
                   Nearest: {distances?.nearest_icu_km ?? "—"} km
                 </div>
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                 <div className="text-slate-600">Blood Banks</div>
                 <div className="text-lg font-bold text-slate-900">{city.blood_bank_count}</div>
-                <div className="text-[11px] text-slate-500">
+                <div className="text-2xs text-slate-500">
                   Nearest: {distances?.nearest_blood_bank_km ?? "—"} km
                 </div>
               </div>
@@ -437,7 +442,7 @@ export default function CityDeepReportClient({
                     ? `${distances.nearest_cath_lab_km} km`
                     : "—"}
                 </div>
-                <div className="text-[11px] text-slate-500">PostGIS straight-line</div>
+                <div className="text-2xs text-slate-500">PostGIS straight-line</div>
               </div>
             </div>
           </AccordionSection>
@@ -517,7 +522,7 @@ export default function CityDeepReportClient({
                 <div className="mt-1 text-xl font-extrabold text-amber-800">
                   {city.pmjay_unknown_count}
                 </div>
-                <div className="text-[11px] text-amber-800">Kept distinct from &quot;No&quot;</div>
+                <div className="text-2xs text-amber-800">Kept distinct from &quot;No&quot;</div>
               </div>
             </div>
           </AccordionSection>
@@ -576,7 +581,7 @@ export default function CityDeepReportClient({
                         type="button"
                         disabled={docPage <= 1}
                         onClick={() => setDocPage((p) => Math.max(1, p - 1))}
-                        className="rounded-lg border border-slate-200 px-3 py-1 disabled:opacity-40"
+                        className="min-h-[40px] rounded-lg border border-slate-200 px-4 disabled:opacity-40"
                       >
                         Prev
                       </button>
@@ -584,7 +589,7 @@ export default function CityDeepReportClient({
                         type="button"
                         disabled={docPage >= totalDocPages}
                         onClick={() => setDocPage((p) => Math.min(totalDocPages, p + 1))}
-                        className="rounded-lg border border-slate-200 px-3 py-1 disabled:opacity-40"
+                        className="min-h-[40px] rounded-lg border border-slate-200 px-4 disabled:opacity-40"
                       >
                         Next
                       </button>
@@ -622,11 +627,11 @@ export default function CityDeepReportClient({
                       </td>
                       <td className="px-3 py-2">
                         {g.isMissingLocally ? (
-                          <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                          <span className="rounded-full bg-amber-50 px-2 py-0.5 text-2xs font-semibold text-amber-800">
                             Not recorded locally
                           </span>
                         ) : (
-                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-2xs font-semibold text-emerald-800">
                             Available locally
                           </span>
                         )}
@@ -676,7 +681,7 @@ export default function CityDeepReportClient({
                   </div>
                 ))}
               </div>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-2xs text-slate-500">
                 Facility names &amp; coordinates © OpenStreetMap contributors (ODbL). Reference package rates from Ayushman Bharat PM-JAY HBP 2022 where mapped. Modeled Quality Index &amp; hospital-level price estimates are indicative synthetic baselines.
               </p>
             </div>
@@ -699,7 +704,7 @@ export default function CityDeepReportClient({
                   <div>
                     <div className="font-bold text-slate-900">
                       {sim.city_name}{" "}
-                      <span className="text-[11px] font-normal text-slate-500">
+                      <span className="text-2xs font-normal text-slate-500">
                         (Tier {sim.tier_label})
                       </span>
                     </div>
@@ -758,18 +763,18 @@ function AccordionSection({
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left"
+        className="flex min-h-[60px] w-full items-center justify-between gap-3 px-5 py-4 text-left"
       >
         <div className="flex flex-wrap items-center gap-2.5">
           {icon}
-          <h2 className="text-base font-bold text-slate-900">{title}</h2>
-          {badge}
+          <h2 className="text-lg font-bold text-slate-900">{title}</h2>
+          <span className="max-sm:hidden">{badge}</span>
         </div>
         <span className="print:hidden text-slate-500">
-          {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+          {open ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
         </span>
       </button>
-      <div className={`${open ? "block" : "hidden"} border-t border-slate-100 px-5 py-4 print:block`}>
+      <div className={`${open ? "block" : "hidden"} border-t border-slate-100 px-5 py-5 print:block`}>
         {children}
       </div>
     </section>
@@ -786,10 +791,10 @@ function StatTile({
   sub?: string;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-      <div className="text-[11px] font-medium text-slate-500">{label}</div>
-      <div className="mt-1 text-xl font-extrabold text-slate-900">{value}</div>
-      {sub && <div className="mt-0.5 text-[11px] text-slate-500">{sub}</div>}
+    <div className="rounded-xl bg-slate-50 p-4">
+      <div className="text-sm text-slate-600">{label}</div>
+      <div className="mt-1.5 text-2xl font-bold text-slate-900">{value}</div>
+      {sub && <div className="mt-1 text-xs text-slate-500">{sub}</div>}
     </div>
   );
 }
