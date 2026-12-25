@@ -16,7 +16,7 @@ const fail = (error: string, status: number) => NextResponse.json({ error }, { s
 export async function POST(req: NextRequest) {
   const user = await getServerAuthUser();
   if (!user) return fail("Please sign in first.", 401);
-  if (user.role !== "patient") return fail("Only patients can ask for a follow-up.", 403);
+  if (user.role === "hospital_staff") return fail("Only patients can ask for a follow-up.", 403);
   if (!checkActionRateLimit(`followup:${user.id}`, 10, 30 * 60_000)) return fail("Too many requests. Please try again later.", 429);
 
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
          FROM public.hospital_leads l WHERE l.id = $1::uuid AND l.user_id = $2::uuid;`,
       [leadId, user.id]
     ),
-    loadPremium(user.id),
+    loadPremium(user),
   ]);
   if (!found.ok) return fail("Could not send your request right now. Please try again.", 503);
   const first = found.rows[0];

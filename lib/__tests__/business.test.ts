@@ -1,6 +1,7 @@
 /** Business rules: phone validation, consult tiers, consent wording. Run: npx tsx lib/__tests__/business.test.ts */
 import assert from "node:assert/strict";
 import { activePlan, consentText, consultTerms, FREE_CONSULT_MINUTES, isTrustedPartner, maskPhone, normalizeIndianMobile, PARTNER_PLANS, patientsToCover, placePartner, PREMIUM_PRICE_INR, readOffer } from "../business";
+import { loadPremium } from "../businessServer";
 import { demoArrival, demoBusinessAction, demoExpire, demoPortalAction, newDemoHospital } from "../hospitalDemo";
 
 assert.equal(normalizeIndianMobile("+91 98765 43210"), "9876543210");
@@ -99,5 +100,8 @@ offerDemo = demoArrival(demoArrival(offerDemo, "request"), "request");
 assert.equal(offerDemo.biz.leads.filter((l) => l.discount_pct === 20).length, 1);
 const sampleStars = offerDemo.biz.ratings.recent.map((r) => r.stars);
 assert.equal(offerDemo.biz.ratings.avg, sampleStars.reduce((a, b) => a + b, 0) / offerDemo.biz.ratings.count);
+
+// Admins have Premium without buying it, and without a database row
+void loadPremium({ id: "admin", role: "admin" }).then((p) => assert.deepEqual(p, { active: true, expiresAt: null }));
 
 console.log("[PASS] Business rules: phone, consult tiers, consent, plans.");

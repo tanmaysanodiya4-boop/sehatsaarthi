@@ -1137,7 +1137,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                     .filter(
                       (item) =>
                         EXISTING_ROUTES.has(item.href.split("?")[0]) &&
-                        !(isTeam && (item.href === "/premium" || item.href === "/partners"))
+                        !(isTeam && item.href === "/partners") &&
+                        !(authUser?.role === "hospital_staff" && item.href === "/premium")
                     )
                     .map((item) => {
                       const Icon = item.icon;

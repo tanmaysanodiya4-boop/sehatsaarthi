@@ -74,12 +74,13 @@ export async function trustedPartners(): Promise<ActivePartner[]> {
   return trustedCache.list;
 }
 
-/** Is this user on an active (demo) Premium plan? Decided server-side only. */
-export async function loadPremium(userId: string): Promise<{ active: boolean; expiresAt: string | null }> {
+/** Is this user on an active (demo) Premium plan? Decided server-side only. Admins always are, without buying one. */
+export async function loadPremium(user: { id: string; role: string }): Promise<{ active: boolean; expiresAt: string | null }> {
+  if (user.role === "admin") return { active: true, expiresAt: null };
   const res = await queryDb<{ expires_at: string }>(
     `SELECT expires_at::text FROM public.premium_subscriptions
      WHERE user_id = $1::uuid AND status = 'active' AND expires_at > NOW();`,
-    [userId]
+    [user.id]
   );
   const row = res.ok ? res.rows[0] : undefined;
   return { active: Boolean(row), expiresAt: row?.expires_at ?? null };

@@ -7,7 +7,6 @@ import { PhoneFold } from "@/components/PhoneFold";
 import { useLang } from "@/lib/i18n";
 import { offerText, FREE_CONSULT_MINUTES, PREMIUM_CONSULT_MINUTES, PREMIUM_CONSULTS_PER_MONTH, PREMIUM_PRICE_INR } from "@/lib/business";
 import { FOLLOWUP_DAYS, FOLLOWUP_MAX_PCT, followupFee, followupText } from "@/lib/followup";
-import { TeamNoPlans } from "@/components/TeamNoPlans";
 import { PartnerRequestDialog, usePartners } from "@/components/PartnerRequestDialog";
 
 interface PremiumState {
@@ -86,7 +85,7 @@ export default function PremiumPage() {
       ];
 
   const active = Boolean(state?.active);
-  if (state?.role === "admin") return <TeamNoPlans hi={hi} />;
+  const isAdmin = state?.role === "admin";
 
   return (
     <div className="space-y-6">
@@ -128,10 +127,14 @@ export default function PremiumPage() {
               </span>
             )}
           </div>
-          <p className="text-2xl font-extrabold text-brand-700">
-            ₹{PREMIUM_PRICE_INR}
-            <span className="text-sm font-semibold text-slate-500"> / {hi ? "महीना (डेमो)" : "month (demo)"}</span>
-          </p>
+          {isAdmin ? (
+            <p className="text-lg font-extrabold text-brand-700">{hi ? "आपके एडमिन खाते में शामिल" : "Included with your admin account"}</p>
+          ) : (
+            <p className="text-2xl font-extrabold text-brand-700">
+              ₹{PREMIUM_PRICE_INR}
+              <span className="text-sm font-semibold text-slate-500"> / {hi ? "महीना (डेमो)" : "month (demo)"}</span>
+            </p>
+          )}
           <ul className="space-y-1.5 text-sm text-slate-700">
             <li className="flex gap-2"><Zap className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />{hi ? `महीने में ${PREMIUM_CONSULTS_PER_MONTH} बार तुरंत डॉक्टर से ऑनलाइन बात` : `${PREMIUM_CONSULTS_PER_MONTH} instant online doctor calls every month`}</li>
             <li className="flex gap-2"><Video className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />{hi ? `${PREMIUM_CONSULT_MINUTES} मिनट तक की कॉल` : `Calls up to ${PREMIUM_CONSULT_MINUTES} minutes`}</li>
@@ -151,7 +154,7 @@ export default function PremiumPage() {
             >
               {hi ? "Premium के लिए साइन इन करें" : "Sign in to start Premium"}
             </Link>
-          ) : active ? (
+          ) : isAdmin ? null : active ? (
             <div className="space-y-2">
               <p className="text-xs text-slate-600">
                 {hi ? "समाप्ति" : "Valid until"}: {state.expiresAt ? new Date(state.expiresAt).toLocaleDateString(hi ? "hi-IN" : "en-IN") : "-"}

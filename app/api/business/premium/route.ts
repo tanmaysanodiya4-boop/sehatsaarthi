@@ -7,7 +7,7 @@ import { loadPremium } from "@/lib/businessServer";
 export async function GET() {
   const user = await getServerAuthUser();
   if (!user) return NextResponse.json({ signedIn: false, active: false, expiresAt: null });
-  const p = await loadPremium(user.id);
+  const p = await loadPremium(user);
   return NextResponse.json({ signedIn: true, role: user.role, ...p });
 }
 
@@ -16,7 +16,7 @@ export async function POST() {
   const user = await getServerAuthUser();
   if (!user) return NextResponse.json({ error: "Please sign in to start Premium." }, { status: 401 });
   if (user.role === "admin") {
-    return NextResponse.json({ error: "Admin accounts do not buy plans." }, { status: 403 });
+    return NextResponse.json({ error: "Your admin account already has Premium." }, { status: 403 });
   }
   const res = await queryDb(
     `INSERT INTO public.premium_subscriptions (user_id, plan, status, is_demo, started_at, expires_at)
@@ -26,7 +26,7 @@ export async function POST() {
     [user.id]
   );
   if (!res.ok) return NextResponse.json({ error: "Could not start Premium right now." }, { status: 503 });
-  return NextResponse.json({ ok: true, demo: true, ...(await loadPremium(user.id)) });
+  return NextResponse.json({ ok: true, demo: true, ...(await loadPremium(user)) });
 }
 
 /** DELETE /api/business/premium: cancel. */

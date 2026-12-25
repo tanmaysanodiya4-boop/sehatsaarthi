@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
   const treatmentId = cleanText(body.treatmentId, 40);
   const reason = cleanText(body.reason, 400);
 
-  const premium = user ? (await loadPremium(user.id)).active : false;
+  const premium = user ? (await loadPremium(user)).active : false;
   // The hospital learns about the membership only when the patient agreed to the sentence that says so.
   const shared = premium && body.sharePremium === true;
   const offer = shared ? readOffer(partner.pct, partner.pct_on) : null;
@@ -139,7 +139,7 @@ export async function GET() {
       `SELECT facility_id, stars, comment FROM public.hospital_ratings WHERE user_id = $1::uuid;`,
       [user.id]
     ),
-    loadPremium(user.id),
+    loadPremium(user),
   ]);
   const rated = new Map((mine.ok ? mine.rows : []).map((r) => [r.facility_id, { stars: r.stars, comment: r.comment }]));
   return NextResponse.json({
