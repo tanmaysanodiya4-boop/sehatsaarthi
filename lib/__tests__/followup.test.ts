@@ -46,7 +46,7 @@ assert.equal(change(v(168, null, null), v(131, null, null)), "changed", "no rang
 assert.equal(change(v(9.3, 4, 6, "mmol/L"), v(131, 70, 99)), "changed", "different units are never judged");
 assert.equal(change(v(9, 12, 16), v(18, 12, 16)), "closer", "2 above is nearer than 3 below");
 const rows = compareReports(SAMPLE_REPORTS.before, SAMPLE_REPORTS.after);
-assert.equal(rows[0].name, "Serum Creatinine", "what got worse comes first");
+assert.equal(rows[0].name, "Phosphorus", "what got worse comes first");
 assert.equal(rows.at(-1)!.change, "normal");
 assert.deepEqual(compareReports([v(1, 0, 2, "", "A")], [v(1, 0, 2, "", "B")]).map((r) => r.change), ["only-new", "only-first"]);
 

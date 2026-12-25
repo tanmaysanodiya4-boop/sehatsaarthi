@@ -157,7 +157,7 @@ function FindCareContent() {
     loading: dataLoading,
   } = useDataTrust();
   const sharedLoc = useLocation();
-  const { situation } = useSituation();
+  const { situation, hydrated: situationReady, updateSituation } = useSituation();
 
   const urlTab = searchParams.get("tab");
   const urlTreatmentId = searchParams.get("treatment");
@@ -266,6 +266,10 @@ function FindCareContent() {
   }, [urlCity, dataLoading, allHospitals]);
 
   const effectiveTreatmentId = urlTreatmentId || situation.treatmentId;
+  // A link for one treatment sets the shared situation too, so the bar and the next pages agree with it.
+  useEffect(() => {
+    if (situationReady && urlTreatmentId && getTreatmentById(urlTreatmentId)) updateSituation({ treatmentId: urlTreatmentId });
+  }, [situationReady, urlTreatmentId, updateSituation]);
   const activeTreatment = useMemo(() => {
     return (
       allTreatments.find((tr) => tr.id === effectiveTreatmentId) ??

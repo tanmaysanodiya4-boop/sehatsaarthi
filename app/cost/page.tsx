@@ -39,6 +39,8 @@ import type { AgeBand } from "@/lib/costModel";
 import type { City, HospitalType, RoomType } from "@/lib/types";
 import { CostBreakdownDonut, formatInr } from "@/components/CostCharts";
 import { StockCityCostCharts } from "@/components/StockCityCostCharts";
+import { DialysisMonthCard } from "@/components/DialysisMonthCard";
+import { DIALYSIS_ID } from "@/lib/dialysis";
 import { RealCostWaterfallChart } from "@/components/RealCostWaterfallChart";
 import { SensitiveCareBanner } from "@/components/SensitiveCareBanner";
 import { AddToPlanFlow } from "@/components/AddToPlanFlow";
@@ -96,6 +98,7 @@ function MergedCostContent() {
   const urlTreatment = searchParams.get("treatment");
   const urlHospital = searchParams.get("hospital");
   const urlCity = searchParams.get("city");
+  const urlHome = searchParams.get("home");
   const fromCompare = searchParams.get("from") === "compare";
   useEffect(() => {
     if (urlHospital && !hospitals.some((h) => h.id === urlHospital)) ensureFacilities([urlHospital]);
@@ -131,10 +134,7 @@ function MergedCostContent() {
       if (hMatch) {
         if (urlHospitalApplied.current !== hMatch.id) {
           urlHospitalApplied.current = hMatch.id;
-          calcOnNextChange.current = true;
-          window.setTimeout(() => {
-            calcOnNextChange.current = false;
-          }, 1500);
+          linkedHospital.current = hMatch.id;
         }
         patch.preferredHospitalId = hMatch.id;
         patch.hospitalType = hMatch.type;
@@ -153,10 +153,12 @@ function MergedCostContent() {
         patch.city = inferHubCityFromTownName(urlCity);
       }
     }
+    const home = urlHome && towns.find((tw) => tw.name.toLowerCase() === urlHome.trim().toLowerCase());
+    if (home) patch.homeTownId = home.id;
     if (Object.keys(patch).length > 0) {
       updateSituation(patch);
     }
-  }, [hydrated, urlTreatment, urlHospital, urlCity, treatments, hospitals, updateSituation]);
+  }, [hydrated, urlTreatment, urlHospital, urlCity, urlHome, towns, treatments, hospitals, updateSituation]);
 
   // All searchable treatment cities across snapshot facilities & MP city catalog
   const allTreatmentCities = useMemo<TreatmentCityOption[]>(() => {
@@ -295,6 +297,9 @@ function MergedCostContent() {
   const [autoCalcOpen, setAutoCalcOpen] = useState(true);
   // A "saving tip" applied from the results recalculates right away (the user asked for that change).
   const calcOnNextChange = useRef(false);
+  // A hospital opened from a link can load late on a slow phone. It is calculated when it arrives,
+  // however long that takes, so the page never keeps showing another hospital's cost.
+  const linkedHospital = useRef<string | null>(null);
   const runCalculation = () =>
     setCalc({
       key: liveKey,
@@ -309,7 +314,9 @@ function MergedCostContent() {
     // Live hospital data can arrive late and swap the hospital: that is not the user's edit.
     const onlyDataChanged =
       calc !== null && JSON.stringify(calc.situation) === JSON.stringify(situation);
-    if (autoCalcOpen || calcOnNextChange.current || onlyDataChanged) {
+    const linkedArrived = linkedHospital.current !== null && linkedHospital.current === selectedHospital?.id;
+    if (linkedArrived) linkedHospital.current = null;
+    if (autoCalcOpen || calcOnNextChange.current || onlyDataChanged || linkedArrived) {
       calcOnNextChange.current = false;
       runCalculation();
     }
@@ -320,12 +327,22 @@ function MergedCostContent() {
     const t = setTimeout(() => setAutoCalcOpen(false), 1200);
     return () => clearTimeout(t);
   }, [hydrated]);
+  // Until the hospital from the link is here, show "loading" instead of some other hospital's cost.
+  const [linkSettled, setLinkSettled] = useState(!urlHospital);
+  useEffect(() => {
+    if (calc?.hospital?.id === urlHospital) setLinkSettled(true);
+  }, [calc, urlHospital]);
+  useEffect(() => {
+    const t = setTimeout(() => setLinkSettled(true), 10_000);
+    return () => clearTimeout(t);
+  }, []);
   const isDirty = Boolean(calc) && calc!.key !== liveKey;
   const calcTreatment = calc?.treatment;
   const calcHospital = calc?.hospital;
   const calcSituation = calc?.situation ?? situation;
 
   const handleCalculate = () => {
+    setLinkSettled(true);
     runCalculation();
     if (typeof window !== "undefined" && window.innerWidth < 1024) {
       document.getElementById("cost-results")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -353,7 +370,7 @@ function MergedCostContent() {
     const selectedHospital = calcHospital;
     const selectedHomeTown = calc?.homeTown;
     const situation = calcSituation;
-    if (!selectedTreatment || !selectedHospital) return null;
+    if (!linkSettled || !selectedTreatment || !selectedHospital) return null;
     return calculateRealCost({
       treatmentId: selectedTreatment.id,
       hospitalId: selectedHospital.id,
@@ -372,7 +389,7 @@ function MergedCostContent() {
       homeTownOverride: selectedHomeTown,
       allHospitalsOverride: hospitals,
     });
-  }, [calcTreatment, calcHospital, calc?.homeTown, hospitals, calcSituation]);
+  }, [calcTreatment, calcHospital, calc?.homeTown, hospitals, calcSituation, linkSettled]);
 
   const breakdownRows = useMemo(() => {
     if (!stickerResult) return [];
@@ -1109,6 +1126,9 @@ function MergedCostContent() {
           {/* TAB 2: REAL COST */}
           {activeView === "real" && realResult && (
             <div className="space-y-5">
+              {realResult.treatmentId === DIALYSIS_ID && (
+                <DialysisMonthCard result={realResult} government={calcHospital?.type === "government"} hi={lang === "hi"} />
+              )}
               {/* Worst-case toggle & Scheme status */}
               <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">

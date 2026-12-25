@@ -464,7 +464,7 @@ const HINGLISH_MARKERS =
   /\b(hai|hain|ho|hoon|hun|hu|kya|kyu|kyun|kaise|kaisa|kaisi|mujhe|mujhse|mera|meri|mere|tum|tumhe|tumhara|aap|aapka|bhai|yaar|nahi|nahin|kar|karo|karna|batao|bataiye|sunao|lu|loon|kaun|kaunsa|kaunsi|dawai|bukhar|khush|accha|acha|theek|thik|kal|paas|mein|wala|wali|chahiye|raha|rahi|gaya|gayi|bahut|bohot|haal|shukriya|dhanyavad|chalo|haan|matlab)\b/gi;
 
 const HINGLISH_SMALL =
-  /\b(ka|ki|ke|ko|se|pe|mai|mei|hota|hoti|kitna|kitne|kitni|kharcha|ilaaj|ilaj|lagega|dikhao|kholo|konsa|kon|kaha|kahan|karana|krana|karwana|dard|aur|meko|muje|mujhay|maine|kha|liya|saanp|kutte|kutta|bachhe|bachche|bacche|haath|batado|jhad|rahe|hogi|hoga)\b/gi;
+  /\b(ka|ki|ke|ko|se|pe|mai|mei|hota|hoti|kitna|kitne|kitni|kharcha|ilaaj|ilaj|lagega|dikhao|kholo|konsa|kon|kaha|kahan|karana|krana|karwana|dard|aur|meko|muje|mujhay|maine|kha|liya|saanp|kutte|kutta|bachhe|bachche|bacche|haath|batado|jhad|rahe|hogi|hoga|aaya|aayi|pehle|hafte)\b/gi;
 
 /** Picks the reply language from the message itself; falls back to the engine's choice. */
 export function detectCompanionLang(text: string, fallback: L): L {

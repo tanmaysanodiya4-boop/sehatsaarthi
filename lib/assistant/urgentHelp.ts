@@ -13,7 +13,7 @@ import type { AssistantLang } from "./types";
 type Text = Record<AssistantLang, string>;
 
 export interface UrgentHelp {
-  kind: "snakebite" | "overdose" | "poison" | "pregnancy_bleeding" | "electric_shock" | "choking" | "animal_bite" | "burn" | "extra_dose" | EmergencyNowKind;
+  kind: "snakebite" | "overdose" | "poison" | "pregnancy_bleeding" | "electric_shock" | "choking" | "animal_bite" | "burn" | "extra_dose" | "no_urine" | EmergencyNowKind;
   /** "emergency" shows the red 108 card. "today" gives first aid and asks the person to see a doctor today. */
   level: "emergency" | "today";
   specialty: string;
@@ -48,6 +48,9 @@ const BURN_RE =
   /\b((haath|hath|pair|per|chehra|ungli|skin|sharir|body|hand|leg|face|arm|finger)\s*(?:\S+\s+){0,2}(jal\s*(gaya|gayi|gaye|gya)|burn(t|ed)?)|burn\s+(ho\s+gaya|injury)|burn(t|ed)\s+(my|his|her)|(garam|ubalta|hot|boiling)\s+(paani|pani|water|tel|oil|chai|tea|doodh|milk)\s+(gir|spill|fell|dal)\w*|aag\s+se\s+jal\w*)\b|(हाथ|पैर|चेहरा|उंगली|शरीर|त्वचा).{0,12}जल (गया|गई|गए)|गर्म (पानी|तेल|चाय|दूध).{0,8}गिर/i;
 const EXTRA_DOSE_RE =
   /\b(double\s+dose|extra\s+(dose|tablet|pill|goli)|(took|taken|le\s+li|kha\s+li)\b.{0,30}\btwice|(do|2|dobara|teen|3)\s*baar\s+.{0,15}(le|kha)\s*(li|liya|gaya|gayi)|wrong\s+(medicine|tablet|dose)|galat\s+(dawai|dawa|goli|tablet))\b|दो बार .{0,15}(ले|खा) (ली|लिया)|गलत दवा|डबल डोज/i;
+/** No urine at all. People on dialysis often pass none, so for them this is not news. */
+const NO_URINE_RE =
+  /\b(peshaa?b|urine|pee)\b.{0,24}\b(bilkul\s+(nahi|nahin|nhi|band)|nahi\s+(aa|ho|utar)\w*|nhi\s+(aa|ho)\w*|band\s+(hai|ho|hua)\w*|ruk\s*(gaya|gya)|stopped)\b|\b(no|not\s+passing(\s+any)?|can'?t\s+pass|unable\s+to\s+pass|cannot\s+pass)\s+(urine|pee)\b|पेशाब.{0,16}(बंद|नहीं (आ|हो|उतर)|रुक गया)/i;
 const PAST_OR_LEARNING =
   /\b(years?\s+ago|saal\s+pehle|months?\s+ago|mahine\s+pehle|bachpan|as\s+a\s+child|prevent\w*|avoid|bachne|bachav|how\s+to\s+(stop|protect)|kaise\s+bach\w*)\b|साल पहले|महीने पहले|बचपन|से बचने|कैसे बचें/i;
 const JUST_NOW = /\b(aaj|abhi|today|now|just)\b|आज|अभी/i;
@@ -123,6 +126,16 @@ const HELP: Record<UrgentHelp["kind"], Omit<UrgentHelp, "kind">> = {
       en: "Please go to a hospital today for the rabies vaccine, even if the wound is small. Rabies can be prevented now, but it cannot be cured once it starts.\n\nDo this first:\n• Wash the wound with soap under running water for 15 minutes.\n• Do not put chilli, lime, turmeric or oil on it, and do not cover it tightly.\n• If it is bleeding a lot, or is on the face or neck, call 108.\n\nGovernment hospitals usually give the vaccine free.",
       hinglish: "Aaj hi hospital jaakar rabies ka tika lagwaiye, zakhm chhota ho tab bhi. Rabies ko abhi roka ja sakta hai, shuru hone ke baad iska ilaaj nahi hota.\n\nSabse pehle:\n• Zakhm ko behte paani mein sabun se 15 minute dhoiye.\n• Mirch, choona, haldi ya tel mat lagaiye, aur kas kar patti mat baandhiye.\n• Khoon zyada ho, ya chehre-gardan par kaata ho, to 108 par call kijiye.\n\nSarkari hospital mein tika aam taur par free lagta hai.",
       hi: "आज ही अस्पताल जाकर रेबीज का टीका लगवाइए, ज़ख्म छोटा हो तब भी। रेबीज को अभी रोका जा सकता है, शुरू होने के बाद इसका इलाज नहीं होता।\n\nसबसे पहले:\n• ज़ख्म को बहते पानी में साबुन से 15 मिनट धोइए।\n• मिर्च, चूना, हल्दी या तेल मत लगाइए, और कसकर पट्टी मत बांधिए।\n• खून ज़्यादा हो, या चेहरे-गर्दन पर काटा हो, तो 108 पर कॉल कीजिए।\n\nसरकारी अस्पताल में टीका आम तौर पर मुफ़्त लगता है।",
+    },
+  },
+  no_urine: {
+    level: "today",
+    specialty: "Urology",
+    label: { en: "No urine", hinglish: "Peshab band hona", hi: "पेशाब बंद होना" },
+    reply: {
+      en: "No urine for many hours should not wait. Please go to a hospital today. It can be a blockage or the kidneys, and both can be treated if seen early.\n\nCall 108 now if there is:\n• Strong pain or a tight, swollen lower belly.\n• Breathlessness, vomiting, drowsiness or confusion.\n• No urine for 8 hours or more.\n\nDo not take any medicine to bring urine on your own, and carry old reports with you.",
+      hinglish: "Kai ghante se peshab na aaye to intezaar mat kijiye. Aaj hi hospital jaiye. Ye rukawat ho sakti hai ya kidney ki dikkat, aur jaldi dikhane par dono ka ilaaj hota hai.\n\nAbhi 108 par call kijiye agar:\n• Pet ke neeche tez dard ho ya pet tana hua lage.\n• Saans phoole, ulti ho, susti ya uljhan ho.\n• 8 ghante ya usse zyada se peshab bilkul na aaya ho.\n\nPeshab laane ki dawai khud se mat lijiye, aur purani report saath le jaiye.",
+      hi: "कई घंटे से पेशाब न आए तो इंतज़ार मत कीजिए। आज ही अस्पताल जाइए। यह रुकावट हो सकती है या किडनी की दिक्कत, और जल्दी दिखाने पर दोनों का इलाज होता है।\n\nअभी 108 पर कॉल कीजिए अगर:\n• पेट के नीचे तेज दर्द हो या पेट तना हुआ लगे।\n• सांस फूले, उल्टी हो, सुस्ती या उलझन हो।\n• 8 घंटे या उससे ज़्यादा से पेशाब बिल्कुल न आया हो।\n\nपेशाब लाने की दवा खुद से मत लीजिए, और पुरानी रिपोर्ट साथ ले जाइए।",
     },
   },
   burn: {
@@ -205,6 +218,8 @@ function detectSpecific(raw: string): UrgentHelp | null {
   if (CHOKE_RE.test(text)) return help("choking");
   if (ANIMAL_RE.test(text)) return help("animal_bite");
   if (BURN_RE.test(text)) return help("burn");
+  // Read the full message: "peshab nahi aa raha" is a denial that matters.
+  if (NO_URINE_RE.test(raw) && !/dial[iy]s|डायलिसिस|jalan|जलन/i.test(raw)) return help("no_urine");
   if (EXTRA_DOSE_RE.test(text) && (MED_RE.test(text) || /dose|डोज/i.test(text))) return help("extra_dose");
   return null;
 }

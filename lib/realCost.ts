@@ -110,7 +110,7 @@ export interface RealCostResult {
 
 const PMJAY_FAMILY_CAP = 500_000;
 const PMJAY_SENIOR_70_TOPUP = 500_000;
-const TRAVEL_INR_PER_KM = 8; // Blended Tier 2/3 auto/bus/shared-cab round-trip rate per km-leg
+export const TRAVEL_INR_PER_KM = 8; // Blended Tier 2/3 auto/bus/shared-cab round-trip rate per km-leg
 const FOOD_LODGING_PER_ATTENDANT_DAY = 450;
 const OUTPATIENT_FOOD_PER_ATTENDANT = 150;
 

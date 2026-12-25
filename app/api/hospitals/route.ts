@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { queryHospitals } from "@/lib/data";
 import { queryDb } from "@/lib/db";
+import { OTHER_MEDICINE } from "@/lib/facilityFilter";
 import type { City, Hospital, HospitalType } from "@/lib/types";
 
 function mapFacilityType(raw: string): HospitalType {
@@ -58,6 +59,9 @@ export async function GET(request: NextRequest) {
   }
 
   if (specialty !== "All") {
+    // A homeopathy or Unani college is not where someone goes for dialysis or surgery.
+    params.push(OTHER_MEDICINE.source);
+    clauses.push(`f.name_display !~* $${params.length}`);
     params.push(specialty);
     clauses.push(
       `EXISTS (SELECT 1 FROM departments dep WHERE dep.facility_id = f.id AND LOWER(dep.specialty) = LOWER($${params.length}))`
