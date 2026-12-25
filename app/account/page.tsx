@@ -19,6 +19,8 @@ import {
 import { useLang } from "@/lib/i18n";
 import { useAppointments } from "@/lib/appointments";
 import { formatInr } from "@/components/CostCharts";
+import { PremiumMember, ProBadge } from "@/components/PremiumMember";
+import { usePremium } from "@/lib/usePremium";
 
 interface AccountPayload {
   user: {
@@ -68,6 +70,7 @@ interface AccountPayload {
 export default function AccountPage() {
   const { lang } = useLang();
   const router = useRouter();
+  const { isPremium } = usePremium();
   const { appointments: localPlans } = useAppointments();
 
   const [data, setData] = useState<AccountPayload | null>(null);
@@ -203,8 +206,9 @@ export default function AccountPage() {
               <User className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">
+              <h1 className="flex flex-wrap items-center gap-2 text-xl font-bold text-slate-900 sm:text-2xl">
                 {data.user.fullName || data.user.email}
+                {isPremium && <ProBadge />}
               </h1>
               <p className="text-xs text-slate-600">
                 {data.user.email} ·{" "}
@@ -251,6 +255,8 @@ export default function AccountPage() {
           </div>
         </section>
       )}
+
+      <PremiumMember hi={lang === "hi"} />
 
       {/* Explicit Consent Migration Banner for Guest LocalStorage Plans */}
       {localPlans.length > 0 && (

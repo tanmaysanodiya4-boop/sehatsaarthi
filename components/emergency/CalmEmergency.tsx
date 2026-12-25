@@ -15,6 +15,8 @@ import {
   PhoneCall,
   Wind,
 } from "lucide-react";
+import { EmergencyPhone } from "@/components/emergency/EmergencyPhone";
+import { normalizeIndianMobile } from "@/lib/business";
 import type { EmergencyCondition } from "@/lib/emergencyCondition";
 
 const CONDITIONS: Array<{ key: EmergencyCondition; icon: typeof HeartPulse; en: string; hi: string }> = [
@@ -36,6 +38,8 @@ interface Props {
   fromAssistant: boolean;
   sending: boolean;
   error: string | null;
+  phone: string;
+  onPhone: (v: string) => void;
   onUseGps: () => void;
   onSend: (input: { conditionType: EmergencyCondition }) => void;
   onMore: () => void;
@@ -43,7 +47,7 @@ interface Props {
 
 /**
  * Calm Emergency Mode: one screen, location tracking + instant ambulance alert,
- * with no phone number barrier so help can be dispatched immediately.
+ * with an optional phone number that never blocks the alert.
  */
 export function CalmEmergency({
   lang,
@@ -55,6 +59,8 @@ export function CalmEmergency({
   fromAssistant,
   sending,
   error,
+  phone,
+  onPhone,
   onUseGps,
   onSend,
   onMore,
@@ -127,7 +133,7 @@ export function CalmEmergency({
         <span className="h-px flex-1 bg-slate-200" />
       </div>
 
-      {/* 2. Track Location & Send Ambulance (No Phone Required) */}
+      {/* 2. Track Location & Send Ambulance (phone number is optional) */}
       <section className="space-y-4 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
         <div className="flex items-center gap-3">
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-700 text-white">
@@ -203,6 +209,8 @@ export function CalmEmergency({
           </p>
         </div>
 
+        <EmergencyPhone value={phone} onChange={onPhone} hi={hi} />
+
         {error && (
           <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-800 ring-1 ring-red-200">
             {error}
@@ -228,9 +236,13 @@ export function CalmEmergency({
           )}
         </button>
         <p className="text-center text-xs text-slate-500">
-          {hi
-            ? "इसे दबाने पर सिर्फ़ आपकी लोकेशन पास के अस्पतालों को जाती है।"
-            : "This shares only your location with nearby hospitals."}
+          {normalizeIndianMobile(phone)
+            ? hi
+              ? "इसे दबाने पर आपकी लोकेशन और फ़ोन नंबर ऊपर बताए अस्पतालों को जाते हैं।"
+              : "This shares your location and phone number with the hospitals above."
+            : hi
+              ? "इसे दबाने पर सिर्फ़ आपकी लोकेशन ऊपर बताए अस्पतालों को जाती है।"
+              : "This shares only your location with the hospitals above."}
         </p>
       </section>
 

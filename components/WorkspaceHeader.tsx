@@ -4,7 +4,9 @@ import React from "react";
 import Link from "next/link";
 import { HeartPulse, LogOut, Moon, Sun } from "lucide-react";
 import { LanguageCapsule } from "@/components/LanguageCapsule";
+import { ProBadge } from "@/components/PremiumMember";
 import { setTheme, useTheme } from "@/lib/theme";
+import { usePremium } from "@/lib/usePremium";
 
 /** Top bar for every hospital page and the admin page: work tools only, nothing sold to patients. */
 export function WorkspaceHeader({
@@ -24,6 +26,7 @@ export function WorkspaceHeader({
   onSignOut: () => void;
 }) {
   const theme = useTheme();
+  const pro = usePremium().isPremium && signedIn && area === "admin";
   const home = area === "admin" ? "/admin" : hasDashboard ? "/portal" : "/hospital/login";
   const label = area === "admin" ? (hi ? "एडमिन" : "Admin") : hasDashboard ? (hi ? "अस्पताल डैशबोर्ड" : "Hospital dashboard") : hi ? "अस्पतालों के लिए" : "For hospitals";
   const button = "inline-flex h-10 min-w-[40px] items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 px-2.5 text-xs font-bold text-white hover:bg-white/20";
@@ -35,7 +38,7 @@ export function WorkspaceHeader({
             <HeartPulse className="h-5 w-5" />
           </span>
           <span className="min-w-0 leading-tight">
-            <span className="block truncate text-sm font-extrabold sm:text-base">{label}</span>
+            <span className="flex items-center gap-2 text-sm font-extrabold sm:text-base"><span className="truncate">{label}</span>{pro && <ProBadge />}</span>
             <span className="block text-2xs font-medium text-white/70">{brand}</span>
           </span>
         </Link>

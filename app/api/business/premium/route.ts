@@ -1,14 +1,16 @@
 import { NextResponse } from "next/server";
 import { queryDb } from "@/lib/db";
 import { getServerAuthUser } from "@/lib/supabase/server";
-import { loadPremium } from "@/lib/businessServer";
+import { PREMIUM_CONSULTS_PER_MONTH } from "@/lib/business";
+import { loadPremium, premiumConsultsUsed } from "@/lib/businessServer";
 
 /** GET /api/business/premium: the signed-in user's plan. */
 export async function GET() {
   const user = await getServerAuthUser();
-  if (!user) return NextResponse.json({ signedIn: false, active: false, expiresAt: null });
+  if (!user) return NextResponse.json({ signedIn: false, active: false, expiresAt: null, callsLeft: null });
   const p = await loadPremium(user);
-  return NextResponse.json({ signedIn: true, role: user.role, ...p });
+  const callsLeft = p.active ? Math.max(0, PREMIUM_CONSULTS_PER_MONTH - (await premiumConsultsUsed(user.id))) : null;
+  return NextResponse.json({ signedIn: true, role: user.role, ...p, callsLeft });
 }
 
 /** POST /api/business/premium: activate the 30-day DEMO plan. No payment is taken. */

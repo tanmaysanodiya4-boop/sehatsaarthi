@@ -55,6 +55,8 @@ import { LanguageCapsule } from "@/components/LanguageCapsule";
 import { WorkspaceHeader } from "@/components/WorkspaceHeader";
 import { SmoothMotion } from "@/components/SmoothMotion";
 import { ChatWidget } from "@/components/ChatWidget";
+import { ProBadge } from "@/components/PremiumMember";
+import { clearPremium, refreshPremium, usePremium } from "@/lib/usePremium";
 import { SignInPanel } from "@/components/auth/SignInPanel";
 
 /**
@@ -427,6 +429,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const signInTriggerRef = useRef<HTMLButtonElement | null>(null);
   const dashboardCloseBtnRef = useRef<HTMLButtonElement | null>(null);
 
+  // undefined until the first answer, then the signed-in user or null
+  const planOf = useRef<string | null | undefined>(undefined);
+  const { isPremium } = usePremium();
+
   const refreshAuth = useCallback(async () => {
     try {
       const res = await fetch("/api/auth/me", { cache: "no-store" });
@@ -435,7 +441,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         authenticated: boolean;
         user: AuthMeUser | null;
       };
-      setAuthUser(body.authenticated ? body.user : null);
+      const user = body.authenticated ? body.user : null;
+      setAuthUser(user);
+      const id = user?.id ?? null;
+      if (id !== planOf.current) {
+        planOf.current = id;
+        if (id) refreshPremium();
+        else clearPremium();
+      }
     } catch {
       // Guest fallback
     }
@@ -575,6 +588,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       // Ignore network errors
     }
     setAuthUser(null);
+    planOf.current = null;
+    clearPremium();
     setAvatarOpen(false);
     setDashboardOpen(false);
     // Leaving a signed-in-only page? Go home; otherwise stay where you are.
@@ -591,6 +606,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   // Hospitals and admins are not customers here: they never see patient plans, admins never see any plan.
   const isTeam = authUser?.role === "hospital_staff" || authUser?.role === "admin";
+  const isPro = isPremium && Boolean(authUser);
   const teamHome = authUser?.role === "admin" ? "/admin" : "/portal";
 
   const workspace = pathname?.match(/^\/(portal|admin|hospital)(\/|$)/)?.[1];
@@ -782,16 +798,26 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="hidden sm:inline">{lang === "hi" ? "आपातकाल" : "Emergency"}</span>
             </Link>
 
-            {/* 2. Patients see Premium; hospitals and admins see their own dashboard */}
+            {/* 2. Members see PRO, other patients see Premium; hospitals and admins see their own dashboard */}
+            {isPremium && (
+              <Link
+                href="/premium"
+                aria-label={lang === "hi" ? "आपका Premium खाता" : "Your Premium account"}
+                className={`h-9 items-center gap-1 rounded-full bg-amber-400 px-2.5 text-xs font-extrabold text-black shadow-sm transition hover:bg-amber-300 sm:px-3 ${isTeam ? "hidden md:inline-flex" : "inline-flex"}`}
+              >
+                <Crown className="h-4 w-4 shrink-0 max-[399px]:hidden" aria-hidden /> PRO
+              </Link>
+            )}
             {isTeam ? (
               <Link
                 href={teamHome}
                 className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 text-xs font-bold text-white transition hover:bg-white/20"
               >
-                <Building2 className="h-3.5 w-3.5 shrink-0" />
-                {authUser?.role === "admin" ? (lang === "hi" ? "एडमिन" : "Admin") : lang === "hi" ? "डैशबोर्ड" : "Dashboard"}
+                {isPremium && <Crown className="h-3.5 w-3.5 shrink-0 text-amber-300 md:hidden" aria-hidden />}
+                <Building2 className={`h-3.5 w-3.5 shrink-0 ${isPremium ? "hidden md:block" : ""}`} aria-hidden />
+                <span className="max-[399px]:sr-only">{authUser?.role === "admin" ? (lang === "hi" ? "एडमिन" : "Admin") : lang === "hi" ? "डैशबोर्ड" : "Dashboard"}</span>
               </Link>
-            ) : (
+            ) : !isPremium && (
             <Link
               href="/premium"
               aria-label={lang === "hi" ? "सेहतसारथी प्रीमियम" : "SehatSaarthi Premium"}
@@ -802,14 +828,14 @@ export function AppShell({ children }: { children: ReactNode }) {
               }`}
             >
               <Crown
-                className={`h-3.5 w-3.5 shrink-0 ${
+                className={`h-3.5 w-3.5 shrink-0 max-[399px]:hidden ${
                   pathname.startsWith("/premium") ? "text-slate-950" : "text-amber-300"
                 }`}
               />
-              <span className="hidden sm:inline xl:hidden 2xl:inline">
-                {lang === "hi" ? "प्रीमियम" : "Premium"}
+              <span className="hidden md:inline xl:hidden 2xl:inline">
+                {lang === "hi" ? "Premium लें" : "Get Premium"}
               </span>
-              <span className="sm:hidden xl:inline 2xl:hidden">Pro</span>
+              <span className="md:hidden xl:inline 2xl:hidden">{lang === "hi" ? "Pro लें" : "Get Pro"}</span>
             </Link>
             )}
 
@@ -847,7 +873,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   aria-expanded={avatarOpen}
                   aria-haspopup="menu"
                   aria-label="Account menu"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-brand-300/60 bg-brand-600 text-xs font-extrabold text-white hover:bg-brand-500"
+                  className={`inline-flex h-9 w-9 items-center justify-center rounded-full border bg-brand-600 text-xs font-extrabold text-white hover:bg-brand-500 ${isPro ? "border-amber-300 ring-2 ring-amber-400" : "border-brand-300/60"}`}
                 >
                   {userInitial}
                 </button>
@@ -860,10 +886,20 @@ export function AppShell({ children }: { children: ReactNode }) {
                       <div className="truncate text-xs font-bold text-white">
                         {authUser.fullName || authUser.email}
                       </div>
-                      <div className="text-2xs capitalize text-brand-200/80">
-                        {authUser.role.replace("_", " ")}
+                      <div className="mt-0.5 flex items-center gap-1.5 text-2xs capitalize text-brand-200/80">
+                        {authUser.role.replace("_", " ")} {isPro && <ProBadge />}
                       </div>
                     </div>
+                    {isPro && (
+                      <Link
+                        href="/premium"
+                        role="menuitem"
+                        className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-amber-200 hover:bg-white/10"
+                      >
+                        <Crown className="h-3.5 w-3.5" />
+                        <span>{lang === "hi" ? "मेरा Premium" : "My Premium"}</span>
+                      </Link>
+                    )}
                     <Link
                       href="/appointments"
                       role="menuitem"
@@ -1048,15 +1084,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             {authUser ? (
               <div className="space-y-2 rounded-xl border border-brand-500/25 bg-white/[0.04] p-3">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-xs font-extrabold text-white">
+                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-extrabold text-white ${isPro ? "ring-2 ring-amber-400" : ""}`}>
                     {userInitial}
                   </span>
                   <div className="min-w-0">
                     <div className="truncate text-xs font-bold text-white">
                       {authUser.fullName || authUser.email}
                     </div>
-                    <div className="text-2xs capitalize text-brand-300/80">
-                      {authUser.role.replace("_", " ")}
+                    <div className="mt-0.5 flex items-center gap-1.5 text-2xs capitalize text-brand-300/80">
+                      {authUser.role.replace("_", " ")} {isPro && <ProBadge />}
                     </div>
                   </div>
                 </div>
@@ -1159,8 +1195,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                           <span className="flex items-center gap-2.5 min-w-0">
                             <Icon className="h-4 w-4 shrink-0 text-brand-300" />
                             <span className="truncate">
-                              {lang === "hi" ? item.labelHi : item.labelEn}
+                              {isPremium && base === "/premium" ? (lang === "hi" ? "मेरा Premium" : "My Premium") : lang === "hi" ? item.labelHi : item.labelEn}
                             </span>
+                            {isPremium && base === "/premium" && <ProBadge />}
                           </span>
                           <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-50" />
                         </Link>

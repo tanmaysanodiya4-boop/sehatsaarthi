@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpToLine, BadgePercent, Check, Clock, Crown, Loader2, Repeat, Stethoscope, Users, Video, X, Zap } from "lucide-react";
 import { PhoneFold } from "@/components/PhoneFold";
@@ -8,13 +8,8 @@ import { useLang } from "@/lib/i18n";
 import { offerText, FREE_CONSULT_MINUTES, PREMIUM_CONSULT_MINUTES, PREMIUM_CONSULTS_PER_MONTH, PREMIUM_PRICE_INR } from "@/lib/business";
 import { FOLLOWUP_DAYS, FOLLOWUP_MAX_PCT, followupFee, followupText } from "@/lib/followup";
 import { PartnerRequestDialog, usePartners } from "@/components/PartnerRequestDialog";
-
-interface PremiumState {
-  signedIn: boolean;
-  role?: string;
-  active: boolean;
-  expiresAt: string | null;
-}
+import { PremiumMember } from "@/components/PremiumMember";
+import { refreshPremium, usePremium } from "@/lib/usePremium";
 
 export default function PremiumPage() {
   const { lang } = useLang();
@@ -22,23 +17,24 @@ export default function PremiumPage() {
   const { partners, loaded } = usePartners();
   const offers = partners.filter((p) => p.offer || p.followupPct !== null).sort((a, b) => (b.offer?.pct ?? 0) - (a.offer?.pct ?? 0));
   const consultPartners = partners.filter((p) => p.accepts_online_consults);
-  const [state, setState] = useState<PremiumState | null>(null);
+  const { state, isPremium: active } = usePremium();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [pick, setPick] = useState("");
   const [consultFor, setConsultFor] = useState<{ id: string; name: string } | null>(null);
   const [visitTo, setVisitTo] = useState<{ id: string; name: string } | null>(null);
 
-  const load = useCallback(async () => {
-    const r = await fetch("/api/business/premium").then((x) => x.json()).catch(() => null);
-    setState(r ?? { signedIn: false, active: false, expiresAt: null });
-  }, []);
   useEffect(() => {
-    load();
-  }, [load]);
+    refreshPremium();
+  }, []);
   useEffect(() => {
     if (!pick && consultPartners[0]) setPick(consultPartners[0].facility_id);
   }, [consultPartners, pick]);
+
+  // The discounts load after the page, so the browser cannot jump to them by itself.
+  useEffect(() => {
+    if (loaded && window.location.hash === "#benefits") document.getElementById("benefits")?.scrollIntoView();
+  }, [loaded]);
 
   const change = async (method: "POST" | "DELETE") => {
     setBusy(true);
@@ -56,7 +52,7 @@ export default function PremiumPage() {
             ? "Premium बंद कर दिया गया।"
             : "Premium cancelled."
       );
-      await load();
+      await refreshPremium();
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "Failed");
     } finally {
@@ -84,11 +80,15 @@ export default function PremiumPage() {
         ["Emergency help (108/112)", "Always free", "Always free"],
       ];
 
-  const active = Boolean(state?.active);
   const isAdmin = state?.role === "admin";
+  const instant = active && state?.callsLeft !== 0;
 
   return (
     <div className="space-y-6">
+      {active ? (
+        <PremiumMember hi={hi} title="h1" />
+      ) : (
+      <>
       <header className="space-y-2">
         <p className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-2xs font-bold text-amber-900 ring-1 ring-amber-200">
           {hi ? "डेमो प्लान: कोई भुगतान नहीं लिया जाता" : "Demo plan: no payment is taken"}
@@ -113,28 +113,17 @@ export default function PremiumPage() {
             <li className="flex gap-2"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />{hi ? `डॉक्टर से ${FREE_CONSULT_MINUTES} मिनट की कॉल, कतार में` : `${FREE_CONSULT_MINUTES}-minute doctor call, in a queue`}</li>
             <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />{hi ? "सारे टूल मुफ़्त" : "All tools free"}</li>
           </ul>
-          {!active && state?.signedIn && (
+          {state?.signedIn && (
             <p className="text-xs font-semibold text-slate-500">{hi ? "आपका मौजूदा प्लान" : "Your current plan"}</p>
           )}
         </section>
 
         <section className="space-y-3 rounded-2xl border-2 border-brand-700 bg-white p-5 shadow-md">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-slate-900">Premium</h2>
-            {active && (
-              <span className="rounded-full bg-brand-50 px-2.5 py-1 text-2xs font-bold text-brand-700 ring-1 ring-brand-200">
-                {hi ? "चालू" : "Active"}
-              </span>
-            )}
-          </div>
-          {isAdmin ? (
-            <p className="text-lg font-extrabold text-brand-700">{hi ? "आपके एडमिन खाते में शामिल" : "Included with your admin account"}</p>
-          ) : (
-            <p className="text-2xl font-extrabold text-brand-700">
-              ₹{PREMIUM_PRICE_INR}
-              <span className="text-sm font-semibold text-slate-500"> / {hi ? "महीना (डेमो)" : "month (demo)"}</span>
-            </p>
-          )}
+          <h2 className="text-lg font-bold text-slate-900">Premium</h2>
+          <p className="text-2xl font-extrabold text-brand-700">
+            ₹{PREMIUM_PRICE_INR}
+            <span className="text-sm font-semibold text-slate-500"> / {hi ? "महीना (डेमो)" : "month (demo)"}</span>
+          </p>
           <ul className="space-y-1.5 text-sm text-slate-700">
             <li className="flex gap-2"><Zap className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />{hi ? `महीने में ${PREMIUM_CONSULTS_PER_MONTH} बार तुरंत डॉक्टर से ऑनलाइन बात` : `${PREMIUM_CONSULTS_PER_MONTH} instant online doctor calls every month`}</li>
             <li className="flex gap-2"><Video className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />{hi ? `${PREMIUM_CONSULT_MINUTES} मिनट तक की कॉल` : `Calls up to ${PREMIUM_CONSULT_MINUTES} minutes`}</li>
@@ -154,20 +143,6 @@ export default function PremiumPage() {
             >
               {hi ? "Premium के लिए साइन इन करें" : "Sign in to start Premium"}
             </Link>
-          ) : isAdmin ? null : active ? (
-            <div className="space-y-2">
-              <p className="text-xs text-slate-600">
-                {hi ? "समाप्ति" : "Valid until"}: {state.expiresAt ? new Date(state.expiresAt).toLocaleDateString(hi ? "hi-IN" : "en-IN") : "-"}
-              </p>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => change("DELETE")}
-                className="text-xs font-semibold text-slate-500 underline hover:text-slate-800"
-              >
-                {hi ? "Premium बंद करें" : "Cancel Premium"}
-              </button>
-            </div>
           ) : (
             <button
               type="button"
@@ -181,6 +156,8 @@ export default function PremiumPage() {
           )}
         </section>
       </div>
+      </>
+      )}
 
       {msg && (
         <p role="status" className="rounded-xl bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-700">
@@ -215,7 +192,7 @@ export default function PremiumPage() {
 
       {/* Discounts, set by the hospitals themselves */}
       {loaded && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section id="benefits" className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
             <BadgePercent className="h-5 w-5 text-brand-700" />
             {hi ? "Premium सदस्यों को यहाँ फ़ायदा" : "Hospitals with Premium benefits"}
@@ -248,7 +225,7 @@ export default function PremiumPage() {
       )}
 
       {/* Talk to a doctor */}
-      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section id="doctor" className="scroll-mt-28 space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
           <Stethoscope className="h-5 w-5 text-brand-700" />
           {hi ? "अभी डॉक्टर से बात करें" : "Talk to a doctor now"}
@@ -293,7 +270,7 @@ export default function PremiumPage() {
               className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 text-sm font-bold text-white hover:bg-brand-800 disabled:opacity-50"
             >
               <Video className="h-4 w-4" />
-              {active ? (hi ? "तुरंत जुड़ें" : "Connect instantly") : hi ? "कतार में जुड़ें" : "Join the queue"}
+              {instant ? (hi ? "तुरंत जुड़ें" : "Connect instantly") : hi ? "कतार में जुड़ें" : "Join the queue"}
             </button>
           </div>
         )}
@@ -308,7 +285,7 @@ export default function PremiumPage() {
       </section>
 
       {/* Comparison */}
-      <PhoneFold title={hi ? "मुफ़्त और Premium में फ़र्क" : "Free and Premium, side by side"} className="rounded-2xl border border-slate-200 bg-white px-5 py-3 sm:p-6">
+      {!active && <PhoneFold title={hi ? "मुफ़्त और Premium में फ़र्क" : "Free and Premium, side by side"} className="rounded-2xl border border-slate-200 bg-white px-5 py-3 sm:p-6">
         <div className="-mx-5 overflow-x-auto sm:mx-0">
         <table className="w-full min-w-[480px] text-left text-sm">
           <thead className="bg-slate-50 text-xs uppercase text-slate-600">
@@ -329,7 +306,18 @@ export default function PremiumPage() {
           </tbody>
         </table>
         </div>
-      </PhoneFold>
+      </PhoneFold>}
+
+      {active && state && !isAdmin && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => change("DELETE")}
+          className="min-h-[44px] text-sm font-semibold text-slate-500 underline hover:text-slate-800"
+        >
+          {hi ? "Premium बंद करें" : "Cancel Premium"}
+        </button>
+      )}
 
       <p className="flex items-start gap-2 text-xs text-slate-500">
         <X className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />

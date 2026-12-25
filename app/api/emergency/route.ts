@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { queryDb } from "@/lib/db";
 import { getServerAuthUser } from "@/lib/supabase/server";
 import { checkActionRateLimit, extractClientIp } from "@/lib/authSecurity";
+import { normalizeIndianMobile } from "@/lib/business";
 
 const VALID_CONDITIONS = new Set([
   "cardiac",
@@ -114,8 +115,8 @@ export async function POST(req: NextRequest) {
     : "other";
   const notesShort =
     typeof body.notesShort === "string" ? body.notesShort.trim().slice(0, 240) : "";
-  const contactPhone =
-    typeof body.contactPhone === "string" ? body.contactPhone.trim().slice(0, 25) : "";
+  // Optional: a missing or wrong number must never stop an emergency alert.
+  const contactPhone = normalizeIndianMobile(String(body.contactPhone ?? "")) ?? "";
   const lat = Number(body.lat);
   const lng = Number(body.lng);
 

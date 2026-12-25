@@ -19,6 +19,8 @@ import { LocationChip } from "@/components/LocationChip";
 import { EmergencyHospitalPrefs } from "@/components/EmergencyHospitalPrefs";
 import { useEmergencyPrefs } from "@/lib/emergencyPrefs";
 import { CalmEmergency } from "@/components/emergency/CalmEmergency";
+import { EmergencyPhone } from "@/components/emergency/EmergencyPhone";
+import { normalizeIndianMobile } from "@/lib/business";
 import {
   guessEmergencyCondition,
   isEmergencyCondition,
@@ -40,6 +42,8 @@ export default function EmergencyPage() {
 
   const [conditionType, setConditionType] = useState("cardiac");
   const [notesShort, setNotesShort] = useState("");
+  const [phone, setPhone] = useState("");
+  const contactPhone = normalizeIndianMobile(phone);
   const [selectedPreset, setSelectedPreset] = useState("bhopal");
   const [coords, setCoords] = useState<{ lat: number; lng: number }>({
     lat: PRESET_LOCATIONS[0].lat,
@@ -57,6 +61,8 @@ export default function EmergencyPage() {
     }
   }, [sharedLoc.hasExplicitLocation, sharedLoc.coords, sharedLoc.labelEn, sharedLoc.labelHi, lang]);
   const [consentLocation, setConsentLocation] = useState(false);
+  // The consent sentence names what is shared, so adding or removing the number needs a new tick.
+  React.useEffect(() => setConsentLocation(false), [contactPhone]);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -157,6 +163,7 @@ export default function EmergencyPage() {
           notesShort: input.notes,
           lat: coords.lat,
           lng: coords.lng,
+          contactPhone: contactPhone ?? undefined,
           consentLocation: input.consent,
           preferredFacilityIds: emergencyPrefs.map((h) => h.id),
         }),
@@ -207,6 +214,8 @@ export default function EmergencyPage() {
         fromAssistant={fromAssistant}
         sending={submitting}
         error={errorMsg}
+        phone={phone}
+        onPhone={setPhone}
         onUseGps={handleUseGps}
         onSend={({ conditionType: c }) => {
           setConditionType(c);
@@ -395,6 +404,8 @@ export default function EmergencyPage() {
             </label>
           </div>
 
+          <EmergencyPhone value={phone} onChange={setPhone} hi={lang === "hi"} />
+
           {/* Location Picker */}
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -440,7 +451,11 @@ export default function EmergencyPage() {
               className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-700"
             />
             <span>
-              {lang === "hi"
+              {contactPhone
+                ? lang === "hi"
+                  ? "मैं इस अलर्ट के लिए अपनी GPS लोकेशन और फ़ोन नंबर मेरे चुने हुए अस्पतालों और नज़दीकी 3 पोर्टल अस्पतालों के साथ साझा करने की सहमति देता/देती हूँ ताकि एम्बुलेंस भेजी जा सके।"
+                  : "I consent to sharing my live GPS location and my phone number with my saved hospitals and the 3 nearest portal hospitals so an ambulance can be dispatched."
+                : lang === "hi"
                 ? "मैं इस अलर्ट के लिए केवल अपनी GPS लोकेशन मेरे चुने हुए अस्पतालों और नज़दीकी 3 पोर्टल अस्पतालों के साथ साझा करने की सहमति देता/देती हूँ ताकि एम्बुलेंस भेजी जा सके।"
                 : "I consent to sharing only my live GPS location with my saved hospitals and the 3 nearest portal hospitals so an ambulance can be dispatched."}
             </span>

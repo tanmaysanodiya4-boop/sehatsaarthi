@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Crown, Loader2, ShieldCheck, X } from "lucide-react";
 import { useLang } from "@/lib/i18n";
+import { refreshPremium, usePremium } from "@/lib/usePremium";
 import { consentText, consentTextHi, offerText, type PremiumOffer, type RatingSummary } from "@/lib/business";
 
 export interface PartnerHospital {
@@ -78,17 +79,14 @@ export function PartnerRequestDialog({ hospital, kind, department, treatmentId, 
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Result | null>(null);
   const offer = usePartners().byId.get(hospital.id)?.offer ?? null;
-  const [premium, setPremium] = useState(false);
+  const { state: plan, isPremium } = usePremium();
+  const premium = Boolean(plan?.active);
+  // Read again: the plan may have ended since the page opened.
   useEffect(() => {
-    fetch("/api/business/premium")
-      .then((r) => r.json())
-      .then((d: { active?: boolean }) => {
-        // The consent sentence changes with the plan, so a tick given before must be given again.
-        if (d.active) setConsent(false);
-        setPremium(Boolean(d.active));
-      })
-      .catch(() => {});
+    refreshPremium();
   }, []);
+  // The consent sentence changes with the plan, so a tick given before must be given again.
+  useEffect(() => setConsent(false), [premium]);
   const firstRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -128,6 +126,7 @@ export function PartnerRequestDialog({ hospital, kind, department, treatmentId, 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Request failed");
       setDone(data as Result);
+      if (kind === "online_consult") refreshPremium();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Request failed");
     } finally {
@@ -279,7 +278,7 @@ export function PartnerRequestDialog({ hospital, kind, department, treatmentId, 
                   {hi ? "आपका अनुरोध सूची में ऊपर जाएगा।" : "Your request goes to the top of their list."}
                 </span>
               </p>
-            ) : offer && (
+            ) : offer && !isPremium && (
               <p className="rounded-xl bg-amber-50 px-3 py-2.5 text-xs font-semibold text-amber-900">
                 {hi ? `Premium सदस्यों को यहाँ ${offerText(offer, true)} मिलती है। ` : `Premium members get ${offerText(offer, false)} here. `}
                 <Link href="/premium" className="font-bold underline">{hi ? "Premium देखें" : "See Premium"}</Link>

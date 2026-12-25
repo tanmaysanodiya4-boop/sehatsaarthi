@@ -5,6 +5,8 @@ import { useLang } from "@/lib/i18n";
 import { NextAppointmentWidget } from "@/components/NextAppointmentWidget";
 import { HomeSplash } from "@/components/home/HomeMotion";
 import { HomeHero } from "@/components/home/HomeHero";
+import { PremiumMember } from "@/components/PremiumMember";
+import { usePremium } from "@/lib/usePremium";
 import {
   ClosingCta,
   FeatureShowcase,
@@ -22,6 +24,7 @@ import {
 export default function HomePage() {
   const { lang, t } = useLang();
   const l = lang === "hi" ? "hi" : "en";
+  const { isPremium } = usePremium();
 
   return (
     <div className="space-y-10 pb-6 sm:space-y-12">
@@ -30,12 +33,13 @@ export default function HomePage() {
         <NextAppointmentWidget />
         <HomeHero lang={l} />
       </div>
+      <PremiumMember hi={l === "hi"} />
       <QuickTiles lang={l} />
       <HowItWorks lang={l} />
       <SpecialitiesAndSymptoms lang={l} />
       <FeatureShowcase lang={l} />
       <TrustSection lang={l} />
-      <PlansSection lang={l} />
+      {!isPremium && <PlansSection lang={l} />}
       <ClosingCta lang={l} />
       <p className="text-center text-xs text-slate-500">{t.disclaimer}</p>
     </div>
